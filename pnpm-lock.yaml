@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@corten/sdk':
-        specifier: file:../corten-sdk
-        version: file:../corten-sdk
+        specifier: github:yannick20/corten-sdk#7e15734e8056f7dbdc54667b06eb3676bf0b8d05
+        version: https://codeload.github.com/yannick20/corten-sdk/tar.gz/7e15734e8056f7dbdc54667b06eb3676bf0b8d05
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.1(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4))
@@ -183,8 +183,9 @@ packages:
     resolution: {integrity: sha512-RikRlLV2j5QR6Jj5NrJn/CxqZzuWgfya/OuDLng7ZG/ZYQ73drvDGjE0ad8oNk/02/E3W8kQv0hL5LjIK2H0/g==}
     engines: {node: '>=18'}
 
-  '@corten/sdk@file:../corten-sdk':
-    resolution: {directory: ../corten-sdk, type: directory}
+  '@corten/sdk@https://codeload.github.com/yannick20/corten-sdk/tar.gz/7e15734e8056f7dbdc54667b06eb3676bf0b8d05':
+    resolution: {tarball: https://codeload.github.com/yannick20/corten-sdk/tar.gz/7e15734e8056f7dbdc54667b06eb3676bf0b8d05}
+    version: 0.1.0
     engines: {node: '>=20.0.0'}
 
   '@csstools/css-tokenizer@4.0.3':
@@ -2987,7 +2988,7 @@ snapshots:
 
   '@colordx/core@7.5.0': {}
 
-  '@corten/sdk@file:../corten-sdk': {}
+  '@corten/sdk@https://codeload.github.com/yannick20/corten-sdk/tar.gz/7e15734e8056f7dbdc54667b06eb3676bf0b8d05': {}
 
   '@csstools/css-tokenizer@4.0.3': {}
 

@@ -10,11 +10,17 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "@corten/sdk": "github:yannick20/corten-sdk",
+    "@corten/sdk": "github:yannick20/corten-sdk#7e15734e8056f7dbdc54667b06eb3676bf0b8d05",
     "@tailwindcss/vite": "^4.3.5",
     "nuxt": "^4.7.0",
     "tailwindcss": "^4.3.5",
     "vue": "^3.5.45",
     "vue-router": "^5.4.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@corten/sdk",
+      "esbuild"
+    ]
   }
 }
