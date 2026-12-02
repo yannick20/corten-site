@@ -98,55 +98,66 @@ const open = await todos.where('done', '==', false).orderBy('created_at', 'desc'
     },
   },
   py: {
-    step1Title: 'Install Async HTTP & WebSocket Clients',
-    step1Desc: 'Talk directly to Corten REST and WebSocket endpoints from Python or FastAPI using httpx and websockets.',
+    step1Title: 'Install corten-sdk (Python / FastAPI)',
+    step1Desc: 'Install the official async Python SDK (httpx + websockets, py.typed) with transparent 401 JWT refresh and async snapshot generators.',
     step1Badge: 'Async native',
-    installCmd: 'pip install httpx websockets',
+    installCmd: 'pip install "git+https://github.com/yannick20/corten-sdk-python.git"',
     installLabel: 'bash',
     initFile: 'app/corten.py',
-    initCode: `<span class="text-rust-light">import</span> httpx, os
+    initCode: `<span class="text-rust-light">import</span> os
+<span class="text-rust-light">from</span> corten <span class="text-rust-light">import</span> DeviceMetadata, init
 
-<span class="text-rust-light">async with</span> httpx.<span class="text-secondary">AsyncClient</span>(base_url=<span class="text-amber-spark">"http://localhost:8080"</span>) <span class="text-rust-light">as</span> client:
-    r = <span class="text-rust-light">await</span> client.<span class="text-secondary">post</span>(
-        <span class="text-amber-spark">"/v1/auth/login"</span>,
-        headers={<span class="text-amber-spark">"Authorization"</span>: <span class="text-amber-spark">f"Bearer {os.environ['CORTEN_API_KEY']}"</span>},
-        json={<span class="text-amber-spark">"email"</span>: <span class="text-amber-spark">"user@example.com"</span>, <span class="text-amber-spark">"password"</span>: <span class="text-amber-spark">"UserPass123!"</span>},
-    )
-    jwt = r.<span class="text-secondary">json</span>()[<span class="text-amber-spark">"data"</span>][<span class="text-amber-spark">"access_token"</span>]`,
+corten = <span class="text-secondary">init</span>(
+    url=<span class="text-amber-spark">"http://localhost:8080"</span>,
+    api_key=os.environ[<span class="text-amber-spark">"CORTEN_API_KEY"</span>],
+)
+
+<span class="text-rust-light">await</span> corten.auth.<span class="text-secondary">login</span>(
+    <span class="text-amber-spark">"alice@example.com"</span>,
+    <span class="text-amber-spark">"SuperSecret123!"</span>,
+    device=<span class="text-secondary">DeviceMetadata</span>(device_name=<span class="text-amber-spark">"fastapi-worker"</span>, platform=<span class="text-amber-spark">"python"</span>),
+)`,
     insertFile: 'app/routes.py',
-    insertCode: `res = <span class="text-rust-light">await</span> client.<span class="text-secondary">post</span>(
-    <span class="text-amber-spark">"/v1/docs"</span>,
-    headers={<span class="text-amber-spark">"Authorization"</span>: <span class="text-amber-spark">f"Bearer {jwt}"</span>},
-    json={<span class="text-amber-spark">"collection"</span>: <span class="text-amber-spark">"todos"</span>, <span class="text-amber-spark">"data"</span>: {<span class="text-amber-spark">"text"</span>: <span class="text-amber-spark">"Hello Corten"</span>, <span class="text-amber-spark">"done"</span>: <span class="text-rust-light">False</span>}},
+    insertCode: `todos = corten.db.<span class="text-secondary">collection</span>(<span class="text-amber-spark">"todos"</span>)
+
+doc = <span class="text-rust-light">await</span> todos.<span class="text-secondary">add</span>({<span class="text-amber-spark">"text"</span>: <span class="text-amber-spark">"Ship FastAPI"</span>, <span class="text-amber-spark">"done"</span>: <span class="text-rust-light">False</span>, <span class="text-amber-spark">"priority"</span>: <span class="text-secondary">5</span>})
+
+open_todos = <span class="text-rust-light">await</span> (
+    todos.<span class="text-secondary">where</span>(<span class="text-amber-spark">"done"</span>, <span class="text-amber-spark">"=="</span>, <span class="text-rust-light">False</span>)
+    .<span class="text-secondary">order_by</span>(<span class="text-amber-spark">"created_at"</span>, <span class="text-amber-spark">"desc"</span>)
+    .<span class="text-secondary">limit</span>(<span class="text-secondary">20</span>)
+    .<span class="text-secondary">get</span>()
 )`,
     subFile: 'app/listener.py',
-    subCode: `<span class="text-rust-light">import</span> json, websockets
-
-<span class="text-rust-light">async with</span> websockets.<span class="text-secondary">connect</span>(<span class="text-amber-spark">f"ws://localhost:8080/v1/realtime?token={jwt}"</span>) <span class="text-rust-light">as</span> ws:
-    <span class="text-rust-light">await</span> ws.<span class="text-secondary">send</span>(json.<span class="text-secondary">dumps</span>({<span class="text-amber-spark">"type"</span>: <span class="text-amber-spark">"subscribe"</span>, <span class="text-amber-spark">"collection"</span>: <span class="text-amber-spark">"todos"</span>}))
-    <span class="text-rust-light">async for</span> raw <span class="text-rust-light">in</span> ws:
-        <span class="text-secondary">print</span>(json.<span class="text-secondary">loads</span>(raw))`,
+    subCode: `<span class="text-text-muted"># Initial load + live WebSocket updates as an async generator</span>
+<span class="text-rust-light">async for</span> docs <span class="text-rust-light">in</span> corten.db.<span class="text-secondary">collection</span>(<span class="text-amber-spark">"todos"</span>).<span class="text-secondary">snapshots</span>():
+    <span class="text-secondary">print</span>(<span class="text-amber-spark">f"Live todos: {len(docs)}"</span>)`,
     plain: {
-      init: `import httpx, os
+      init: `import os
+from corten import DeviceMetadata, init
 
-async with httpx.AsyncClient(base_url="http://localhost:8080") as client:
-    r = await client.post(
-        "/v1/auth/login",
-        headers={"Authorization": f"Bearer {os.environ['CORTEN_API_KEY']}"},
-        json={"email": "user@example.com", "password": "UserPass123!"},
-    )
-    jwt = r.json()["data"]["access_token"]`,
-      insert: `res = await client.post(
-    "/v1/docs",
-    headers={"Authorization": f"Bearer {jwt}"},
-    json={"collection": "todos", "data": {"text": "Hello Corten", "done": False}},
+corten = init(
+    url="http://localhost:8080",
+    api_key=os.environ["CORTEN_API_KEY"],
+)
+
+await corten.auth.login(
+    "alice@example.com",
+    "SuperSecret123!",
+    device=DeviceMetadata(device_name="fastapi-worker", platform="python"),
 )`,
-      sub: `import json, websockets
+      insert: `todos = corten.db.collection("todos")
 
-async with websockets.connect(f"ws://localhost:8080/v1/realtime?token={jwt}") as ws:
-    await ws.send(json.dumps({"type": "subscribe", "collection": "todos"}))
-    async for raw in ws:
-        print(json.loads(raw))`,
+doc = await todos.add({"text": "Ship FastAPI", "done": False, "priority": 5})
+
+open_todos = await (
+    todos.where("done", "==", False)
+    .order_by("created_at", "desc")
+    .limit(20)
+    .get()
+)`,
+      sub: `async for docs in corten.db.collection("todos").snapshots():
+    print(f"Live todos: {len(docs)}")`,
     },
   },
   dart: {
