@@ -67,7 +67,7 @@ async function copy() {
 
 <span class="text-text-muted">// Real-time synchronization</span>
 app.db.<span class="text-text-primary">collection</span>(<span class="text-amber-spark">"todos"</span>).<span class="text-text-primary">onSnapshot</span>((docs) => {
-  <span class="text-text-primary">render</span>(docs); <span class="text-text-muted">// instant Tokio dispatch</span>
+  <span class="text-text-primary">render</span>(docs); <span class="text-text-muted">// instant live sync</span>
 });</code></pre>
 
       <!-- IDE Status Footer Bar -->
@@ -75,7 +75,7 @@ app.db.<span class="text-text-primary">collection</span>(<span class="text-amber
         <div class="flex items-center gap-space-md">
           <span class="flex items-center gap-1 font-code-inline text-amber-spark">
             <span class="font-code-inline text-[14px]">⚡</span>
-            Tokio 1.37
+            @corten/sdk v0.1
           </span>
           <span>UTF-8</span>
         </div>

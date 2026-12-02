@@ -137,7 +137,7 @@ const matrixGroups = [
     rows: [
       { label: 'Requests Per Day', free: '100,000', pro: '2,000,000', biz: '10,000,000', bizBold: true, ent: 'Unlimited / Contract' },
       { label: 'Daily Quota Behavior', free: 'Midnight UTC Reset', freeClass: 'text-amber-spark', pro: 'Soft Warning & Scale', proClass: 'text-text-muted', biz: 'Dedicated Elastic Pool', bizClass: 'text-amber-spark', ent: 'Air-gapped / Isolated', entClass: 'text-text-muted', mono: true },
-      { label: 'Underlying Async Runtime', free: 'Multi-tenant Tokio', pro: 'Dedicated Threadpool', biz: 'Isolated CPU Cores', ent: 'Bare-metal / Custom K8s' },
+      { label: 'Underlying Async Runtime', free: 'Multi-tenant Shared', pro: 'Dedicated Threadpool', biz: 'Isolated CPU Cores', ent: 'Bare-metal / Custom K8s' },
       { label: 'Active Database Projects', free: '1 Project', pro: '3 Projects', biz: '10 Projects', ent: 'Unlimited' },
     ],
   },
@@ -193,7 +193,7 @@ const faqs = [
   },
   {
     q: "How does Corten achieve 10x lower memory usage than Firebase or Supabase?",
-    a: "Corten's daemon is written from the ground up in 100% asynchronous Rust using the Tokio runtime, bypassing JVM overhead or Node.js V8 garbage collection spikes. Memory footprint is strictly bounded through zero-copy deserialization via Serde and flat binary storage primitives.",
+    a: "Corten's daemon is written from the ground up in 100% asynchronous Rust, bypassing JVM overhead or Node.js V8 garbage collection spikes. Memory footprint is strictly bounded through zero-copy deserialization and flat storage primitives.",
   },
   {
     q: 'Can I migrate from Firebase easily?',
@@ -289,7 +289,7 @@ async function copySnippet() {
         </div>
         <div class="flex items-center gap-space-xs">
           <span class="text-amber-spark">⚡</span>
-          <span>Tokio Rust async runtime</span>
+          <span>Native async runtime</span>
         </div>
         <div class="flex items-center gap-space-xs">
           <span class="text-amber-spark">🔓</span>

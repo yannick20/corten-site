@@ -41,8 +41,8 @@ const editUrl = computed(
 
 <template>
   <div class="flex w-full">
-    <!-- Sidebar gauche -->
-    <aside class="fixed bottom-0 left-0 top-16 z-30 w-72 overflow-y-auto bg-surface-container-lowest p-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+    <!-- Sidebar gauche (desktop ; en mobile/tablette accessible via le menu burger) -->
+    <aside class="fixed bottom-0 left-0 top-16 z-30 hidden w-72 overflow-y-auto bg-surface-container-lowest p-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] lg:block">
       <div class="mb-space-sm flex items-center justify-between px-space-sm py-space-xs">
         <span class="font-label-caps text-label-caps uppercase text-text-muted">Engine &amp; Architecture</span>
         <span class="h-2 w-2 animate-pulse rounded-full bg-amber-spark" />
@@ -71,12 +71,12 @@ const editUrl = computed(
           target="_blank"
           rel="noopener noreferrer"
           class="font-code-inline text-code-inline text-text-muted transition-colors hover:text-amber-spark"
-        >Rust · Axum · Tokio</a>
+        >corten-server · v1</a>
       </div>
     </aside>
 
     <!-- Colonne centrale + TOC droite + Footer -->
-    <div class="min-w-0 flex-1 pl-72">
+    <div class="min-w-0 flex-1 lg:pl-72">
       <div class="flex w-full">
         <main class="min-w-0 flex-1 bg-surface px-space-lg pt-space-lg lg:px-space-xl">
           <div class="flex w-full flex-col pb-space-3xl">

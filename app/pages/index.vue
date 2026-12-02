@@ -9,7 +9,7 @@ const features = [
   {
     icon: '⇄',
     title: 'Real-time Database',
-    desc: 'Live document synchronization powered by Tokio async Rust channels and sub-millisecond WebSocket fanout.',
+    desc: 'Live document synchronization powered by native async channels and sub-millisecond WebSocket fanout.',
     foot: '< 1ms Fanout',
   },
   {
@@ -47,7 +47,7 @@ const steps = [
 const todos = [
   { id: '01', text: 'Launch Corten v1', done: true },
   { id: '02', text: 'Migrate from Firebase', done: true },
-  { id: '03', text: 'Benchmark Rust Tokio sync', done: false, fresh: true },
+  { id: '03', text: 'Benchmark real-time sync', done: false, fresh: true },
 ]
 
 const pricingPlans = [

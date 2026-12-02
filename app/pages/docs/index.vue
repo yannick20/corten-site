@@ -15,7 +15,6 @@ const toc = [
 // Language / Protocol tabs (incluant Flutter / Dart)
 const langTabs = [
   { id: 'ts', label: 'TypeScript / Node' },
-  { id: 'rust', label: 'Rust / Tokio' },
   { id: 'py', label: 'Python / FastAPI' },
   { id: 'dart', label: 'Flutter / Dart' },
   { id: 'curl', label: 'cURL / WS' },
@@ -96,66 +95,6 @@ const open = await todos.where('done', '==', false).orderBy('created_at', 'desc'
 }, (error) => {
   console.error('Snapshot error:', error);
 });`,
-    },
-  },
-  rust: {
-    step1Title: 'Add HTTP & WebSocket Crates',
-    step1Desc: 'Connect to Corten from any Rust / Tokio service using standard reqwest and tokio-tungstenite against the /v1 REST and WebSocket endpoints.',
-    step1Badge: 'Zero C-bindings',
-    installCmd: 'cargo add reqwest tokio-tungstenite serde_json tokio --features tokio/full,reqwest/json',
-    installLabel: 'Cargo.toml',
-    initFile: 'src/auth.rs',
-    initCode: `<span class="text-rust-light">let</span> res: serde_json::Value = reqwest::Client::<span class="text-secondary">new</span>()
-    .<span class="text-secondary">post</span>(<span class="text-amber-spark">"http://localhost:8080/v1/auth/login"</span>)
-    .<span class="text-secondary">bearer_auth</span>(std::env::<span class="text-secondary">var</span>(<span class="text-amber-spark">"CORTEN_API_KEY"</span>)?)
-    .<span class="text-secondary">json</span>(&amp;serde_json::<span class="text-secondary">json!</span>({
-        <span class="text-amber-spark">"email"</span>: <span class="text-amber-spark">"user@example.com"</span>,
-        <span class="text-amber-spark">"password"</span>: <span class="text-amber-spark">"UserPass123!"</span>
-    }))
-    .<span class="text-secondary">send</span>().<span class="text-rust-light">await</span>?.<span class="text-secondary">json</span>().<span class="text-rust-light">await</span>?;
-<span class="text-rust-light">let</span> jwt = res[<span class="text-amber-spark">"data"</span>][<span class="text-amber-spark">"access_token"</span>].<span class="text-secondary">as_str</span>().<span class="text-secondary">unwrap</span>();`,
-    insertFile: 'src/docs.rs',
-    insertCode: `<span class="text-rust-light">let</span> doc: serde_json::Value = client
-    .<span class="text-secondary">post</span>(<span class="text-amber-spark">"http://localhost:8080/v1/docs"</span>)
-    .<span class="text-secondary">bearer_auth</span>(jwt)
-    .<span class="text-secondary">json</span>(&amp;serde_json::<span class="text-secondary">json!</span>({
-        <span class="text-amber-spark">"collection"</span>: <span class="text-amber-spark">"todos"</span>,
-        <span class="text-amber-spark">"data"</span>: { <span class="text-amber-spark">"text"</span>: <span class="text-amber-spark">"Ship V1"</span>, <span class="text-amber-spark">"done"</span>: <span class="text-rust-light">false</span> }
-    }))
-    .<span class="text-secondary">send</span>().<span class="text-rust-light">await</span>?.<span class="text-secondary">json</span>().<span class="text-rust-light">await</span>?;`,
-    subFile: 'src/realtime.rs',
-    subCode: `<span class="text-rust-light">let</span> (<span class="text-rust-light">mut</span> ws, _) = tokio_tungstenite::<span class="text-secondary">connect_async</span>(
-    <span class="text-secondary">format!</span>(<span class="text-amber-spark">"ws://localhost:8080/v1/realtime?token={jwt}"</span>)
-).<span class="text-rust-light">await</span>?;
-
-ws.<span class="text-secondary">send</span>(Message::<span class="text-secondary">Text</span>(
-    <span class="text-amber-spark">r#"{"type":"subscribe","collection":"todos"}"#</span>.<span class="text-secondary">into</span>()
-)).<span class="text-rust-light">await</span>?;`,
-    plain: {
-      init: `let res: serde_json::Value = reqwest::Client::new()
-    .post("http://localhost:8080/v1/auth/login")
-    .bearer_auth(std::env::var("CORTEN_API_KEY")?)
-    .json(&serde_json::json!({
-        "email": "user@example.com",
-        "password": "UserPass123!"
-    }))
-    .send().await?.json().await?;
-let jwt = res["data"]["access_token"].as_str().unwrap();`,
-      insert: `let doc: serde_json::Value = client
-    .post("http://localhost:8080/v1/docs")
-    .bearer_auth(jwt)
-    .json(&serde_json::json!({
-        "collection": "todos",
-        "data": { "text": "Ship V1", "done": false }
-    }))
-    .send().await?.json().await?;`,
-      sub: `let (mut ws, _) = tokio_tungstenite::connect_async(
-    format!("ws://localhost:8080/v1/realtime?token={jwt}")
-).await?;
-
-ws.send(Message::Text(
-    r#"{"type":"subscribe","collection":"todos"}"#.into()
-)).await?;`,
     },
   },
   py: {
@@ -340,7 +279,7 @@ const connStatus = ref('READY')
 const connStatusClass = ref('text-secondary font-semibold')
 
 const consoleLines = ref<{ time: string; label: string; labelClass: string; text: string }[]>([
-  { time: '[00:00:01]', label: 'BOOT', labelClass: 'text-secondary', text: 'corten-server listening on http://localhost:8080 (Axum + Tokio)' },
+  { time: '[00:00:01]', label: 'BOOT', labelClass: 'text-secondary', text: 'corten-server listening on http://localhost:8080 (REST + WebSocket)' },
   { time: '[00:00:01]', label: 'POSTGRES', labelClass: 'text-rust-light', text: 'LISTEN doc_change established on dedicated connection' },
   { time: '[00:00:02]', label: 'AUTH', labelClass: 'text-amber-spark', text: 'Argon2id + HS256 JWT (15m) + SHA-256 refresh rotation active' },
   { time: '[00:00:02]', label: 'WS_HUB', labelClass: 'text-text-primary', text: 'Ready for /v1/realtime?token=<JWT> subscriptions.' },
@@ -400,9 +339,9 @@ const archCards = [
   {
     icon: '▦',
     iconClass: 'text-rust-light',
-    title: 'Memory Safety & Tokio',
-    desc: 'Compiled Rust single binary powered by Axum and Tokio async runtime. Zero GC pauses and low idle RAM footprint.',
-    footLeft: 'STACK: RUST + AXUM',
+    title: 'Memory-Safe Native Engine',
+    desc: 'Compiled single native binary with zero GC pauses and low idle RAM footprint.',
+    footLeft: 'STACK: NATIVE BINARY',
     footRight: '0ms GC PAUSE',
     footRightClass: 'text-amber-spark font-semibold',
   },
@@ -458,13 +397,13 @@ const archCards = [
       <div class="relative z-10 max-w-3xl">
         <div class="font-label-caps text-label-caps mb-space-sm inline-flex items-center gap-2 rounded bg-primary-container/20 px-2.5 py-1 text-rust-light">
           <span class="font-code-inline text-[14px]">⚡</span>
-          RUST · AXUM · TOKIO · POSTGRESQL
+          HIGH-CONCURRENCY RUNTIME · POSTGRESQL
         </div>
         <h1 class="font-headline-lg text-headline-lg mb-space-sm tracking-tight text-text-primary">
           Getting Started with Corten
         </h1>
         <p class="font-body-lg text-body-lg mb-space-lg leading-relaxed text-on-surface-variant">
-          Set up Corten in less than 3 minutes. Launch a single Rust binary backed by PostgreSQL 16 and MinIO — then authenticate users, store JSONB documents, and stream real-time changes over WebSockets.
+          Set up Corten in less than 3 minutes. Launch a single native binary backed by PostgreSQL 16 and MinIO — then authenticate users, store JSONB documents, and stream real-time changes over WebSockets.
         </p>
 
         <!-- Quick Action Metrics Bar -->
@@ -480,7 +419,7 @@ const archCards = [
             <span class="font-code-inline text-[18px] text-rust-light">▦</span>
             <div>
               <div class="font-label-caps text-label-caps text-text-muted">PREREQUISITES</div>
-              <div class="font-body-sm text-body-sm font-semibold text-text-primary">Docker / Rust 1.80+</div>
+              <div class="font-body-sm text-body-sm font-semibold text-text-primary">Docker / Node 20+</div>
             </div>
           </div>
           <div class="flex items-center gap-space-xs rounded bg-surface-container/60 p-space-sm">
@@ -645,16 +584,16 @@ const archCards = [
         </div>
       </div>
 
-      <!-- Industrial Rust Tip Callout -->
+      <!-- Native Engine Tip Callout -->
       <div class="relative flex items-start gap-space-md overflow-hidden rounded bg-surface-container-low p-space-md lg:p-space-lg">
         <div class="w-1 shrink-0 self-stretch rounded-full bg-gradient-to-b from-rust-core to-amber-spark" />
         <div class="flex-1">
           <div class="font-label-caps text-label-caps mb-1 flex items-center gap-space-xs text-amber-spark">
             <span class="font-code-inline text-[20px]">⚡</span>
-            ZERO COLD STARTS • TOKIO NATIVE
+            ZERO COLD STARTS • NATIVE ENGINE
           </div>
           <p class="font-body-md text-body-md leading-relaxed text-on-surface-variant">
-            Corten runs as a single compiled Rust binary (<strong class="text-text-primary">Axum + Tokio + sqlx</strong>) with a dedicated PostgreSQL <code class="font-code-inline text-amber-spark">LISTEN/NOTIFY</code> connection and automatic reconnect. Explore a complete browser example in <a href="https://github.com/yannick20/corten-backend/tree/main/examples/todo-app" target="_blank" rel="noopener noreferrer" class="text-amber-spark underline underline-offset-4">examples/todo-app</a>.
+            Corten runs as a single compiled native binary with a dedicated PostgreSQL <code class="font-code-inline text-amber-spark">LISTEN/NOTIFY</code> connection and automatic reconnect. Explore a complete browser example in <a href="https://github.com/yannick20/corten-backend/tree/main/examples/todo-app" target="_blank" rel="noopener noreferrer" class="text-amber-spark underline underline-offset-4">examples/todo-app</a>.
           </p>
         </div>
       </div>

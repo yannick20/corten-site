@@ -10,7 +10,7 @@ const scoreboard = [
     borderClass: 'border-t-rust-core',
     value: 'Native Static Binary',
     valueClass: 'text-text-primary',
-    desc: 'Rust + Tokio runtime (<span class="text-amber-spark font-code-inline text-code-inline">&lt;28MB</span> binary)',
+    desc: 'Single native binary (<span class="text-amber-spark font-code-inline text-code-inline">&lt;28MB</span> binary)',
     others: [
       { name: 'Supabase', val: '14 Docker Svcs', valClass: 'text-on-surface-variant' },
       { name: 'Firebase', val: 'GCP Proprietary', valClass: 'text-on-surface-variant' },
@@ -110,7 +110,7 @@ const matrixGroups = [
   {
     title: '2. Real-Time Transport & Latency Engine',
     rows: [
-      { label: 'Wire Transport Protocol', corten: 'WebSockets (axum/Tokio) + PostgreSQL LISTEN/NOTIFY', cortenClass: 'font-semibold text-text-primary', supabase: 'WebSocket via Elixir Phoenix', supabaseClass: 'text-text-muted', firebase: 'Proprietary gRPC + Long-polling', firebaseClass: 'text-text-muted' },
+      { label: 'Wire Transport Protocol', corten: 'WebSockets + PostgreSQL LISTEN/NOTIFY', cortenClass: 'font-semibold text-text-primary', supabase: 'WebSocket via Elixir Phoenix', supabaseClass: 'text-text-muted', firebase: 'Proprietary gRPC + Long-polling', firebaseClass: 'text-text-muted' },
       { label: 'p99 End-to-End Sync Latency', corten: '0.8 ms', cortenClass: 'font-bold text-emerald-400', supabase: '14.2 ms (Postgres WAL Logical Dec.)', supabaseClass: 'text-text-primary', firebase: '65 - 120 ms', firebaseClass: 'text-rose-400' },
       { label: 'Change Event Model', corten: 'Document JSONB events (created/updated/deleted) via broadcast hub', cortenClass: 'text-text-primary', supabase: 'Row-level JSON broadcast', supabaseClass: 'text-text-muted', firebase: 'Full document snapshot transfer', firebaseClass: 'text-text-muted' },
       { label: 'Max Sockets per 4-Core Host', corten: '150,000', cortenClass: 'font-bold text-emerald-400', supabase: '25,000', supabaseClass: 'text-text-primary', firebase: 'Metered per-connection tier cap', firebaseClass: 'text-rose-400' },

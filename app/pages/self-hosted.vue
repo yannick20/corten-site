@@ -315,7 +315,7 @@ function handleInquirySubmit() {
             <div class="space-y-space-xs font-code-inline text-code-inline text-on-surface-variant">
               <div class="flex justify-between">
                 <span class="text-text-muted">Stack:</span>
-                <span class="text-text-primary">Rust · Axum · Tokio · sqlx</span>
+                <span class="text-text-primary">Single native binary (v1)</span>
               </div>
               <div class="flex justify-between">
                 <span class="text-text-muted">Data:</span>

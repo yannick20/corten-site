@@ -160,7 +160,7 @@ const phases = [
   { num: '1', label: 'Schema & Collection Discovery', tag: 'Instant (100%)', tagClass: 'text-amber-spark', barColor: 'bg-amber-spark', barWidth: 'w-full' },
   { num: '2', label: 'Firebase Auth & Passkeys Mapping', tag: 'scrypt → Argon2id', tagClass: 'text-text-muted', barColor: 'bg-rust-light', barWidth: 'w-full' },
   { num: '3', label: 'Dual-Write CDC Replication Bridge', tag: '0-downtime hot sync', tagClass: 'text-amber-spark', barColor: 'bg-rust-core', barWidth: 'w-full' },
-  { num: '4', label: 'Bulk Stream & Roaring Bitmap Indexing', tag: () => `Parallel ${threads.value}-core tokio`, tagClass: 'text-text-muted', barColor: 'bg-rust-light', barWidth: 'w-4/5' },
+  { num: '4', label: 'Bulk Stream & Roaring Bitmap Indexing', tag: () => `Parallel ${threads.value}-core workers`, tagClass: 'text-text-muted', barColor: 'bg-rust-light', barWidth: 'w-4/5' },
   { num: '5', label: 'Cutover Verification & DNS Pointer Switch', tag: 'Automated health-check', tagClass: 'text-text-muted', barColor: 'bg-charcoal-surface', barWidth: 'w-1/3' },
 ]
 
@@ -365,7 +365,7 @@ const faqs = [
                   <span class="font-label-md text-label-md flex items-center gap-1 text-text-primary">
                     <span class="font-code-inline text-[16px] text-rust-light">≡≡</span> Worker Threads
                   </span>
-                  <span class="font-code-inline text-code-inline font-semibold text-amber-spark">{{ threads }} Tokio</span>
+                  <span class="font-code-inline text-code-inline font-semibold text-amber-spark">{{ threads }} Workers</span>
                 </div>
                 <input v-model.number="threads" type="range" min="4" max="64" step="4" class="h-1.5 w-full cursor-pointer appearance-none rounded bg-charcoal-surface accent-rust-core">
               </div>
@@ -432,7 +432,7 @@ const faqs = [
                 <span class="h-2.5 w-2.5 animate-pulse rounded-full bg-amber-spark" />
                 <span class="font-label-caps text-label-caps font-bold uppercase tracking-wider text-rust-light">PROJECTED TRANSFER DURATION</span>
               </div>
-              <span class="font-code-inline text-code-inline rounded bg-charcoal-base px-2 py-0.5 text-text-muted">TOKIO STREAM V4</span>
+              <span class="font-code-inline text-code-inline rounded bg-charcoal-base px-2 py-0.5 text-text-muted">LIVE STREAM V1</span>
             </div>
             <div class="flex items-baseline gap-space-sm">
               <span class="font-display text-display font-extrabold tracking-tight text-rust-light">{{ formatTime(durationSeconds) }}</span>
