@@ -150,75 +150,76 @@ async with websockets.connect(f"ws://localhost:8080/v1/realtime?token={jwt}") as
     },
   },
   dart: {
-    step1Title: 'Add HTTP & WebSocket Packages',
-    step1Desc: 'Connect Flutter / Dart apps directly to Corten /v1 endpoints with standard http and web_socket_channel packages (dedicated SDK planned for V2).',
+    step1Title: 'Install corten_sdk_flutter',
+    step1Desc: 'Add the official pure-Dart Flutter SDK (iOS, Android, Web, Desktop) with StreamBuilder-ready live snapshots and automatic JWT refresh.',
     step1Badge: 'Flutter & Dart',
-    installCmd: 'flutter pub add http web_socket_channel',
+    installCmd: 'flutter pub add corten_sdk_flutter --git-url=https://github.com/yannick20/corten-sdk-flutter.git',
     installLabel: 'pubspec.yaml',
-    initFile: 'lib/services/corten_auth.dart',
-    initCode: `<span class="text-rust-light">import</span> <span class="text-amber-spark">'dart:convert'</span>;
-<span class="text-rust-light">import</span> <span class="text-amber-spark">'package:http/http.dart'</span> <span class="text-rust-light">as</span> http;
+    initFile: 'lib/services/corten.dart',
+    initCode: `<span class="text-rust-light">import</span> <span class="text-amber-spark">'package:corten_sdk_flutter/corten_sdk_flutter.dart'</span>;
 
-<span class="text-rust-light">final</span> res = <span class="text-rust-light">await</span> http.<span class="text-secondary">post</span>(
-  Uri.<span class="text-secondary">parse</span>(<span class="text-amber-spark">'http://localhost:8080/v1/auth/login'</span>),
-  headers: {
-    <span class="text-amber-spark">'Authorization'</span>: <span class="text-amber-spark">'Bearer \$apiKey'</span>,
-    <span class="text-amber-spark">'Content-Type'</span>: <span class="text-amber-spark">'application/json'</span>,
-  },
-  body: <span class="text-secondary">jsonEncode</span>({<span class="text-amber-spark">'email'</span>: email, <span class="text-amber-spark">'password'</span>: password, <span class="text-amber-spark">'platform'</span>: <span class="text-amber-spark">'ios'</span>}),
+<span class="text-rust-light">final</span> corten = Corten.<span class="text-secondary">init</span>(
+  url: <span class="text-amber-spark">'http://localhost:8080'</span>,
+  apiKey: <span class="text-rust-light">const</span> String.<span class="text-secondary">fromEnvironment</span>(<span class="text-amber-spark">'CORTEN_API_KEY'</span>),
 );
-<span class="text-rust-light">final</span> jwt = <span class="text-secondary">jsonDecode</span>(res.body)[<span class="text-amber-spark">'data'</span>][<span class="text-amber-spark">'access_token'</span>];`,
+
+<span class="text-rust-light">await</span> corten.auth.<span class="text-secondary">login</span>(
+  email: <span class="text-amber-spark">'alice@example.com'</span>,
+  password: <span class="text-amber-spark">'SuperSecret123!'</span>,
+  device: <span class="text-rust-light">const</span> DeviceMetadata(deviceName: <span class="text-amber-spark">'iPhone 15'</span>, platform: <span class="text-amber-spark">'ios'</span>),
+);`,
     insertFile: 'lib/services/todos.dart',
-    insertCode: `<span class="text-rust-light">await</span> http.<span class="text-secondary">post</span>(
-  Uri.<span class="text-secondary">parse</span>(<span class="text-amber-spark">'http://localhost:8080/v1/docs'</span>),
-  headers: {
-    <span class="text-amber-spark">'Authorization'</span>: <span class="text-amber-spark">'Bearer \$jwt'</span>,
-    <span class="text-amber-spark">'Content-Type'</span>: <span class="text-amber-spark">'application/json'</span>,
-  },
-  body: <span class="text-secondary">jsonEncode</span>({
-    <span class="text-amber-spark">'collection'</span>: <span class="text-amber-spark">'todos'</span>,
-    <span class="text-amber-spark">'data'</span>: {<span class="text-amber-spark">'text'</span>: <span class="text-amber-spark">'Test Flutter'</span>, <span class="text-amber-spark">'done'</span>: <span class="text-rust-light">false</span>},
-  }),
-);`,
-    subFile: 'lib/services/realtime_stream.dart',
-    subCode: `<span class="text-rust-light">import</span> <span class="text-amber-spark">'package:web_socket_channel/web_socket_channel.dart'</span>;
+    insertCode: `<span class="text-rust-light">final</span> todos = corten.db.<span class="text-secondary">collection</span>(<span class="text-amber-spark">'todos'</span>);
 
-<span class="text-rust-light">final</span> channel = WebSocketChannel.<span class="text-secondary">connect</span>(
-  Uri.<span class="text-secondary">parse</span>(<span class="text-amber-spark">'ws://localhost:8080/v1/realtime?token=\$jwt'</span>),
-);
-channel.sink.<span class="text-secondary">add</span>(<span class="text-secondary">jsonEncode</span>({<span class="text-amber-spark">'type'</span>: <span class="text-amber-spark">'subscribe'</span>, <span class="text-amber-spark">'collection'</span>: <span class="text-amber-spark">'todos'</span>}));
-channel.stream.<span class="text-secondary">listen</span>((msg) =&gt; <span class="text-secondary">print</span>(<span class="text-secondary">jsonDecode</span>(msg)));`,
+<span class="text-rust-light">await</span> todos.<span class="text-secondary">add</span>({<span class="text-amber-spark">'text'</span>: <span class="text-amber-spark">'Ship Flutter app'</span>, <span class="text-amber-spark">'done'</span>: <span class="text-rust-light">false</span>, <span class="text-amber-spark">'priority'</span>: <span class="text-secondary">5</span>});
+
+<span class="text-rust-light">final</span> open = <span class="text-rust-light">await</span> todos
+    .<span class="text-secondary">where</span>(<span class="text-amber-spark">'done'</span>, WhereOp.eq, <span class="text-rust-light">false</span>)
+    .<span class="text-secondary">orderBy</span>(<span class="text-amber-spark">'created_at'</span>, direction: SortDirection.desc)
+    .<span class="text-secondary">get</span>();`,
+    subFile: 'lib/widgets/todos_stream.dart',
+    subCode: `<span class="text-text-muted">// Drop directly into a Flutter StreamBuilder</span>
+StreamBuilder&lt;List&lt;CortenDocument&gt;&gt;(
+  stream: corten.db.<span class="text-secondary">collection</span>(<span class="text-amber-spark">'todos'</span>).<span class="text-secondary">snapshots</span>(),
+  builder: (context, snap) {
+    <span class="text-rust-light">final</span> docs = snap.data ?? <span class="text-rust-light">const</span> [];
+    <span class="text-rust-light">return</span> ListView.<span class="text-secondary">builder</span>(
+      itemCount: docs.length,
+      itemBuilder: (_, i) =&gt; Text(docs[i].data[<span class="text-amber-spark">'text'</span>] <span class="text-rust-light">as</span> String),
+    );
+  },
+);`,
     plain: {
-      init: `import 'dart:convert';
-import 'package:http/http.dart' as http;
+      init: `import 'package:corten_sdk_flutter/corten_sdk_flutter.dart';
 
-final res = await http.post(
-  Uri.parse('http://localhost:8080/v1/auth/login'),
-  headers: {
-    'Authorization': 'Bearer \$apiKey',
-    'Content-Type': 'application/json',
-  },
-  body: jsonEncode({'email': email, 'password': password, 'platform': 'ios'}),
+final corten = Corten.init(
+  url: 'http://localhost:8080',
+  apiKey: const String.fromEnvironment('CORTEN_API_KEY'),
 );
-final jwt = jsonDecode(res.body)['data']['access_token'];`,
-      insert: `await http.post(
-  Uri.parse('http://localhost:8080/v1/docs'),
-  headers: {
-    'Authorization': 'Bearer \$jwt',
-    'Content-Type': 'application/json',
-  },
-  body: jsonEncode({
-    'collection': 'todos',
-    'data': {'text': 'Test Flutter', 'done': false},
-  }),
+
+await corten.auth.login(
+  email: 'alice@example.com',
+  password: 'SuperSecret123!',
+  device: const DeviceMetadata(deviceName: 'iPhone 15', platform: 'ios'),
 );`,
-      sub: `import 'package:web_socket_channel/web_socket_channel.dart';
+      insert: `final todos = corten.db.collection('todos');
 
-final channel = WebSocketChannel.connect(
-  Uri.parse('ws://localhost:8080/v1/realtime?token=\$jwt'),
-);
-channel.sink.add(jsonEncode({'type': 'subscribe', 'collection': 'todos'}));
-channel.stream.listen((msg) => print(jsonDecode(msg)));`,
+await todos.add({'text': 'Ship Flutter app', 'done': false, 'priority': 5});
+
+final open = await todos
+    .where('done', WhereOp.eq, false)
+    .orderBy('created_at', direction: SortDirection.desc)
+    .get();`,
+      sub: `StreamBuilder<List<CortenDocument>>(
+  stream: corten.db.collection('todos').snapshots(),
+  builder: (context, snap) {
+    final docs = snap.data ?? const [];
+    return ListView.builder(
+      itemCount: docs.length,
+      itemBuilder: (_, i) => Text(docs[i].data['text'] as String),
+    );
+  },
+);`,
     },
   },
   curl: {
