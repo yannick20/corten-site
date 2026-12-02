@@ -234,19 +234,19 @@ final open = await todos
     },
   },
   curl: {
-    step1Title: 'Start Corten with Docker Compose',
-    step1Desc: 'Launch PostgreSQL 16, MinIO, Redis and corten-server locally, then verify /healthz.',
+    step1Title: 'Configure Endpoint & API Key',
+    step1Desc: 'No SDK or installation required — export your Corten API URL and project api_key, then check /healthz.',
     step1Badge: 'Zero install',
-    installCmd: 'git clone https://github.com/yannick20/corten-backend && cd corten-backend && docker compose up -d && curl http://localhost:8080/healthz',
+    installCmd: 'export CORTEN_URL=http://localhost:8080 CORTEN_API_KEY=corten_your_key && curl $CORTEN_URL/healthz',
     installLabel: 'terminal',
     initFile: 'auth-signup.sh',
     initCode: `<span class="text-text-muted"># Sign up an end-user inside your project (api_key in Bearer header)</span>
-curl -X POST http://localhost:8080/v1/auth/signup \\
+curl -X POST <span class="text-amber-spark">"$CORTEN_URL/v1/auth/signup"</span> \\
      -H <span class="text-amber-spark">"Authorization: Bearer $CORTEN_API_KEY"</span> \\
      -H <span class="text-amber-spark">"Content-Type: application/json"</span> \\
      -d <span class="text-amber-spark">'{"email":"user@example.com","password":"UserPass123!"}'</span>`,
     insertFile: 'create-doc.sh',
-    insertCode: `curl -X POST http://localhost:8080/v1/docs \\
+    insertCode: `curl -X POST <span class="text-amber-spark">"$CORTEN_URL/v1/docs"</span> \\
      -H <span class="text-amber-spark">"Authorization: Bearer $USER_JWT"</span> \\
      -H <span class="text-amber-spark">"Content-Type: application/json"</span> \\
      -d <span class="text-amber-spark">'{"collection":"todos","data":{"text":"Ma tâche","done":false}}'</span>`,
@@ -256,11 +256,11 @@ websocat <span class="text-amber-spark">"ws://localhost:8080/v1/realtime?token=$
 <span class="text-text-muted"># Send:</span> {"type":"subscribe","collection":"todos"}
 <span class="text-text-muted"># Recv:</span> {"type":"subscribed","collection":"todos"}`,
     plain: {
-      init: `curl -X POST http://localhost:8080/v1/auth/signup \\
+      init: `curl -X POST "$CORTEN_URL/v1/auth/signup" \\
      -H "Authorization: Bearer $CORTEN_API_KEY" \\
      -H "Content-Type: application/json" \\
      -d '{"email":"user@example.com","password":"UserPass123!"}'`,
-      insert: `curl -X POST http://localhost:8080/v1/docs \\
+      insert: `curl -X POST "$CORTEN_URL/v1/docs" \\
      -H "Authorization: Bearer $USER_JWT" \\
      -H "Content-Type: application/json" \\
      -d '{"collection":"todos","data":{"text":"Ma tâche","done":false}}'`,
