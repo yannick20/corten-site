@@ -42,7 +42,9 @@ pub mod push;                       // module push : cloud uniquement
 </script>
 
 <template>
-  <DocsShell title="Éditions & Self-Hosting" crumb="Éditions" badge="§2.2.1 · Apache-2.0 Community">
+  <DocsShell title="Éditions & Self-Hosting" crumb="Éditions" eyebrow="ÉDITIONS · §2.2.1"
+    desc="Le même binaire Rust, deux éditions : le périmètre Community est garanti par compilation et verrouillé en CI."
+    badge="§2.2.1 · Apache-2.0 Community">
     <p class="font-body-md text-body-md mb-space-lg text-on-surface-variant">
       Le même binaire Rust, deux éditions. La monétisation vient du cloud — pas de modules cœur amputés
       au hasard : le périmètre Community est <strong class="text-text-primary">garanti par compilation</strong>
@@ -73,11 +75,15 @@ pub mod push;                       // module push : cloud uniquement
       </table>
     </div>
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Démarrer en self-hosted</h2>
+    <DocsSection title="Démarrer en self-hosted">
     <DocsCode file="selfhost.sh" :code="compose" />
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Frontière d'édition garantie</h2>
+    
+  </DocsSection>
+<DocsSection title="Frontière d'édition garantie">
     <DocsCode file="edition-frontier.rs" :code="guarantees" tag="verrou CI" />
+
+  </DocsSection>
 
     <div class="rounded bg-surface-container-low p-space-md">
       <p class="font-body-sm text-body-sm text-on-surface-variant">

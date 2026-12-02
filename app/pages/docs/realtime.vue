@@ -53,28 +53,38 @@ const reconnection = `ws.onclose = async () => {
 </script>
 
 <template>
-  <DocsShell title="Realtime — Hub WebSocket" crumb="Realtime" badge="LISTEN/NOTIFY · canaux privés">
+  <DocsShell title="Realtime — Hub WebSocket" crumb="Realtime" eyebrow="REALTIME · WEBSOCKET"
+    desc="Hub WebSocket alimenté par PostgreSQL LISTEN/NOTIFY : chaque écriture est diffusée instantanément aux clients abonnés."
+    badge="LISTEN/NOTIFY · canaux privés">
     <p class="font-body-md text-body-md mb-space-lg text-on-surface-variant">
       Tout ce qui touche le Data store diffuse un événement temps réel : PostgreSQL
       <code class="font-code-inline text-amber-spark">LISTEN/NOTIFY</code> → hub WebSocket. Bidirectionnel
       (pas de SSE), reconnexion automatique du listener côté serveur (backoff 1 s).
     </p>
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Connexion &amp; abonnement</h2>
+    <DocsSection title="Connexion &amp; abonnement">
     <DocsCode file="realtime.js" :code="connect" tag="navigateur" />
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Protocole</h2>
+    
+  </DocsSection>
+<DocsSection title="Protocole">
     <DocsCode file="protocol.json" :code="protocol" />
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Canaux privés (messaging)</h2>
+    
+  </DocsSection>
+<DocsSection title="Canaux privés (messaging)">
     <p class="font-body-md text-body-md mb-space-sm text-on-surface-variant">
       Les canaux <code class="font-code-inline text-amber-spark">conv:{id}</code> ne délivrent leurs événements
       qu'aux participants — la liste des destinataires est validée par le hub avant chaque émission.
     </p>
     <DocsCode file="private-channels.js" :code="privateChannels" />
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Reconnexion</h2>
+    
+  </DocsSection>
+<DocsSection title="Reconnexion">
     <DocsCode file="reconnect.js" :code="reconnection" />
+
+  </DocsSection>
 
     <div class="rounded bg-surface-container-low p-space-md">
       <p class="font-body-sm text-body-sm text-on-surface-variant">

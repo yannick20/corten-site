@@ -53,7 +53,9 @@ curl -X POST ${BASE}/console/kyc \\
 </script>
 
 <template>
-  <DocsShell title="Console Développeur" crumb="Console" badge="niveau 1 · JWT console dédié">
+  <DocsShell title="Console Développeur" crumb="Console" eyebrow="CONSOLE · NIVEAU 1"
+    desc="Projets, api_key, profil et KYC — avec un JWT console à audience dédiée, étanche côté utilisateur final."
+    badge="niveau 1 · JWT console dédié">
     <p class="font-body-md text-body-md mb-space-lg text-on-surface-variant">
       La console gère vos projets et votre compte développeur. Son JWT utilise une
       <strong class="text-text-primary">audience dédiée</strong>
@@ -61,18 +63,24 @@ curl -X POST ${BASE}/console/kyc \\
       n'est jamais accepté ici et inversement.
     </p>
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Compte développeur</h2>
+    <DocsSection title="Compte développeur">
     <DocsCode file="console-auth.sh" :code="consoleAuth" />
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Projets &amp; api_key</h2>
+    
+  </DocsSection>
+<DocsSection title="Projets &amp; api_key">
     <p class="font-body-md text-body-md mb-space-sm text-on-surface-variant">
       La clé <code class="font-code-inline text-amber-spark">corten_…</code> identifie le projet sur l'API
       (<code class="font-code-inline">/v1/*</code>). Seul son hash est stocké — perdue, elle se régénère par rotation.
     </p>
     <DocsCode file="projects.sh" :code="projects" />
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Profil &amp; KYC</h2>
+    
+  </DocsSection>
+<DocsSection title="Profil &amp; KYC">
     <DocsCode file="profile.sh" :code="profile" />
+
+  </DocsSection>
 
     <div class="rounded bg-surface-container-low p-space-md">
       <p class="font-body-sm text-body-sm text-on-surface-variant">

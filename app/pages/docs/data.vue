@@ -57,20 +57,26 @@ const encrypted = `# Chiffrement par collection — ÉDITION CLOUD (no-op en sel
 </script>
 
 <template>
-  <DocsShell title="Data — Collections JSONB & Rules" crumb="Data" badge="Style Firestore · deny by default">
+  <DocsShell title="Data — Collections JSONB & Rules" crumb="Data" eyebrow="DATA · STYLE FIRESTORE"
+    desc="Collections de documents JSON isolés par project_id, requêtes avancées et règles de sécurité serveur deny-by-default."
+    badge="Style Firestore · deny by default">
     <p class="font-body-md text-body-md mb-space-lg text-on-surface-variant">
       Collections de documents JSON (style Firestore) isolés par <strong class="text-text-primary">project_id</strong>
       sur chaque requête (règle d'or multi-tenant). Chaque écriture diffuse un événement temps réel
       (<code class="font-code-inline text-amber-spark">doc_change</code>) vers le hub WebSocket.
     </p>
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">CRUD</h2>
+    <DocsSection title="CRUD">
     <DocsCode file="crud.sh" :code="crud" />
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Requêtes avancées</h2>
+    
+  </DocsSection>
+<DocsSection title="Requêtes avancées">
     <DocsCode file="queries.sh" :code="query" tag="filtres + tri" />
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Règles de sécurité</h2>
+    
+  </DocsSection>
+<DocsSection title="Règles de sécurité">
     <p class="font-body-md text-body-md mb-space-sm text-on-surface-variant">
       Une règle par collection, évaluée <strong class="text-text-primary">côté serveur à chaque requête</strong>.
       Écriture interdite par la règle → <code class="font-code-inline">403</code>. Les documents des autres
@@ -78,8 +84,12 @@ const encrypted = `# Chiffrement par collection — ÉDITION CLOUD (no-op en sel
     </p>
     <DocsCode file="rules.sh" :code="rules" />
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Chiffrement par collection <span class="font-label-caps text-label-caps rounded bg-rust-core/20 px-2 py-0.5 text-rust-light">CLOUD</span></h2>
+    
+  </DocsSection>
+<DocsSection title="Chiffrement par collection" badge="CLOUD — édition cloud/Enterprise">
     <DocsCode file="encrypted.sh" :code="encrypted" />
+
+  </DocsSection>
 
     <div class="rounded bg-surface-container-low p-space-md">
       <p class="font-body-sm text-body-sm text-on-surface-variant">

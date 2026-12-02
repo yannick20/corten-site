@@ -38,24 +38,32 @@ CORTEN_S3_SECRET_KEY=corten-secret
 </script>
 
 <template>
-  <DocsShell title="Storage — Fichiers chiffrés" crumb="Storage" badge="AES-256-GCM · S3/MinIO">
+  <DocsShell title="Storage — Fichiers chiffrés" crumb="Storage" eyebrow="STORAGE · CHIFFRÉ"
+    desc="Fichiers chiffrés AES-256-GCM avant de quitter le serveur, servis via URLs signées HMAC depuis MinIO/S3."
+    badge="AES-256-GCM · S3/MinIO">
     <p class="font-body-md text-body-md mb-space-lg text-on-surface-variant">
       Les fichiers sont chiffrés <strong class="text-text-primary">avant</strong> de quitter le serveur
       (AES-256-GCM, clé dérivée par projet via HKDF — ADR #4) : MinIO ne voit jamais de clair.
       Métadonnées en base, octets dans tout backend S3-compatible.
     </p>
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Upload</h2>
+    <DocsSection title="Upload">
     <p class="font-body-md text-body-md mb-space-sm text-on-surface-variant">
       Multipart <code class="font-code-inline">form-data</code>, champ <code class="font-code-inline">file</code>.
       La réponse contient immédiatement une URL signée.
     </p>
     <DocsCode file="upload.sh" :code="upload" />
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Download &amp; suppression</h2>
+    
+  </DocsSection>
+<DocsSection title="Download &amp; suppression">
     <DocsCode file="download.sh" :code="download" />
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Self-hosting</h2>
+    
+  </DocsSection>
+<DocsSection title="Self-hosting">
     <DocsCode file="selfhost.env" :code="selfhost" />
+  </DocsSection>
+
   </DocsShell>
 </template>

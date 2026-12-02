@@ -66,7 +66,9 @@ curl -X PUT "${BASE}/console/push/triggers?project=<project_id>" \\
 </script>
 
 <template>
-  <DocsShell title="Push Notifications" crumb="Push" badge="APNs · FCM · Web Push VAPID">
+  <DocsShell title="Push Notifications" crumb="Push" eyebrow="PUSH · ÉDITION CLOUD"
+    desc="APNs, FCM HTTP v1 et Web Push VAPID natifs, avec déclenchement par règles — réservés à l'édition cloud/Enterprise."
+    badge="APNs · FCM · Web Push VAPID">
     <div class="mb-space-lg flex items-start gap-space-md rounded-r-lg border-l-4 border-amber-spark bg-surface-container-low p-space-md">
       <span class="text-amber-spark">⚠</span>
       <p class="font-body-sm text-body-sm text-on-surface-variant">
@@ -76,13 +78,17 @@ curl -X PUT "${BASE}/console/push/triggers?project=<project_id>" \\
       </p>
     </div>
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Enregistrer un appareil</h2>
+    <DocsSection title="Enregistrer un appareil">
     <DocsCode file="register-device.js" :code="devices" />
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Envoyer une notification</h2>
+    
+  </DocsSection>
+<DocsSection title="Envoyer une notification">
     <DocsCode file="send-push.sh" :code="send" />
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Console : VAPID &amp; credentials</h2>
+    
+  </DocsSection>
+<DocsSection title="Console : VAPID &amp; credentials">
     <p class="font-body-md text-body-md mb-space-sm text-on-surface-variant">
       La paire VAPID est <strong class="text-text-primary">par projet</strong> et générée automatiquement ;
       la clé privée est chiffrée en base (AES-256-GCM). Les credentials APNs (.p8) et FCM (service account)
@@ -90,7 +96,11 @@ curl -X PUT "${BASE}/console/push/triggers?project=<project_id>" \\
     </p>
     <DocsCode file="console-push.sh" :code="consoleApi" />
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Déclenchement par règles</h2>
+    
+  </DocsSection>
+<DocsSection title="Déclenchement par règles">
     <DocsCode file="triggers.sh" :code="triggers" tag="source = rule" />
+  </DocsSection>
+
   </DocsShell>
 </template>

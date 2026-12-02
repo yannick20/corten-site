@@ -58,7 +58,9 @@ const cards = [
 </script>
 
 <template>
-  <DocsShell title="Getting Started" crumb="Getting Started" badge="5 minutes · stack Docker">
+  <DocsShell title="Getting Started" crumb="Getting Started" eyebrow="QUICKSTART · 5 MINUTES"
+    desc="Lancez la stack Docker, créez votre projet et votre premier utilisateur, écrivez un document et recevez-le en temps réel — en moins de 5 minutes."
+    badge="5 minutes · stack Docker">
     <!-- Prérequis -->
     <div class="mb-space-lg rounded bg-surface-container-low p-space-md">
       <p class="font-body-md text-body-md text-on-surface-variant">
@@ -68,43 +70,40 @@ const cards = [
     </div>
 
     <!-- Étape 1 -->
-    <section class="mb-space-lg">
-      <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">1. Lancer la stack</h2>
+      <DocsSection title="Lancer la stack" step="1">
       <DocsCode file="terminal" :code="step1" tag="docker" />
-    </section>
 
     <!-- Étape 2 -->
-    <section class="mb-space-lg">
-      <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">2. Compte développeur &amp; projet</h2>
+      
+  </DocsSection>
+<DocsSection title="Compte développeur &amp; projet" step="2">
       <p class="font-body-md text-body-md mb-space-sm text-on-surface-variant">
         La <strong class="text-text-primary">console</strong> (niveau 1) gère vos projets ;
         l'<strong class="text-text-primary">api_key</strong> (préfixe <code class="font-code-inline text-amber-spark">corten_</code>)
         identifie le projet côté API et n'est affichée qu'une seule fois (seul le hash SHA-256 est stocké).
       </p>
       <DocsCode file="console-setup.sh" :code="step2" />
-    </section>
 
     <!-- Étape 3 -->
-    <section class="mb-space-lg">
-      <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">3. Utilisateur final (Auth niveau 2)</h2>
+      
+  </DocsSection>
+<DocsSection title="Utilisateur final (Auth niveau 2)" step="3">
       <DocsCode file="signup.sh" :code="step3" />
-    </section>
 
     <!-- Étape 4 -->
-    <section class="mb-space-lg">
-      <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">4. Premier document</h2>
+      
+  </DocsSection>
+<DocsSection title="Premier document" step="4">
       <DocsCode file="create-doc.sh" :code="step4" />
-    </section>
 
     <!-- Étape 5 -->
-    <section class="mb-space-lg">
-      <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">5. Temps réel en 5 lignes</h2>
+      
+  </DocsSection>
+<DocsSection title="Temps réel en 5 lignes" step="5" badge="WebSocket">
       <DocsCode file="realtime.js" :code="step5" tag="WebSocket" />
-    </section>
+  </DocsSection>
 
-    <!-- Modules -->
-    <section class="mb-space-xl">
-      <h2 class="font-headline-md text-headline-md mb-space-md text-text-primary">Modules</h2>
+    <DocsSection title="Modules" eyebrow="ALLER PLUS LOIN">
       <div class="grid grid-cols-1 gap-space-md sm:grid-cols-2 lg:grid-cols-4">
         <NuxtLink
           v-for="c in cards"
@@ -120,9 +119,8 @@ const cards = [
           <div class="font-label-caps text-label-caps mt-space-md font-semibold text-amber-spark">LIRE →</div>
         </NuxtLink>
       </div>
-    </section>
+  </DocsSection>
 
-    <!-- Exemple complet -->
     <div class="rounded bg-surface-container-low p-space-md">
       <p class="font-body-md text-body-md text-on-surface-variant">
         Une application complète (todo-list temps réel + Web Push) sans framework vit dans

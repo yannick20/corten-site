@@ -53,23 +53,33 @@ curl "${BASE}/v1/presence?user_ids=<id1>,<id2>" \\
 </script>
 
 <template>
-  <DocsShell title="Messaging & Présence" crumb="Messaging" badge="§2.4 · receipts + présence">
+  <DocsShell title="Messaging & Présence" crumb="Messaging" eyebrow="MESSAGING · §2.4"
+    desc="Conversations persistées, accusés de réception et présence — intégrés, sans extension à payer."
+    badge="§2.4 · receipts + présence">
     <p class="font-body-md text-body-md mb-space-lg text-on-surface-variant">
       Conversations persistées (JSONB), diffusion temps réel via le hub WebSocket, accusés de réception
       et présence — tout est inclus, sans extension à payer.
     </p>
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Conversations</h2>
+    <DocsSection title="Conversations">
     <DocsCode file="conversations.sh" :code="conversations" />
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Messages</h2>
+    
+  </DocsSection>
+<DocsSection title="Messages">
     <DocsCode file="messages.sh" :code="messages" />
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Accusés de réception</h2>
+    
+  </DocsSection>
+<DocsSection title="Accusés de réception">
     <DocsCode file="receipts.sh" :code="receipts" />
 
-    <h2 class="font-headline-md text-headline-md mb-space-sm text-text-primary">Présence</h2>
+    
+  </DocsSection>
+<DocsSection title="Présence">
     <DocsCode file="presence.sh" :code="presence" />
+
+  </DocsSection>
 
     <div class="rounded bg-surface-container-low p-space-md">
       <p class="font-body-sm text-body-sm text-on-surface-variant">
