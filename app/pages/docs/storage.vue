@@ -35,12 +35,30 @@ CORTEN_S3_SECRET_KEY=corten-secret
 # Sans CORTEN_S3_*, l'upload reste en mode metadata-only (dev).
 # L'édition cloud : quota storage dépassé -> 402 (uploads refusés,
 # lectures jamais bloquées).`
+const sdkStorage = `import { init } from '@corten/sdk'
+
+const corten = init({ url: 'http://localhost:8080', apiKey: 'corten_...' })
+
+// Upload (accepte File, Blob ou Uint8Array)
+const uploaded = await corten.storage.upload(fileInput.files[0])
+const publicHref = corten.storage.resolveSignedUrl(uploaded.signed_url)
+
+// Téléchargement déchiffré (Bearer ou token HMAC)
+const bytes = await corten.storage.download(uploaded.file_id)
+
+// Suppression (S3 + base)
+await corten.storage.delete(uploaded.file_id)`
+
 </script>
 
 <template>
   <DocsShell title="Storage — Fichiers chiffrés" crumb="Storage" eyebrow="STORAGE · CHIFFRÉ"
     desc="Fichiers chiffrés AES-256-GCM avant de quitter le serveur, servis via URLs signées HMAC depuis MinIO/S3."
     badge="AES-256-GCM · S3/MinIO">
+    <DocsSection title="Avec @corten/sdk" eyebrow="TYPESCRIPT / JAVASCRIPT" badge="File · Blob · Uint8Array">
+      <DocsCode file="storage.ts" :code="sdkStorage" tag="@corten/sdk" />
+    </DocsSection>
+
     <p class="font-body-md text-body-md mb-space-lg text-on-surface-variant">
       Les fichiers sont chiffrés <strong class="text-text-primary">avant</strong> de quitter le serveur
       (AES-256-GCM, clé dérivée par projet via HKDF — ADR #4) : MinIO ne voit jamais de clair.

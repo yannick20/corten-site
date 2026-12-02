@@ -50,12 +50,33 @@ const reconnection = `ws.onclose = async () => {
   await refreshToken()            // le JWT peut avoir expiré (15 min)
   setTimeout(connect, 2000)       // backoff simple
 }`
+const sdkRealtime = `import { init } from '@corten/sdk'
+
+const corten = init({ url: 'http://localhost:8080', apiKey: 'corten_...' })
+
+// Un seul WebSocket multiplexé, reconnexion backoff exponentiel + refresh JWT auto
+const unsubDocs = corten.realtime.subscribe('todos', (ev) => {
+  console.log(ev.op, ev.doc) // created | updated | deleted
+})
+
+const unsubPresence = corten.realtime.onPresence((ev) => {
+  console.log(ev.user_id, ev.online ? 'online' : 'offline')
+})
+
+// Libère proprement les abonnements et ferme la socket si plus aucun abonné
+unsubDocs()
+unsubPresence()`
+
 </script>
 
 <template>
   <DocsShell title="Realtime — Hub WebSocket" crumb="Realtime" eyebrow="REALTIME · WEBSOCKET"
     desc="Hub WebSocket alimenté par PostgreSQL LISTEN/NOTIFY : chaque écriture est diffusée instantanément aux clients abonnés."
     badge="LISTEN/NOTIFY · canaux privés">
+    <DocsSection title="Avec @corten/sdk" eyebrow="TYPESCRIPT / JAVASCRIPT" badge="multiplexé + auto-reconnect">
+      <DocsCode file="realtime.ts" :code="sdkRealtime" tag="@corten/sdk" />
+    </DocsSection>
+
     <p class="font-body-md text-body-md mb-space-lg text-on-surface-variant">
       Tout ce qui touche le Data store diffuse un événement temps réel : PostgreSQL
       <code class="font-code-inline text-amber-spark">LISTEN/NOTIFY</code> → hub WebSocket. Bidirectionnel

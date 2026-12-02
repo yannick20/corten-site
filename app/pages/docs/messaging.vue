@@ -50,12 +50,33 @@ curl "${BASE}/v1/presence?user_ids=<id1>,<id2>" \\
 
 // En direct : événements { "type": "presence", "user_id": "...", "online": bool }
 // diffusés à tout le projet dès qu'un utilisateur se connecte/déconnecte.`
+const sdkMessaging = `import { init } from '@corten/sdk'
+
+const corten = init({ url: 'http://localhost:8080', apiKey: 'corten_...' })
+
+const conv = await corten.messaging.createConversation([bobUserId])
+
+// Écoute temps réel sur le canal privé conv:{id}
+const unsub = corten.messaging.subscribeConversation<{ text: string }>(conv.id, {
+  onMessage: (msg) => console.log('Nouveau message:', msg.data.text),
+  onReceipt: (r) => console.log('Lu par:', r.user_id, r.read_at),
+})
+
+await corten.messaging.sendMessage(conv.id, { text: 'Salut !' })
+await corten.messaging.markRead(conv.id)
+const receipts = await corten.messaging.listReceipts(conv.id)
+const online = await corten.messaging.presence([bobUserId])`
+
 </script>
 
 <template>
   <DocsShell title="Messaging & Présence" crumb="Messaging" eyebrow="MESSAGING · §2.4"
     desc="Conversations persistées, accusés de réception et présence — intégrés, sans extension à payer."
     badge="§2.4 · receipts + présence">
+    <DocsSection title="Avec @corten/sdk" eyebrow="TYPESCRIPT / JAVASCRIPT" badge="conv:{id} + présence">
+      <DocsCode file="messaging.ts" :code="sdkMessaging" tag="@corten/sdk" />
+    </DocsSection>
+
     <p class="font-body-md text-body-md mb-space-lg text-on-surface-variant">
       Conversations persistées (JSONB), diffusion temps réel via le hub WebSocket, accusés de réception
       et présence — tout est inclus, sans extension à payer.

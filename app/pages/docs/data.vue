@@ -54,12 +54,37 @@ const encrypted = `# Chiffrement par collection — ÉDITION CLOUD (no-op en sel
 # Clé dérivée par projet (HKDF depuis la master key) — jamais de
 # clair en base, jamais de clé partagée entre deux projets.`
 // Flag `encrypted` de la table rules (côté console, édition cloud).
+const sdkData = `import { init } from '@corten/sdk'
+
+interface Todo { text: string; done: boolean; priority: number }
+const corten = init({ url: 'http://localhost:8080', apiKey: 'corten_...' })
+const todos = corten.db.collection<Todo>('todos')
+
+// CRUD
+const doc = await todos.add({ text: 'Ship V1', done: false, priority: 5 })
+await todos.update(doc.id, { text: 'Ship V1', done: true, priority: 5 })
+
+// Query builder chaînable (==, in, <, <=, >, >=, contains)
+const results = await todos
+  .where('priority', '>=', 3)
+  .where('text', 'contains', 'Ship')
+  .orderBy('created_at', 'desc')
+  .limit(20)
+  .get()
+
+// Temps réel : snapshot initial + mises à jour WebSocket live
+const unsub = todos.onSnapshot((docs) => console.log(docs))`
+
 </script>
 
 <template>
   <DocsShell title="Data — Collections JSONB & Rules" crumb="Data" eyebrow="DATA · STYLE FIRESTORE"
     desc="Collections de documents JSON isolés par project_id, requêtes avancées et règles de sécurité serveur deny-by-default."
     badge="Style Firestore · deny by default">
+    <DocsSection title="Avec @corten/sdk" eyebrow="TYPESCRIPT / JAVASCRIPT" badge="query builder + onSnapshot">
+      <DocsCode file="data.ts" :code="sdkData" tag="@corten/sdk" />
+    </DocsSection>
+
     <p class="font-body-md text-body-md mb-space-lg text-on-surface-variant">
       Collections de documents JSON (style Firestore) isolés par <strong class="text-text-primary">project_id</strong>
       sur chaque requête (règle d'or multi-tenant). Chaque écriture diffuse un événement temps réel

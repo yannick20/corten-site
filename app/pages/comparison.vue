@@ -397,27 +397,26 @@ const activeCodeTab = ref('query')
           <div class="flex flex-col overflow-hidden rounded-xl border-x border-b border-t-2 border-t-rust-core border-steel-accent bg-code-surface shadow-lg">
             <div class="flex items-center justify-between border-b border-steel-accent/60 bg-charcoal-surface px-space-md py-space-sm">
               <span class="font-label-caps text-[11px] font-semibold uppercase text-rust-light">Corten SDK • TypeScript</span>
-              <span class="font-code-inline text-[11px] text-emerald-400">Zero-allocation buffer</span>
+              <span class="font-code-inline text-[11px] text-emerald-400">0 runtime deps</span>
             </div>
             <div class="flex-1 overflow-x-auto p-space-md font-code-inline text-[13px] leading-relaxed text-on-surface">
-              <pre class="text-text-muted"><span class="font-bold text-amber-spark">import</span> { CortenClient } <span class="font-bold text-amber-spark">from</span> <span class="text-emerald-400">'@corten/sdk'</span>;
+              <pre class="text-text-muted"><span class="font-bold text-amber-spark">import</span> { init } <span class="font-bold text-amber-spark">from</span> <span class="text-emerald-400">'@corten/sdk'</span>;
 
-<span class="text-rust-light">const</span> client = <span class="text-rust-light">new</span> CortenClient({
-  endpoint: <span class="text-emerald-400">'wss://db.infra.internal:8080'</span>,
-  auth: process.env.CORTEN_TOKEN
+<span class="text-rust-light">const</span> corten = <span class="text-text-primary">init</span>({
+  url: <span class="text-emerald-400">'http://localhost:8080'</span>,
+  apiKey: process.env.CORTEN_API_KEY,
 });
 
-<span class="text-text-muted">// Direct memory-mapped delta stream</span>
-<span class="text-rust-light">const</span> sub = client
+<span class="text-text-muted">// Initial snapshot + live WebSocket updates</span>
+<span class="text-rust-light">const</span> unsub = corten.db
   .collection(<span class="text-emerald-400">'telemetry'</span>)
-  .filter({ sensor_id: <span class="text-amber-spark">'rad-09'</span> })
-  .onDelta((delta) => {
-    <span class="text-text-muted">// Latency p99: 0.8ms</span>
-    console.log(delta.patch);
+  .where(<span class="text-emerald-400">'sensor_id'</span>, <span class="text-emerald-400">'=='</span>, <span class="text-amber-spark">'rad-09'</span>)
+  .onSnapshot((docs) =&gt; {
+    console.log(docs);
   });</pre>
             </div>
             <div class="border-t border-steel-accent/40 bg-charcoal-surface/40 p-space-sm text-[11px] text-text-muted">
-              Transport: WebSockets/QUIC • Allocates 0 heap objects per delta frame
+              Zero runtime dependencies • Multiplexed WebSocket + auto-refresh JWT
             </div>
           </div>
 

@@ -63,6 +63,24 @@ curl -X PUT "${BASE}/console/push/triggers?project=<project_id>" \\
        "title_template":"💬 {{text}}","body_template":"Nouveau message"}'
 # event : created | updated | any — best-effort : un échec de push
 # ne fait jamais échouer l'écriture source.`
+const sdkPush = `import { init } from '@corten/sdk'
+
+const corten = init({ url: 'http://localhost:8080', apiKey: 'corten_...' })
+
+// Navigateur : nettoie la clé VAPID, désabonne si la clé a changé, puis enregistre
+const reg = await navigator.serviceWorker.register('/sw.js')
+await corten.push.registerWebPush(reg, vapidPublicKey)
+
+// Mobile (iOS / Android)
+await corten.push.register({ platform: 'ios', token: apnsToken, app_id: 'com.example.app' })
+
+// Envoi serveur-à-serveur (avec apiKey projet)
+await corten.push.send({
+  user_ids: [aliceUserId],
+  title: 'Nouvelle tâche',
+  body: 'Jean a ajouté une tâche',
+})`
+
 </script>
 
 <template>
@@ -77,6 +95,10 @@ curl -X PUT "${BASE}/console/push/triggers?project=<project_id>" \\
         Voir <NuxtLink to="/docs/editions" class="text-amber-spark underline underline-offset-4">Éditions</NuxtLink>.
       </p>
     </div>
+
+    <DocsSection title="Avec @corten/sdk" eyebrow="TYPESCRIPT / JAVASCRIPT" badge="registerWebPush inclus">
+      <DocsCode file="push.ts" :code="sdkPush" tag="@corten/sdk" />
+    </DocsSection>
 
     <DocsSection title="Enregistrer un appareil">
     <DocsCode file="register-device.js" :code="devices" />

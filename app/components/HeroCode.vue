@@ -1,17 +1,20 @@
 <script setup lang="ts">
 const copied = ref(false)
 
-const code = `import { corten } from '@corten/sdk';
+const code = `import { init } from '@corten/sdk';
 
-const app = corten.init({ projectId: 'abc-9812' });
+const app = init({
+  url: 'http://localhost:8080',
+  apiKey: process.env.CORTEN_API_KEY,
+});
 
 await app.db.collection('todos').add({
   text: 'Hello Rust',
-  done: false
+  done: false,
 });
 
-app.db.collection('todos').onSnapshot((snapshot) => {
-  render(snapshot.docs);
+app.db.collection('todos').onSnapshot((docs) => {
+  render(docs);
 });`
 
 async function copy() {
@@ -49,21 +52,22 @@ async function copy() {
       </div>
 
       <!-- IDE Code Content -->
-      <pre class="select-all overflow-x-auto p-space-lg font-code-inline text-code-inline leading-relaxed text-on-surface"><code><span class="font-semibold text-rust-light">import</span> { corten } <span class="font-semibold text-rust-light">from</span> <span class="text-amber-spark">'@corten/sdk'</span>;
+      <pre class="select-all overflow-x-auto p-space-lg font-code-inline text-code-inline leading-relaxed text-on-surface"><code><span class="font-semibold text-rust-light">import</span> { init } <span class="font-semibold text-rust-light">from</span> <span class="text-amber-spark">'@corten/sdk'</span>;
 
-<span class="font-semibold text-rust-light">const</span> app = corten.<span class="text-text-primary">init</span>({
-  projectId: <span class="text-amber-spark">"abc-9812"</span>
+<span class="font-semibold text-rust-light">const</span> app = <span class="text-text-primary">init</span>({
+  url: <span class="text-amber-spark">"http://localhost:8080"</span>,
+  apiKey: process.env.<span class="text-text-primary">CORTEN_API_KEY</span>,
 });
 
 <span class="text-text-muted">// Insert item</span>
 <span class="font-semibold text-rust-light">await</span> app.db.<span class="text-text-primary">collection</span>(<span class="text-amber-spark">"todos"</span>).<span class="text-text-primary">add</span>({
   text: <span class="text-amber-spark">"Hello Rust"</span>,
-  done: <span class="text-rust-light">false</span>
+  done: <span class="text-rust-light">false</span>,
 });
 
 <span class="text-text-muted">// Real-time synchronization</span>
-app.db.<span class="text-text-primary">collection</span>(<span class="text-amber-spark">"todos"</span>).<span class="text-text-primary">onSnapshot</span>((snapshot) => {
-  <span class="text-text-primary">render</span>(snapshot.docs); <span class="text-text-muted">// instant Tokio dispatch</span>
+app.db.<span class="text-text-primary">collection</span>(<span class="text-amber-spark">"todos"</span>).<span class="text-text-primary">onSnapshot</span>((docs) => {
+  <span class="text-text-primary">render</span>(docs); <span class="text-text-muted">// instant Tokio dispatch</span>
 });</code></pre>
 
       <!-- IDE Status Footer Bar -->

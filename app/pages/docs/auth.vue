@@ -64,12 +64,33 @@ curl -X POST ${BASE}/v1/auth/oauth/github \\
 # Premier login : l'utilisateur est créé (password_hash NULL) et
 # l'identité liée dans oauth_identities. Un compte email existant avec
 # la même adresse est rattaché automatiquement.`
+const sdkAuth = `import { init } from '@corten/sdk'
+
+const corten = init({ url: 'http://localhost:8080', apiKey: 'corten_...' })
+
+// Signup / Login (stocke le JWT + refresh token automatiquement)
+await corten.auth.signup('alice@example.com', 'UserPass123!')
+await corten.auth.login('alice@example.com', 'UserPass123!', {
+  device_name: 'MacBook Pro',
+  platform: 'web',
+})
+
+// Sessions, refresh rotation et OAuth
+const sessions = await corten.auth.sessions()
+await corten.auth.revokeSession(sessions[0].id)
+await corten.auth.loginWithGitHub(oauthCode)
+await corten.auth.logout()`
+
 </script>
 
 <template>
   <DocsShell title="Auth — Authentification" crumb="Auth" eyebrow="AUTHENTIFICATION · NIVEAUX 1+2"
     desc="Signup/login Argon2id, JWT avec rotation, sessions multi-appareils, OAuth (Google, Apple, GitHub) — isolation stricte entre utilisateurs finaux et console."
     badge="Argon2id · JWT · OAuth ×3">
+    <DocsSection title="Avec @corten/sdk" eyebrow="TYPESCRIPT / JAVASCRIPT" badge="auto-refresh 401">
+      <DocsCode file="auth.ts" :code="sdkAuth" tag="@corten/sdk" />
+    </DocsSection>
+
     <p class="font-body-md text-body-md mb-space-lg text-on-surface-variant">
       Deux niveaux isolés : les <strong class="text-text-primary">utilisateurs finaux</strong> (<code class="font-code-inline text-amber-spark">/v1/auth/*</code>,
      JWT audience par défaut) et les <strong class="text-text-primary">développeurs</strong> (<code class="font-code-inline text-amber-spark">/console/auth/*</code>,
