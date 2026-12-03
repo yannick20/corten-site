@@ -2,6 +2,7 @@
 const route = useRoute()
 const mobileOpen = ref(false)
 const { t } = useI18n()
+const { isAuthenticated, initials } = useConsole()
 
 const siteLinks = [
   { key: 'nav.product' as const, to: '/#features' },
@@ -90,7 +91,19 @@ watch(
             <span class="text-amber-spark">★</span>
             <span>GitHub</span>
           </a>
-          <NuxtLink to="/pricing" class="font-label-md text-label-md hidden rounded bg-primary-container px-space-md py-1.5 text-on-primary-container transition-colors hover:bg-rust-light hover:text-on-primary sm:inline-flex">
+          <NuxtLink
+            v-if="isAuthenticated"
+            to="/console"
+            class="font-label-md text-label-md hidden items-center gap-space-xs rounded bg-primary-container px-space-md py-1.5 font-semibold text-on-primary-container transition-colors hover:bg-rust-light hover:text-on-primary sm:inline-flex"
+          >
+            <span class="flex h-5 w-5 items-center justify-center rounded bg-black/20 font-code-inline text-[11px] font-bold">{{ initials }}</span>
+            <span>{{ t('nav.myWorkspace') }}</span>
+          </NuxtLink>
+          <NuxtLink
+            v-else
+            to="/pricing"
+            class="font-label-md text-label-md hidden rounded bg-primary-container px-space-md py-1.5 text-on-primary-container transition-colors hover:bg-rust-light hover:text-on-primary sm:inline-flex"
+          >
             {{ t('nav.consoleStartFree') }}
           </NuxtLink>
 

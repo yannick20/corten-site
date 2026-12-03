@@ -1,0 +1,370 @@
+<script setup lang="ts">
+const route = useRoute()
+const { l } = useI18n()
+const {
+  isAuthenticated,
+  developerEmail,
+  initials,
+  projects,
+  activeProject,
+  usageRequestsPercent,
+  health,
+  selectProject,
+  fetchProjects,
+  logout,
+} = useConsole()
+
+const switcherOpen = ref(false)
+const mobileSidebarOpen = ref(false)
+const userMenuOpen = ref(false)
+const searchQuery = ref('')
+
+const navItems = computed(() => [
+  { to: '/console', icon: '◫', label: l('Dashboard', 'Tableau de bord'), exact: true },
+  { to: '/console/auth', icon: '🔒', label: l('Authentication', 'Authentification') },
+  { to: '/console/database', icon: '▦', label: l('Database', 'Base de données') },
+  { to: '/console/realtime', icon: '⚡', label: l('Realtime', 'Temps réel') },
+  { to: '/console/functions', icon: 'ƒ', label: 'Edge Functions' },
+  { to: '/console/cron', icon: '⏱', label: l('Cron Jobs', 'Tâches Cron') },
+  { to: '/console/push', icon: '🔔', label: l('Push Notifications', 'Notifications Push') },
+  { to: '/console/storage', icon: '▤', label: l('Storage', 'Stockage') },
+  { to: '/console/rules', icon: '🛡', label: l('Security Rules', 'Règles de sécurité') },
+  { to: '/console/usage', icon: '◔', label: l('Usage & Quotas', 'Usage & Quotas') },
+  { to: '/console/settings', icon: '⚙', label: l('Settings', 'Paramètres') },
+])
+
+function isActive(item: { to: string; exact?: boolean }) {
+  return item.exact ? route.path === item.to : route.path.startsWith(item.to)
+}
+
+const currentSectionLabel = computed(() => {
+  const match = navItems.value.find((item) => isActive(item))
+  return match ? match.label : l('Dashboard', 'Tableau de bord')
+})
+
+const displayProjectName = computed(() =>
+  activeProject.value?.name ?? l('No project', 'Aucun projet'),
+)
+
+const breadcrumbRoot = computed(() =>
+  activeProject.value?.name ?? 'Console',
+)
+
+function chooseProject(id: string) {
+  selectProject(id)
+  switcherOpen.value = false
+}
+
+async function handleLogout() {
+  userMenuOpen.value = false
+  await logout()
+  await navigateTo('/login')
+}
+
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape') {
+    switcherOpen.value = false
+    mobileSidebarOpen.value = false
+    userMenuOpen.value = false
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
+  if (isAuthenticated.value) {
+    fetchProjects()
+  }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown)
+})
+
+watch(
+  () => route.fullPath,
+  () => {
+    mobileSidebarOpen.value = false
+    switcherOpen.value = false
+    userMenuOpen.value = false
+  },
+)
+</script>
+
+<template>
+  <div class="min-h-screen bg-background text-text-primary antialiased selection:bg-rust-core selection:text-on-primary-container">
+    <!-- Mobile Sidebar Backdrop -->
+    <Transition
+      enter-active-class="transition duration-150 ease-out"
+      enter-from-class="opacity-0"
+      enter-to-class="opacity-100"
+      leave-active-class="transition duration-100 ease-in"
+      leave-from-class="opacity-100"
+      leave-to-class="opacity-0"
+    >
+      <div
+        v-if="mobileSidebarOpen"
+        class="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs lg:hidden"
+        @click="mobileSidebarOpen = false"
+      />
+    </Transition>
+
+    <!-- Persistent Left Sidebar (240px on desktop, slide-over drawer on mobile) -->
+    <aside
+      class="fixed left-0 top-0 z-50 flex h-screen w-60 flex-col justify-between border-r border-steel-accent bg-charcoal-base px-3 py-4 transition-transform duration-200 lg:z-40 lg:translate-x-0"
+      :class="mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+    >
+      <div class="flex flex-col gap-4 overflow-y-auto pr-0.5">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between px-2 pt-0.5">
+          <NuxtLink to="/console" class="flex items-center gap-2.5">
+            <div class="flex h-7 w-7 items-center justify-center rounded-lg border border-rust-core bg-rust-core/15 text-rust-light">
+              <CortenLogo class="h-5 w-5" />
+            </div>
+            <div class="flex items-baseline gap-1.5">
+              <span class="font-headline-sm text-headline-sm font-bold tracking-tight text-text-primary">corten</span>
+              <span class="font-label-caps text-label-caps text-text-muted">CONSOLE</span>
+            </div>
+          </NuxtLink>
+          <button
+            type="button"
+            class="flex h-7 w-7 cursor-pointer items-center justify-center rounded text-text-muted hover:bg-charcoal-surface hover:text-text-primary lg:hidden"
+            aria-label="Close sidebar"
+            @click="mobileSidebarOpen = false"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- Project Switcher Dropdown -->
+        <div class="relative">
+          <button
+            type="button"
+            class="flex w-full cursor-pointer items-center justify-between rounded-lg border border-steel-accent bg-code-surface px-2.5 py-2 text-left transition-colors duration-150 hover:border-rust-core"
+            @click="switcherOpen = !switcherOpen"
+          >
+            <div class="flex min-w-0 items-center gap-2">
+              <span
+                class="h-2 w-2 shrink-0 rounded-full"
+                :class="activeProject ? 'bg-amber-spark' : 'bg-steel-accent'"
+              />
+              <span
+                class="truncate font-code-inline text-label-md"
+                :class="activeProject ? 'text-text-primary' : 'text-text-muted'"
+              >{{ displayProjectName }}</span>
+            </div>
+            <div class="flex shrink-0 items-center gap-1.5">
+              <span
+                v-if="activeProject"
+                class="rounded border border-steel-accent bg-charcoal-surface px-1.5 py-0.5 font-label-caps text-[10px] text-text-muted"
+              >Free</span>
+              <span class="font-code-inline text-[12px] text-text-muted">⇅</span>
+            </div>
+          </button>
+
+          <!-- Dropdown Menu -->
+          <div
+            v-if="switcherOpen"
+            class="absolute left-0 right-0 z-50 mt-1.5 rounded-lg border border-steel-accent bg-charcoal-surface py-1 shadow-xl"
+          >
+            <template v-if="projects.length">
+              <button
+                v-for="proj in projects"
+                :key="proj.id"
+                type="button"
+                class="flex w-full cursor-pointer items-center justify-between px-2.5 py-1.5 text-left transition-colors hover:bg-charcoal-base"
+                @click="chooseProject(proj.id)"
+              >
+                <span
+                  class="truncate font-code-inline text-body-sm"
+                  :class="activeProject?.id === proj.id ? 'text-text-primary font-medium' : 'text-text-muted'"
+                >{{ proj.name }}</span>
+                <span
+                  v-if="activeProject?.id === proj.id"
+                  class="font-label-caps text-[10px] text-amber-spark"
+                >{{ l('Active', 'Actif') }}</span>
+              </button>
+            </template>
+            <div v-else class="px-2.5 py-2 font-body-sm text-body-sm text-text-muted">
+              {{ isAuthenticated
+                ? l('No projects yet — create one on the dashboard.', 'Aucun projet — créez-en un sur le tableau de bord.')
+                : l('Sign in to load your projects.', 'Connectez-vous pour charger vos projets.') }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigation Items -->
+        <nav aria-label="Console Sidebar Navigation" class="flex flex-col gap-0.5">
+          <NuxtLink
+            v-for="item in navItems"
+            :key="item.to"
+            :to="item.to"
+            class="flex items-center gap-2.5 px-2.5 py-1.5 font-label-md text-label-md transition-colors duration-150"
+            :class="isActive(item)
+              ? 'rounded-r-lg border-l-2 border-rust-core bg-charcoal-surface/60 font-semibold text-rust-light'
+              : 'rounded-lg text-text-muted hover:bg-charcoal-surface hover:text-text-primary'"
+          >
+            <span class="w-4 text-center font-code-inline text-[15px]">{{ item.icon }}</span>
+            <span>{{ item.label }}</span>
+          </NuxtLink>
+        </nav>
+      </div>
+
+      <!-- Bottom Free Plan Quota Card (connected to real project usage) -->
+      <div class="flex flex-col gap-2.5 rounded-xl border border-steel-accent bg-surface-container-low p-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span class="font-code-inline text-[14px] text-amber-spark">▦</span>
+            <span class="font-label-md text-label-md text-text-primary">{{ l('Free Plan', 'Plan Gratuit') }}</span>
+          </div>
+          <span class="font-code-inline text-body-sm font-semibold text-amber-spark">{{ usageRequestsPercent }}%</span>
+        </div>
+        <div class="h-1.5 w-full overflow-hidden rounded-full border border-steel-accent/50 bg-code-surface">
+          <div class="h-full rounded-full bg-rust-core transition-all duration-300" :style="{ width: `${usageRequestsPercent}%` }" />
+        </div>
+        <p class="font-body-sm text-body-sm text-text-muted">{{ l('Resets at midnight UTC', 'Réinitialisé à minuit UTC') }}</p>
+        <NuxtLink
+          to="/pricing"
+          class="w-full rounded-lg bg-rust-core px-3 py-1.5 text-center font-label-md text-label-md font-semibold text-on-primary-container transition-colors duration-150 hover:bg-rust-light"
+        >
+          {{ l('Upgrade', 'Passer en Pro') }}
+        </NuxtLink>
+      </div>
+    </aside>
+
+    <!-- Main Shell Wrapper -->
+    <div class="flex min-h-screen flex-col lg:pl-60">
+      <!-- Top Navigation Bar -->
+      <header class="sticky top-0 z-30 flex h-14 w-full items-center justify-between border-b border-steel-accent bg-charcoal-base px-4 lg:px-6">
+        <!-- Left: Hamburger (mobile) + Breadcrumbs & Search -->
+        <div class="flex items-center gap-4 lg:gap-6">
+          <button
+            type="button"
+            class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-steel-accent bg-code-surface text-text-primary hover:border-rust-core lg:hidden"
+            aria-label="Open console menu"
+            @click="mobileSidebarOpen = true"
+          >
+            ☰
+          </button>
+
+          <div class="flex items-center gap-2 font-body-sm text-body-sm">
+            <span class="max-w-[140px] truncate font-code-inline text-text-muted sm:max-w-none">{{ breadcrumbRoot }}</span>
+            <span class="text-steel-accent">/</span>
+            <span class="font-medium text-text-primary">{{ currentSectionLabel }}</span>
+          </div>
+
+          <div class="relative hidden items-center md:flex">
+            <span class="pointer-events-none absolute left-2.5 font-code-inline text-[14px] text-text-muted">⌕</span>
+            <input
+              v-model="searchQuery"
+              type="text"
+              :placeholder="l('Search docs, tables, APIs...', 'Rechercher docs, tables, APIs...')"
+              class="w-64 rounded-lg border border-steel-accent bg-code-surface py-1.5 pl-8 pr-12 font-body-sm text-body-sm text-text-primary placeholder-text-muted transition-colors focus:border-rust-core focus:ring-1 focus:ring-rust-core focus:outline-none xl:w-72"
+            >
+            <kbd class="absolute right-2 rounded border border-steel-accent bg-charcoal-surface px-1.5 py-0.5 font-code-inline text-[10px] text-text-muted">⌘K</kbd>
+          </div>
+        </div>
+
+        <!-- Right: Links, Status, Lang, Notifications, User Profile -->
+        <div class="flex items-center gap-3 lg:gap-5">
+          <nav class="hidden items-center gap-5 xl:flex">
+            <NuxtLink to="/docs" class="font-label-md text-label-md text-text-muted transition-colors duration-150 hover:text-text-primary">{{ l('Documentation', 'Documentation') }}</NuxtLink>
+            <NuxtLink to="/changelog" class="font-label-md text-label-md text-text-muted transition-colors duration-150 hover:text-text-primary">Changelog</NuxtLink>
+            <NuxtLink to="/contact" class="font-label-md text-label-md text-text-muted transition-colors duration-150 hover:text-text-primary">Support</NuxtLink>
+          </nav>
+
+          <NuxtLink
+            to="/status"
+            class="hidden items-center gap-2 rounded-full border border-steel-accent bg-code-surface px-2.5 py-1 transition-colors hover:border-rust-core sm:flex"
+          >
+            <span
+              class="h-1.5 w-1.5 rounded-full"
+              :class="health.ok ? 'console-pulse-amber bg-amber-spark' : 'bg-error'"
+            />
+            <span class="font-label-caps text-[10px] text-text-primary">
+              {{ health.ok
+                ? `SERVER OK${health.latencyMs ? ` • ${health.latencyMs}ms` : ''}`
+                : l('SERVER OFFLINE', 'SERVEUR HORS LIGNE') }}
+            </span>
+          </NuxtLink>
+
+          <LangSwitcher class="hidden sm:inline-flex" />
+
+          <!-- User Profile / Login -->
+          <div class="relative border-l border-steel-accent pl-3">
+            <button
+              v-if="isAuthenticated"
+              type="button"
+              class="flex cursor-pointer items-center gap-2.5 rounded-lg p-1 text-left transition-colors hover:bg-charcoal-surface"
+              @click="userMenuOpen = !userMenuOpen"
+            >
+              <div class="flex h-7 w-7 items-center justify-center rounded-lg border border-rust-core/60 bg-rust-deep/40 font-code-inline text-body-sm font-semibold text-rust-light">
+                {{ initials }}
+              </div>
+              <div class="hidden flex-col lg:flex">
+                <span class="max-w-[140px] truncate font-body-sm text-body-sm font-medium leading-tight text-text-primary">{{ developerEmail }}</span>
+                <span class="font-label-caps text-[10px] leading-tight text-text-muted">{{ l('Developer', 'Développeur') }}</span>
+              </div>
+            </button>
+            <NuxtLink
+              v-else
+              to="/login"
+              class="inline-flex items-center rounded-lg bg-rust-core px-3 py-1.5 font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light"
+            >
+              {{ l('Sign in', 'Connexion') }}
+            </NuxtLink>
+
+            <!-- Profile Menu Dropdown -->
+            <div
+              v-if="userMenuOpen && isAuthenticated"
+              class="absolute right-0 z-50 mt-2 w-48 rounded-lg border border-steel-accent bg-charcoal-surface py-1 shadow-xl"
+            >
+              <NuxtLink
+                to="/console/settings"
+                class="block px-3 py-2 font-body-sm text-body-sm text-text-primary transition-colors hover:bg-charcoal-base"
+              >
+                {{ l('Account Settings', 'Paramètres du compte') }}
+              </NuxtLink>
+              <NuxtLink
+                to="/"
+                class="block px-3 py-2 font-body-sm text-body-sm text-text-muted transition-colors hover:bg-charcoal-base hover:text-text-primary"
+              >
+                {{ l('Back to Website', 'Retour au site') }}
+              </NuxtLink>
+              <div class="my-1 border-t border-steel-accent/60" />
+              <button
+                type="button"
+                class="block w-full cursor-pointer px-3 py-2 text-left font-body-sm text-body-sm text-error transition-colors hover:bg-charcoal-base"
+                @click="handleLogout"
+              >
+                {{ l('Sign out', 'Se déconnecter') }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content Canvas -->
+      <main class="console-grid-bg flex-1 p-4 sm:p-6 lg:p-8">
+        <div class="mx-auto flex max-w-[1440px] flex-col gap-6">
+          <slot />
+        </div>
+      </main>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.console-grid-bg {
+  background-image: radial-gradient(rgba(74, 74, 82, 0.22) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+@keyframes console-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.console-pulse-amber {
+  animation: console-pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+</style>

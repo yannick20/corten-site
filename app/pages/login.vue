@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { l } = useI18n()
+const route = useRoute()
 const config = useRuntimeConfig()
 const apiBase = computed(() => String(config.public.apiUrl || 'http://localhost:8080').replace(/\/$/, ''))
 
@@ -10,7 +11,11 @@ const password = ref('')
 const showPassword = ref(false)
 const keepSignedIn = ref(true)
 const submitting = ref(false)
-const errorMsg = ref<string | null>(null)
+const errorMsg = ref<string | null>(
+  route.query.expired === '1'
+    ? l('Your session expired. Please sign in again.', 'Votre session a expiré. Veuillez vous reconnecter.')
+    : null,
+)
 const copiedJwt = ref(false)
 
 const consoleTokenCookie = useCookie<string | null>('corten-console-token', { sameSite: 'lax', path: '/' })
@@ -177,6 +182,7 @@ async function submitLogin() {
     consoleEmailCookie.value = trimmedEmail
     password.value = ''
     showToast(l('Authenticated to Corten Console.', 'Authentifié sur la Console Corten.'))
+    await navigateTo('/console')
   } catch {
     errorMsg.value = l(
       `Cannot reach Corten server at ${apiBase.value}. Make sure corten-server is running.`,
@@ -236,10 +242,10 @@ async function submitLogin() {
               {{ copiedJwt ? l('✓ JWT Copied', '✓ JWT copié') : l('Copy Console JWT', 'Copier le JWT Console') }}
             </button>
             <NuxtLink
-              to="/docs"
+              to="/console"
               class="flex-1 rounded-lg bg-rust-core px-space-md py-2 text-center font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light"
             >
-              {{ l('Open Docs', 'Ouvrir les Docs') }}
+              {{ l('Open Console →', 'Ouvrir la Console →') }}
             </NuxtLink>
           </div>
           <button

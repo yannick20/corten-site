@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const route = useRoute()
 const { t } = useI18n()
+const { isAuthenticated, initials } = useConsole()
 
 const navLinks = [
   { key: 'nav.product' as const, to: '/#features', match: () => route.path === '/' },
@@ -66,11 +67,21 @@ watch(
 
       <div class="flex items-center gap-space-sm sm:gap-space-md">
         <LangSwitcher class="hidden sm:inline-flex" />
-        <NuxtLink to="/login" class="hidden font-label-md text-label-md text-text-muted transition-colors hover:text-text-primary sm:inline-block">{{ t('nav.signIn') }}</NuxtLink>
         <NuxtLink
-          to="/pricing"
-          class="hidden items-center justify-center rounded bg-rust-core px-space-md py-2 font-label-md text-label-md font-semibold tracking-wide text-on-primary-container shadow-[0_0_0_1px_#C0512F,0_4px_16px_-2px_rgba(192,81,47,0.3)] transition-all hover:bg-rust-light hover:shadow-[0_0_0_1px_#F2A65A,0_6px_20px_-2px_rgba(242,166,90,0.4)] sm:inline-flex"
-        >{{ t('nav.startFree') }}</NuxtLink>
+          v-if="isAuthenticated"
+          to="/console"
+          class="hidden items-center justify-center gap-space-xs rounded bg-rust-core px-space-md py-2 font-label-md text-label-md font-semibold tracking-wide text-on-primary-container shadow-[0_0_0_1px_#C0512F,0_4px_16px_-2px_rgba(192,81,47,0.3)] transition-all hover:bg-rust-light hover:shadow-[0_0_0_1px_#F2A65A,0_6px_20px_-2px_rgba(242,166,90,0.4)] sm:inline-flex"
+        >
+          <span class="flex h-5 w-5 items-center justify-center rounded bg-black/20 font-code-inline text-[11px] font-bold">{{ initials }}</span>
+          <span>{{ t('nav.myWorkspace') }}</span>
+        </NuxtLink>
+        <template v-else>
+          <NuxtLink to="/login" class="hidden font-label-md text-label-md text-text-muted transition-colors hover:text-text-primary sm:inline-block">{{ t('nav.signIn') }}</NuxtLink>
+          <NuxtLink
+            to="/pricing"
+            class="hidden items-center justify-center rounded bg-rust-core px-space-md py-2 font-label-md text-label-md font-semibold tracking-wide text-on-primary-container shadow-[0_0_0_1px_#C0512F,0_4px_16px_-2px_rgba(192,81,47,0.3)] transition-all hover:bg-rust-light hover:shadow-[0_0_0_1px_#F2A65A,0_6px_20px_-2px_rgba(242,166,90,0.4)] sm:inline-flex"
+          >{{ t('nav.startFree') }}</NuxtLink>
+        </template>
 
         <!-- Menu hamburger (mobile & tablette) -->
         <button
@@ -136,15 +147,26 @@ watch(
         <div class="mt-space-sm flex items-center gap-space-md border-t border-steel-accent/40 pt-space-md">
           <LangSwitcher />
           <NuxtLink
-            to="/login"
-            class="flex-1 rounded border border-steel-accent px-space-md py-2 text-center font-label-md text-label-md text-text-primary transition-colors hover:bg-charcoal-surface"
+            v-if="isAuthenticated"
+            to="/console"
+            class="flex flex-1 items-center justify-center gap-space-xs rounded bg-rust-core px-space-md py-2 text-center font-label-md text-label-md font-semibold tracking-wide text-on-primary-container shadow-[0_0_0_1px_#C0512F] transition-all hover:bg-rust-light"
             @click="closeMobile"
-          >{{ t('nav.signIn') }}</NuxtLink>
-          <NuxtLink
-            to="/pricing"
-            class="flex-1 rounded bg-rust-core px-space-md py-2 text-center font-label-md text-label-md font-semibold tracking-wide text-on-primary-container shadow-[0_0_0_1px_#C0512F] transition-all hover:bg-rust-light"
-            @click="closeMobile"
-          >{{ t('nav.startFree') }}</NuxtLink>
+          >
+            <span class="flex h-5 w-5 items-center justify-center rounded bg-black/20 font-code-inline text-[11px] font-bold">{{ initials }}</span>
+            <span>{{ t('nav.myWorkspace') }}</span>
+          </NuxtLink>
+          <template v-else>
+            <NuxtLink
+              to="/login"
+              class="flex-1 rounded border border-steel-accent px-space-md py-2 text-center font-label-md text-label-md text-text-primary transition-colors hover:bg-charcoal-surface"
+              @click="closeMobile"
+            >{{ t('nav.signIn') }}</NuxtLink>
+            <NuxtLink
+              to="/pricing"
+              class="flex-1 rounded bg-rust-core px-space-md py-2 text-center font-label-md text-label-md font-semibold tracking-wide text-on-primary-container shadow-[0_0_0_1px_#C0512F] transition-all hover:bg-rust-light"
+              @click="closeMobile"
+            >{{ t('nav.startFree') }}</NuxtLink>
+          </template>
         </div>
       </nav>
     </Transition>
