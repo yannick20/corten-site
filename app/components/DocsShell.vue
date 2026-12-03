@@ -20,8 +20,7 @@ const props = defineProps<{
 const sections = [
   { label: 'Getting Started', to: '/docs' },
   { label: 'Authentication', to: '/docs/auth' },
-  { label: 'Data & Security Rules', to: '/docs/data' },
-  { label: 'Realtime (WebSocket)', to: '/docs/realtime' },
+  { label: 'Real-Time Database', to: '/docs/data' },
   { label: 'Messaging & Présence', to: '/docs/messaging' },
   { label: 'Push (Cloud)', to: '/docs/push' },
   { label: 'Storage (S3 chiffré)', to: '/docs/storage' },
