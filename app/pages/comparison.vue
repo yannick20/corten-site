@@ -1,148 +1,289 @@
 <script setup lang="ts">
-useHead({ title: 'Corten vs Supabase vs Firebase — Comparison' })
+const { l } = useI18n()
+
+useHead({ title: computed(() => l('Corten vs Supabase vs Firebase — Comparison', 'Corten vs Supabase vs Firebase — Comparatif')) })
 
 // Executive scoreboard
-const scoreboard = [
+const scoreboard = computed(() => [
   {
-    label: 'Architecture',
-    tag: 'CORTEN LEADS',
+    label: l('Architecture', 'Architecture'),
+    tag: l('CORTEN LEADS', 'AVANTAGE CORTEN'),
     tagClass: 'bg-rust-deep/40 text-rust-light',
     borderClass: 'border-t-rust-core',
-    value: 'Native Static Binary',
+    value: l('Native Static Binary', 'Binaire statique natif'),
     valueClass: 'text-text-primary',
-    desc: 'Single native binary (<span class="text-amber-spark font-code-inline text-code-inline">&lt;28MB</span> binary)',
+    desc: l(
+      'Single native binary (<span class="text-amber-spark font-code-inline text-code-inline">&lt;28MB</span> binary)',
+      'Un seul binaire natif (<span class="text-amber-spark font-code-inline text-code-inline">&lt;28 Mo</span>)',
+    ),
     others: [
-      { name: 'Supabase', val: '14 Docker Svcs', valClass: 'text-on-surface-variant' },
-      { name: 'Firebase', val: 'GCP Proprietary', valClass: 'text-on-surface-variant' },
+      { name: 'Supabase', val: l('14 Docker Svcs', '14 services Docker'), valClass: 'text-on-surface-variant' },
+      { name: 'Firebase', val: l('GCP Proprietary', 'Propriétaire GCP'), valClass: 'text-on-surface-variant' },
     ],
   },
   {
-    label: 'Base Idle RAM',
-    tag: '28x LOWER',
+    label: l('Base Idle RAM', 'RAM au repos'),
+    tag: l('28x LOWER', '28x MOINS'),
     tagClass: 'bg-emerald-950/60 text-emerald-400',
     borderClass: 'border-t-emerald-500',
-    value: '~64 MB',
+    value: l('~64 MB', '~64 Mo'),
     valueClass: 'text-emerald-400',
-    desc: 'Zero memory leaks, jemalloc pooled buffers',
+    desc: l('Zero memory leaks, jemalloc pooled buffers', 'Zéro fuite mémoire, buffers mutualisés jemalloc'),
     others: [
-      { name: 'Supabase', val: '~1,840 MB', valClass: 'text-rose-400 font-semibold' },
-      { name: 'Firebase', val: 'Managed (Cold starts)', valClass: 'text-text-muted' },
+      { name: 'Supabase', val: l('~1,840 MB', '~1 840 Mo'), valClass: 'text-rose-400 font-semibold' },
+      { name: 'Firebase', val: l('Managed (Cold starts)', 'Managé (démarrages à froid)'), valClass: 'text-text-muted' },
     ],
   },
   {
-    label: 'WS Concurrency / 4 Cores',
-    tag: '6x DENSITY',
+    label: l('WS Concurrency / 4 Cores', 'Concurrence WS / 4 cœurs'),
+    tag: l('6x DENSITY', 'DENSITÉ 6x'),
     tagClass: 'bg-rust-deep/40 text-rust-light',
     borderClass: 'border-t-rust-core',
-    value: '150,000 conns',
+    value: l('150,000 conns', '150 000 conn.'),
     valueClass: 'text-text-primary',
-    desc: 'Kernel epoll/io_uring zero-copy frames',
+    desc: l('Kernel epoll/io_uring zero-copy frames', 'Trames zéro-copie noyau epoll/io_uring'),
     others: [
-      { name: 'Supabase', val: '25,000 conns', valClass: 'text-text-primary' },
-      { name: 'Firebase', val: 'Metered & Quota-capped', valClass: 'text-rose-400 font-semibold' },
+      { name: 'Supabase', val: l('25,000 conns', '25 000 conn.'), valClass: 'text-text-primary' },
+      { name: 'Firebase', val: l('Metered & Quota-capped', 'Facturé à l’usage & plafonné'), valClass: 'text-rose-400 font-semibold' },
     ],
   },
   {
-    label: 'p99 Real-Time Sync',
-    tag: 'SUB-MILLISECOND',
+    label: l('p99 Real-Time Sync', 'Sync temps réel p99'),
+    tag: l('SUB-MILLISECOND', 'SOUS-MILLISECONDE'),
     tagClass: 'bg-amber-spark/20 text-amber-spark',
     borderClass: 'border-t-amber-spark',
     value: '0.8 ms',
     valueClass: 'text-amber-spark',
-    desc: 'SIMD Radix diffing + memory ring broadcast',
+    desc: l('SIMD Radix diffing + memory ring broadcast', 'Diff Radix SIMD + diffusion en anneau mémoire'),
     others: [
-      { name: 'Supabase', val: '14.2 ms (WAL decode)', valClass: 'text-text-primary' },
+      { name: 'Supabase', val: l('14.2 ms (WAL decode)', '14,2 ms (décodage WAL)'), valClass: 'text-text-primary' },
       { name: 'Firebase', val: '65 - 120 ms', valClass: 'text-rose-400 font-semibold' },
     ],
   },
-]
+])
 
 // TCO Simulator
-const workloadData = {
+const workloadData = computed(() => ({
   '10k': {
-    cortenPrice: '$180', cortenAnnual: '$2,160/yr',
-    cortenEgress: 'Unlimited sync egress included',
-    supabasePrice: '$1,450', supabaseAnnual: '$17,400/yr',
-    supabaseCompute: 'Compute: 2x Large Compute instance',
-    supabaseSocketCost: 'Realtime message quota charges applied',
-    firebasePrice: '$4,200', firebaseAnnual: '$50,400/yr',
-    firebaseReads: '145M Snapshot Document Reads/mo',
+    cortenPrice: '$180', cortenAnnual: l('$2,160/yr', '2 160 $/an'),
+    cortenEgress: l('Unlimited sync egress included', 'Egress de sync illimité inclus'),
+    supabasePrice: '$1,450', supabaseAnnual: l('$17,400/yr', '17 400 $/an'),
+    supabaseCompute: l('Compute: 2x Large Compute instance', 'Compute : 2x instances Large Compute'),
+    supabaseSocketCost: l('Realtime message quota charges applied', 'Frais de quota de messages Realtime appliqués'),
+    firebasePrice: '$4,200', firebaseAnnual: l('$50,400/yr', '50 400 $/an'),
+    firebaseReads: l('145M Snapshot Document Reads/mo', '145 M lectures de documents Snapshot/mois'),
   },
   '50k': {
-    cortenPrice: '$360', cortenAnnual: '$4,320/yr',
-    cortenEgress: 'Unlimited sync egress included (50k conns)',
-    supabasePrice: '$4,800', supabaseAnnual: '$57,600/yr',
-    supabaseCompute: 'Compute: 4x 4XL Instance + IOPS scaling',
-    supabaseSocketCost: 'Realtime socket connection surcharge: $1,200/mo',
-    firebasePrice: '$16,500', firebaseAnnual: '$198,000/yr',
-    firebaseReads: '680M Snapshot Document Reads/mo + egress',
+    cortenPrice: '$360', cortenAnnual: l('$4,320/yr', '4 320 $/an'),
+    cortenEgress: l('Unlimited sync egress included (50k conns)', 'Egress de sync illimité inclus (50k conn.)'),
+    supabasePrice: '$4,800', supabaseAnnual: l('$57,600/yr', '57 600 $/an'),
+    supabaseCompute: l('Compute: 4x 4XL Instance + IOPS scaling', 'Compute : 4x instances 4XL + scaling IOPS'),
+    supabaseSocketCost: l('Realtime socket connection surcharge: $1,200/mo', 'Surcoût connexions socket Realtime : 1 200 $/mois'),
+    firebasePrice: '$16,500', firebaseAnnual: l('$198,000/yr', '198 000 $/an'),
+    firebaseReads: l('680M Snapshot Document Reads/mo + egress', '680 M lectures de documents Snapshot/mois + egress'),
   },
   '250k': {
-    cortenPrice: '$1,120', cortenAnnual: '$13,440/yr',
-    cortenEgress: 'Dedicated dual-switch 10Gbps cluster (250k conns)',
-    supabasePrice: '$19,200', supabaseAnnual: '$230,400/yr',
-    supabaseCompute: 'Custom Dedicated Enterprise Cluster',
-    supabaseSocketCost: 'Multi-node Elixir cluster coordination surcharge',
-    firebasePrice: '$78,000', firebaseAnnual: '$936,000/yr',
-    firebaseReads: '3.4 Billion Document Reads + $0.12/GB high band egress',
+    cortenPrice: '$1,120', cortenAnnual: l('$13,440/yr', '13 440 $/an'),
+    cortenEgress: l('Dedicated dual-switch 10Gbps cluster (250k conns)', 'Cluster dédié double-switch 10 Gbps (250k conn.)'),
+    supabasePrice: '$19,200', supabaseAnnual: l('$230,400/yr', '230 400 $/an'),
+    supabaseCompute: l('Custom Dedicated Enterprise Cluster', 'Cluster Entreprise dédié sur mesure'),
+    supabaseSocketCost: l('Multi-node Elixir cluster coordination surcharge', 'Surcoût de coordination cluster Elixir multi-nœuds'),
+    firebasePrice: '$78,000', firebaseAnnual: l('$936,000/yr', '936 000 $/an'),
+    firebaseReads: l('3.4 Billion Document Reads + $0.12/GB high band egress', '3,4 milliards de lectures + 0,12 $/Go d’egress haut débit'),
   },
-} as const
+}))
 
-const workloadLevels = [
-  { id: '10k', label: '10k Conns' },
-  { id: '50k', label: '50k Conns' },
-  { id: '250k', label: '250k Peak Peak' },
-]
+const workloadLevels = computed(() => [
+  { id: '10k' as const, label: l('10k Conns', '10k conn.') },
+  { id: '50k' as const, label: l('50k Conns', '50k conn.') },
+  { id: '250k' as const, label: l('250k Peak', 'Pic 250k') },
+])
 const activeWorkload = ref<'10k' | '50k' | '250k'>('10k')
-const tco = computed(() => workloadData[activeWorkload.value])
+const tco = computed(() => workloadData.value[activeWorkload.value])
 
 // Architectural matrix
-const matrixGroups = [
+const matrixGroups = computed(() => [
   {
-    title: '1. Runtime Architecture & Footprint',
+    title: l('1. Runtime Architecture & Footprint', '1. Architecture d’exécution & empreinte'),
     rows: [
-      { label: 'Distribution Model', corten: '1 Rust binary + PostgreSQL 16 + MinIO (S3)', cortenClass: 'font-semibold text-emerald-400', supabase: '14 Docker microservices stack', supabaseClass: 'text-text-muted', firebase: 'Closed-source cloud API only', firebaseClass: 'text-rose-400' },
-      { label: 'Base Idle RAM Consumption', corten: '64 MB', cortenClass: 'font-bold text-emerald-400', supabase: '~1,850 MB (Postgres, Kong, Elixir)', supabaseClass: 'text-rose-400', firebase: 'N/A (Managed cloud infra)', firebaseClass: 'text-text-muted' },
-      { label: 'Cold Initialization Time', corten: '12 ms', cortenClass: 'font-bold text-emerald-400', supabase: '35 - 50 seconds (Compose startup)', supabaseClass: 'text-text-muted', firebase: '1,800 - 6,500 ms (CF cold start)', firebaseClass: 'text-rose-400' },
-      { label: 'True Air-Gapped / 0 Telemetry', corten: 'Yes (no telemetry, no phone-home)', cortenClass: 'font-semibold text-emerald-400', supabase: 'Partial (Requires Supabase Studio/Auth deps)', supabaseClass: 'text-amber-spark', firebase: 'Impossible (Tied to GCP account)', firebaseClass: 'text-rose-400' },
+      {
+        label: l('Distribution Model', 'Modèle de distribution'),
+        corten: l('1 Rust binary + PostgreSQL 16 + MinIO (S3)', '1 binaire Rust + PostgreSQL 16 + MinIO (S3)'),
+        cortenClass: 'font-semibold text-emerald-400',
+        supabase: l('14 Docker microservices stack', 'Stack de 14 microservices Docker'),
+        supabaseClass: 'text-text-muted',
+        firebase: l('Closed-source cloud API only', 'API cloud propriétaire uniquement'),
+        firebaseClass: 'text-rose-400',
+      },
+      {
+        label: l('Base Idle RAM Consumption', 'Consommation RAM au repos'),
+        corten: l('64 MB', '64 Mo'),
+        cortenClass: 'font-bold text-emerald-400',
+        supabase: l('~1,850 MB (Postgres, Kong, Elixir)', '~1 850 Mo (Postgres, Kong, Elixir)'),
+        supabaseClass: 'text-rose-400',
+        firebase: l('N/A (Managed cloud infra)', 'N/A (infra cloud managée)'),
+        firebaseClass: 'text-text-muted',
+      },
+      {
+        label: l('Cold Initialization Time', 'Temps de démarrage à froid'),
+        corten: '12 ms',
+        cortenClass: 'font-bold text-emerald-400',
+        supabase: l('35 - 50 seconds (Compose startup)', '35 - 50 secondes (démarrage Compose)'),
+        supabaseClass: 'text-text-muted',
+        firebase: l('1,800 - 6,500 ms (CF cold start)', '1 800 - 6 500 ms (cold start CF)'),
+        firebaseClass: 'text-rose-400',
+      },
+      {
+        label: l('True Air-Gapped / 0 Telemetry', 'Air-gap complet / 0 télémétrie'),
+        corten: l('Yes (no telemetry, no phone-home)', 'Oui (aucune télémétrie, aucun appel sortant)'),
+        cortenClass: 'font-semibold text-emerald-400',
+        supabase: l('Partial (Requires Supabase Studio/Auth deps)', 'Partiel (dépendances Supabase Studio/Auth)'),
+        supabaseClass: 'text-amber-spark',
+        firebase: l('Impossible (Tied to GCP account)', 'Impossible (lié au compte GCP)'),
+        firebaseClass: 'text-rose-400',
+      },
     ],
   },
   {
-    title: '2. Real-Time Transport & Latency Engine',
+    title: l('2. Real-Time Transport & Latency Engine', '2. Transport temps réel & moteur de latence'),
     rows: [
-      { label: 'Wire Transport Protocol', corten: 'WebSockets + PostgreSQL LISTEN/NOTIFY', cortenClass: 'font-semibold text-text-primary', supabase: 'WebSocket via Elixir Phoenix', supabaseClass: 'text-text-muted', firebase: 'Proprietary gRPC + Long-polling', firebaseClass: 'text-text-muted' },
-      { label: 'p99 End-to-End Sync Latency', corten: '0.8 ms', cortenClass: 'font-bold text-emerald-400', supabase: '14.2 ms (Postgres WAL Logical Dec.)', supabaseClass: 'text-text-primary', firebase: '65 - 120 ms', firebaseClass: 'text-rose-400' },
-      { label: 'Change Event Model', corten: 'Document JSONB events (created/updated/deleted) via broadcast hub', cortenClass: 'text-text-primary', supabase: 'Row-level JSON broadcast', supabaseClass: 'text-text-muted', firebase: 'Full document snapshot transfer', firebaseClass: 'text-text-muted' },
-      { label: 'Max Sockets per 4-Core Host', corten: '150,000', cortenClass: 'font-bold text-emerald-400', supabase: '25,000', supabaseClass: 'text-text-primary', firebase: 'Metered per-connection tier cap', firebaseClass: 'text-rose-400' },
+      {
+        label: l('Wire Transport Protocol', 'Protocole de transport'),
+        corten: 'WebSockets + PostgreSQL LISTEN/NOTIFY',
+        cortenClass: 'font-semibold text-text-primary',
+        supabase: l('WebSocket via Elixir Phoenix', 'WebSocket via Elixir Phoenix'),
+        supabaseClass: 'text-text-muted',
+        firebase: l('Proprietary gRPC + Long-polling', 'gRPC propriétaire + long-polling'),
+        firebaseClass: 'text-text-muted',
+      },
+      {
+        label: l('p99 End-to-End Sync Latency', 'Latence de sync bout-en-bout p99'),
+        corten: '0.8 ms',
+        cortenClass: 'font-bold text-emerald-400',
+        supabase: l('14.2 ms (Postgres WAL Logical Dec.)', '14,2 ms (décodage logique WAL Postgres)'),
+        supabaseClass: 'text-text-primary',
+        firebase: '65 - 120 ms',
+        firebaseClass: 'text-rose-400',
+      },
+      {
+        label: l('Change Event Model', 'Modèle d’événements de changement'),
+        corten: l('Document JSONB events (created/updated/deleted) via broadcast hub', 'Événements JSONB (créé/modifié/supprimé) via hub de diffusion'),
+        cortenClass: 'text-text-primary',
+        supabase: l('Row-level JSON broadcast', 'Diffusion JSON au niveau ligne'),
+        supabaseClass: 'text-text-muted',
+        firebase: l('Full document snapshot transfer', 'Transfert complet de snapshot de document'),
+        firebaseClass: 'text-text-muted',
+      },
+      {
+        label: l('Max Sockets per 4-Core Host', 'Sockets max par hôte 4 cœurs'),
+        corten: l('150,000', '150 000'),
+        cortenClass: 'font-bold text-emerald-400',
+        supabase: l('25,000', '25 000'),
+        supabaseClass: 'text-text-primary',
+        firebase: l('Metered per-connection tier cap', 'Plafonné par palier de connexions'),
+        firebaseClass: 'text-rose-400',
+      },
     ],
   },
   {
-    title: '3. Security Governance & Extensibility',
+    title: l('3. Security Governance & Extensibility', '3. Gouvernance sécurité & extensibilité'),
     rows: [
-      { label: 'Access Control Execution', corten: 'Declarative server rules (allow read/write: owner == auth.uid…), deny by default', cortenClass: 'font-semibold text-emerald-400', supabase: 'Postgres RLS (Row Level Security SQL)', supabaseClass: 'text-text-muted', firebase: 'CEL Security Rules (Interpreted)', firebaseClass: 'text-text-muted' },
-      { label: 'Encryption Model', corten: 'AES-256-GCM per project (HKDF key derivation), files & tokens never stored clear', cortenClass: 'font-semibold text-emerald-400', supabase: 'Supabase Vault (PG extension)', supabaseClass: 'text-text-muted', firebase: 'Locked to Google Cloud KMS', firebaseClass: 'text-rose-400' },
-      { label: 'Push Notifications', corten: 'Native: APNs, FCM HTTP v1, Web Push VAPID + rule triggers (cloud edition)', cortenClass: 'font-semibold text-emerald-400', supabase: 'Not built-in (Edge Functions DIY)', supabaseClass: 'text-text-muted', firebase: 'FCM only (native flagship)', firebaseClass: 'text-text-muted' },
-      { label: 'Edge Functions Runtime', corten: 'Embedded Boa JS sandbox in the binary — no side-car containers (cloud edition)', cortenClass: 'font-semibold text-emerald-400', supabase: 'Deno edge runtime (separate containers)', supabaseClass: 'text-text-muted', firebase: 'Cloud Functions (proprietary, vendor-only)', firebaseClass: 'text-rose-400' },
-      { label: 'Cron Jobs & Scheduled Tasks', corten: 'Built-in scheduler: UTC cron, SKIP LOCKED worker, retries & run history (all editions)', cortenClass: 'font-semibold text-emerald-400', supabase: 'pg_cron extension (SQL only)', supabaseClass: 'text-text-muted', firebase: 'Cloud Scheduler (separate paid service)', firebaseClass: 'text-rose-400' },
-      { label: 'Messaging & Presence', corten: 'Conversations, receipts, presence built-in', cortenClass: 'font-semibold text-emerald-400', supabase: 'Realtime Presence (broadcast DIY storage)', supabaseClass: 'text-text-muted', firebase: 'Firestore DIY (build it yourself)', firebaseClass: 'text-text-muted' },
+      {
+        label: l('Access Control Execution', 'Exécution du contrôle d’accès'),
+        corten: l('Declarative server rules (allow read/write: owner == auth.uid…), deny by default', 'Règles serveur déclaratives (allow read/write: owner == auth.uid…), refus par défaut'),
+        cortenClass: 'font-semibold text-emerald-400',
+        supabase: l('Postgres RLS (Row Level Security SQL)', 'Postgres RLS (Row Level Security SQL)'),
+        supabaseClass: 'text-text-muted',
+        firebase: l('CEL Security Rules (Interpreted)', 'Règles de sécurité CEL (interprétées)'),
+        firebaseClass: 'text-text-muted',
+      },
+      {
+        label: l('Encryption Model', 'Modèle de chiffrement'),
+        corten: l('AES-256-GCM per project (HKDF key derivation), files & tokens never stored clear', 'AES-256-GCM par projet (dérivation HKDF), fichiers et jetons jamais stockés en clair'),
+        cortenClass: 'font-semibold text-emerald-400',
+        supabase: l('Supabase Vault (PG extension)', 'Supabase Vault (extension PG)'),
+        supabaseClass: 'text-text-muted',
+        firebase: l('Locked to Google Cloud KMS', 'Verrouillé sur Google Cloud KMS'),
+        firebaseClass: 'text-rose-400',
+      },
+      {
+        label: l('Push Notifications', 'Notifications Push'),
+        corten: l('Native: APNs, FCM HTTP v1, Web Push VAPID + rule triggers (cloud edition)', 'Natif : APNs, FCM HTTP v1, Web Push VAPID + déclencheurs (édition cloud)'),
+        cortenClass: 'font-semibold text-emerald-400',
+        supabase: l('Not built-in (Edge Functions DIY)', 'Non intégré (Edge Functions DIY)'),
+        supabaseClass: 'text-text-muted',
+        firebase: l('FCM only (native flagship)', 'FCM uniquement (natif)'),
+        firebaseClass: 'text-text-muted',
+      },
+      {
+        label: l('Edge Functions Runtime', 'Runtime Edge Functions'),
+        corten: l('Embedded Boa JS sandbox in the binary — no side-car containers (cloud edition)', 'Sandbox JS Boa embarquée dans le binaire — sans conteneur sidecar (édition cloud)'),
+        cortenClass: 'font-semibold text-emerald-400',
+        supabase: l('Deno edge runtime (separate containers)', 'Runtime Deno edge (conteneurs séparés)'),
+        supabaseClass: 'text-text-muted',
+        firebase: l('Cloud Functions (proprietary, vendor-only)', 'Cloud Functions (propriétaire, fournisseur unique)'),
+        firebaseClass: 'text-rose-400',
+      },
+      {
+        label: l('Cron Jobs & Scheduled Tasks', 'Tâches Cron & planifiées'),
+        corten: l('Built-in scheduler: UTC cron, SKIP LOCKED worker, retries & run history (all editions)', 'Planificateur intégré : cron UTC, worker SKIP LOCKED, retries & historique (toutes éditions)'),
+        cortenClass: 'font-semibold text-emerald-400',
+        supabase: l('pg_cron extension (SQL only)', 'Extension pg_cron (SQL uniquement)'),
+        supabaseClass: 'text-text-muted',
+        firebase: l('Cloud Scheduler (separate paid service)', 'Cloud Scheduler (service payant séparé)'),
+        firebaseClass: 'text-rose-400',
+      },
+      {
+        label: l('Messaging & Presence', 'Messagerie & présence'),
+        corten: l('Conversations, receipts, presence built-in', 'Conversations, accusés de lecture, présence intégrés'),
+        cortenClass: 'font-semibold text-emerald-400',
+        supabase: l('Realtime Presence (broadcast DIY storage)', 'Realtime Presence (stockage DIY à construire)'),
+        supabaseClass: 'text-text-muted',
+        firebase: l('Firestore DIY (build it yourself)', 'Firestore DIY (à construire soi-même)'),
+        firebaseClass: 'text-text-muted',
+      },
     ],
   },
   {
-    title: '4. Developer Experience & Ergonomics',
+    title: l('4. Developer Experience & Ergonomics', '4. Expérience développeur & ergonomie'),
     rows: [
-      { label: 'Local Development Paradigm', corten: 'Same binary as prod: git clone + docker compose up', cortenClass: 'font-semibold text-emerald-400', supabase: 'Docker engine + 12 daemon containers', supabaseClass: 'text-text-muted', firebase: 'Java Emulator Suite (Heavy RAM)', firebaseClass: 'text-rose-400' },
-      { label: 'Native SDK Implementations', corten: 'TypeScript (REST + WebSocket — plain HTTP, any language works day one)', cortenClass: 'text-text-primary', supabase: 'JavaScript/TypeScript, Python, Flutter', supabaseClass: 'text-text-primary', firebase: 'Android, iOS, Web, Unity, C++', firebaseClass: 'text-text-primary' },
-      { label: 'Data Portability & Self-Hosting', corten: 'Apache-2.0 Community + cloud editions (1 binary + Postgres + MinIO)', cortenClass: 'font-bold text-emerald-400', supabase: 'Self-hostable (Complex ops burden)', supabaseClass: 'text-amber-spark', firebase: '0% (Vendor lock-in)', firebaseClass: 'text-rose-400' },
+      {
+        label: l('Local Development Paradigm', 'Développement local'),
+        corten: l('Same binary as prod: git clone + docker compose up', 'Même binaire qu’en prod : git clone + docker compose up'),
+        cortenClass: 'font-semibold text-emerald-400',
+        supabase: l('Docker engine + 12 daemon containers', 'Moteur Docker + 12 conteneurs daemon'),
+        supabaseClass: 'text-text-muted',
+        firebase: l('Java Emulator Suite (Heavy RAM)', 'Suite d’émulateurs Java (lourde en RAM)'),
+        firebaseClass: 'text-rose-400',
+      },
+      {
+        label: l('Native SDK Implementations', 'SDKs natifs'),
+        corten: l('TypeScript (REST + WebSocket — plain HTTP, any language works day one)', 'TypeScript (REST + WebSocket — HTTP standard, tout langage fonctionne dès le jour 1)'),
+        cortenClass: 'text-text-primary',
+        supabase: 'JavaScript/TypeScript, Python, Flutter',
+        supabaseClass: 'text-text-primary',
+        firebase: 'Android, iOS, Web, Unity, C++',
+        firebaseClass: 'text-text-primary',
+      },
+      {
+        label: l('Data Portability & Self-Hosting', 'Portabilité des données & auto-hébergement'),
+        corten: l('Apache-2.0 Community + cloud editions (1 binary + Postgres + MinIO)', 'Édition Community Apache-2.0 + cloud (1 binaire + Postgres + MinIO)'),
+        cortenClass: 'font-bold text-emerald-400',
+        supabase: l('Self-hostable (Complex ops burden)', 'Auto-hébergeable (exploitation complexe)'),
+        supabaseClass: 'text-amber-spark',
+        firebase: l('0% (Vendor lock-in)', '0 % (verrouillage fournisseur)'),
+        firebaseClass: 'text-rose-400',
+      },
     ],
   },
-]
+])
 
 // Code comparison tabs
-const codeTabs = [
-  { id: 'query', label: 'Real-time Query' },
-  { id: 'rules', label: 'Security Rules' },
-  { id: 'infra', label: 'Deployment Spec' },
-]
+const codeTabs = computed(() => [
+  { id: 'query', label: l('Real-time Query', 'Requête temps réel') },
+  { id: 'rules', label: l('Security Rules', 'Règles de sécurité') },
+  { id: 'infra', label: l('Deployment Spec', 'Déploiement') },
+])
 const activeCodeTab = ref('query')
 </script>
 
@@ -155,15 +296,18 @@ const activeCodeTab = ref('query')
         <div class="mb-space-lg inline-flex items-center gap-space-xs rounded-full border border-steel-accent bg-surface-container-high px-space-md py-1.5 shadow-sm">
           <span class="h-2 w-2 animate-pulse rounded-full bg-amber-spark" />
           <span class="font-label-caps text-label-caps uppercase tracking-widest text-amber-spark">
-            BENCHMARK LAB &amp; ARCHITECTURE DEEP-DIVE • REAL-WORLD WORKLOADS
+            {{ l('BENCHMARK LAB & ARCHITECTURE DEEP-DIVE • REAL-WORLD WORKLOADS', 'LABO BENCHMARK & ANALYSE ARCHITECTURE • CHARGES RÉELLES') }}
           </span>
         </div>
 
         <h1 class="max-w-4xl text-balance font-display text-display tracking-tight text-text-primary">
-          Architectural Comparison: <span class="bg-gradient-to-r from-rust-light via-amber-spark to-rust-light bg-clip-text text-transparent">Corten vs Supabase vs Firebase</span>
+          {{ l('Architectural Comparison:', 'Comparatif architectural :') }} <span class="bg-gradient-to-r from-rust-light via-amber-spark to-rust-light bg-clip-text text-transparent">Corten vs Supabase vs Firebase</span>
         </h1>
         <p class="mt-space-md max-w-3xl text-balance font-body-lg text-body-lg text-text-muted">
-          Un seul binaire Rust (+ PostgreSQL + MinIO) vs une stack de 14 conteneurs vs un monopole Google Cloud. Comparez l'empreinte, la densité de connexions, les modèles de règles, le push natif et le TCO annuel.
+          {{ l(
+            'A single Rust binary (+ PostgreSQL + MinIO) vs a 14-container stack vs a Google Cloud monopoly. Compare footprint, connection density, security rule models, native push, and annual TCO.',
+            'Un seul binaire Rust (+ PostgreSQL + MinIO) vs une stack de 14 conteneurs vs un monopole Google Cloud. Comparez l’empreinte, la densité de connexions, les modèles de règles, le push natif et le TCO annuel.',
+          ) }}
         </p>
 
         <!-- Scoreboard -->
@@ -192,10 +336,13 @@ const activeCodeTab = ref('query')
       <div class="mx-auto max-w-[1240px]">
         <div class="mb-space-2xl flex flex-col justify-between gap-space-md md:flex-row md:items-end">
           <div>
-            <div class="mb-space-xs font-label-caps text-label-caps uppercase tracking-wider text-rust-light">Production Infrastructure Economics</div>
-            <h2 class="font-headline-lg text-headline-lg text-text-primary">Total Cost of Ownership (TCO) Simulator</h2>
+            <div class="mb-space-xs font-label-caps text-label-caps uppercase tracking-wider text-rust-light">{{ l('Production Infrastructure Economics', 'Économie d’infrastructure en production') }}</div>
+            <h2 class="font-headline-lg text-headline-lg text-text-primary">{{ l('Total Cost of Ownership (TCO) Simulator', 'Simulateur de coût total de possession (TCO)') }}</h2>
             <p class="mt-1 max-w-2xl font-body-md text-body-md text-text-muted">
-              Simulate realistic multi-region real-time sync workloads. Egress charges and snapshot query listener traps represent the largest hidden expenditure in Firebase and cloud-hosted managed alternatives.
+              {{ l(
+                'Simulate realistic multi-region real-time sync workloads. Egress charges and snapshot query listener traps represent the largest hidden expenditure in Firebase and cloud-hosted managed alternatives.',
+                'Simulez des charges réalistes de synchronisation temps réel multi-régions. Les frais d’egress et les pièges d’écouteurs snapshot représentent la plus grande dépense cachée chez Firebase et les alternatives cloud managées.',
+              ) }}
             </p>
           </div>
           <div class="inline-flex shrink-0 rounded-lg border border-steel-accent bg-charcoal-base p-1">
@@ -214,31 +361,31 @@ const activeCodeTab = ref('query')
           <!-- Corten -->
           <div class="relative flex flex-col justify-between rounded-xl border-2 border-rust-core/70 bg-charcoal-surface p-space-xl shadow-[0_8px_32px_-8px_rgba(192,81,47,0.25)]">
             <span class="absolute -top-3 right-space-lg rounded-full bg-rust-core px-2.5 py-0.5 font-label-caps text-[10px] font-bold uppercase tracking-wider text-on-primary-container">
-              Predictable Fixed Cost
+              {{ l('Predictable Fixed Cost', 'Coût fixe prévisible') }}
             </span>
             <div>
               <div class="mb-space-xs flex items-center gap-space-sm">
                 <span class="h-3 w-3 rounded-sm bg-rust-core" />
                 <span class="font-headline-sm text-headline-sm text-text-primary">Corten Enterprise</span>
               </div>
-              <p class="font-body-sm text-body-sm text-text-muted">Dual redundant bare-metal or self-hosted VPC cluster with unlimited throughput.</p>
+              <p class="font-body-sm text-body-sm text-text-muted">{{ l('Dual redundant bare-metal or self-hosted VPC cluster with unlimited throughput.', 'Cluster bare-metal redondant ou VPC auto-hébergé avec débit illimité.') }}</p>
               <div class="my-space-xl">
                 <div class="flex items-baseline gap-1">
                   <span class="font-display text-[44px] leading-tight text-text-primary">{{ tco.cortenPrice }}</span>
-                  <span class="font-body-sm text-text-muted">/ month</span>
+                  <span class="font-body-sm text-text-muted">{{ l('/ month', '/ mois') }}</span>
                 </div>
-                <span class="font-label-caps text-[11px] font-semibold tracking-wide text-emerald-400">0.00 EGRESS BILLING • 0 PER-READ PRICING</span>
+                <span class="font-label-caps text-[11px] font-semibold tracking-wide text-emerald-400">{{ l('0.00 EGRESS BILLING • 0 PER-READ PRICING', '0,00 FACTURATION EGRESS • 0 PRIX PAR LECTURE') }}</span>
               </div>
               <ul class="space-y-space-sm border-t border-steel-accent/60 pt-space-md font-body-sm text-body-sm">
-                <li class="flex items-center gap-2 text-text-primary"><span class="text-emerald-400">✓</span><span>Dual AMD EPYC 8-core instances ($90/mo ea)</span></li>
+                <li class="flex items-center gap-2 text-text-primary"><span class="text-emerald-400">✓</span><span>{{ l('Dual AMD EPYC 8-core instances ($90/mo ea)', 'Double instance AMD EPYC 8 cœurs (90 $/mois unité)') }}</span></li>
                 <li class="flex items-center gap-2 text-text-primary"><span class="text-emerald-400">✓</span><span>{{ tco.cortenEgress }}</span></li>
-                <li class="flex items-center gap-2 text-text-primary"><span class="text-emerald-400">✓</span><span>Zero vendor markup on database storage</span></li>
-                <li class="flex items-center gap-2 text-text-primary"><span class="text-emerald-400">✓</span><span>Air-gapped deployment, local zero-audit telemetry</span></li>
+                <li class="flex items-center gap-2 text-text-primary"><span class="text-emerald-400">✓</span><span>{{ l('Zero vendor markup on database storage', 'Zéro marge fournisseur sur le stockage base de données') }}</span></li>
+                <li class="flex items-center gap-2 text-text-primary"><span class="text-emerald-400">✓</span><span>{{ l('Air-gapped deployment, local zero-audit telemetry', 'Déploiement air-gapped, zéro télémétrie sortante') }}</span></li>
               </ul>
             </div>
             <div class="mt-space-xl border-t border-steel-accent/40 pt-space-md">
               <div class="flex justify-between text-[12px] text-text-muted">
-                <span>Annual run rate:</span>
+                <span>{{ l('Annual run rate:', 'Coût annuel estimé :') }}</span>
                 <span class="font-code-inline font-bold text-emerald-400">{{ tco.cortenAnnual }}</span>
               </div>
             </div>
@@ -251,24 +398,24 @@ const activeCodeTab = ref('query')
                 <span class="h-3 w-3 rounded-sm bg-emerald-500" />
                 <span class="font-headline-sm text-headline-sm text-text-primary">Supabase Cloud</span>
               </div>
-              <p class="font-body-sm text-body-sm text-text-muted">Team tier with compute add-ons required for Elixir realtime socket memory ceilings.</p>
+              <p class="font-body-sm text-body-sm text-text-muted">{{ l('Team tier with compute add-ons required for Elixir realtime socket memory ceilings.', 'Offre Team avec add-ons compute requis pour les limites mémoire des sockets Elixir.') }}</p>
               <div class="my-space-xl">
                 <div class="flex items-baseline gap-1">
                   <span class="font-display text-[44px] leading-tight text-text-primary">{{ tco.supabasePrice }}</span>
-                  <span class="font-body-sm text-text-muted">/ month</span>
+                  <span class="font-body-sm text-text-muted">{{ l('/ month', '/ mois') }}</span>
                 </div>
-                <span class="font-label-caps text-[11px] text-text-muted">INCLUDES $0.09/GB NETWORK EGRESS</span>
+                <span class="font-label-caps text-[11px] text-text-muted">{{ l('INCLUDES $0.09/GB NETWORK EGRESS', 'INCLUT 0,09 $/GO D’EGRESS RÉSEAU') }}</span>
               </div>
               <ul class="space-y-space-sm border-t border-steel-accent/60 pt-space-md font-body-sm text-body-sm">
                 <li class="flex items-center gap-2 text-text-muted"><span class="text-steel-accent">◍</span><span class="text-on-surface">{{ tco.supabaseCompute }}</span></li>
                 <li class="flex items-center gap-2 text-text-muted"><span class="text-amber-spark">⚠</span><span class="text-on-surface">{{ tco.supabaseSocketCost }}</span></li>
-                <li class="flex items-center gap-2 text-text-muted"><span class="text-steel-accent">◍</span><span class="text-on-surface">$0.09 per GB transferred out after free allowance</span></li>
-                <li class="flex items-center gap-2 text-text-muted"><span class="text-steel-accent">◍</span><span class="text-on-surface">Postgres WAL logical replication buffer overhead</span></li>
+                <li class="flex items-center gap-2 text-text-muted"><span class="text-steel-accent">◍</span><span class="text-on-surface">{{ l('$0.09 per GB transferred out after free allowance', '0,09 $ par Go transféré au-delà du quota gratuit') }}</span></li>
+                <li class="flex items-center gap-2 text-text-muted"><span class="text-steel-accent">◍</span><span class="text-on-surface">{{ l('Postgres WAL logical replication buffer overhead', 'Surcharge mémoire du buffer de réplication logique WAL Postgres') }}</span></li>
               </ul>
             </div>
             <div class="mt-space-xl border-t border-steel-accent/40 pt-space-md">
               <div class="flex justify-between text-[12px] text-text-muted">
-                <span>Annual run rate:</span>
+                <span>{{ l('Annual run rate:', 'Coût annuel estimé :') }}</span>
                 <span class="font-code-inline font-semibold text-on-surface">{{ tco.supabaseAnnual }}</span>
               </div>
             </div>
@@ -281,24 +428,24 @@ const activeCodeTab = ref('query')
                 <span class="h-3 w-3 rounded-sm bg-amber-spark" />
                 <span class="font-headline-sm text-headline-sm text-text-primary">Firebase (Blaze Plan)</span>
               </div>
-              <p class="font-body-sm text-body-sm text-text-muted">Fully managed proprietary serverless. Heavy vulnerability to compound query snapshot costs.</p>
+              <p class="font-body-sm text-body-sm text-text-muted">{{ l('Fully managed proprietary serverless. Heavy vulnerability to compound query snapshot costs.', 'Serverless propriétaire entièrement managé. Forte exposition aux coûts cumulés des snapshots.') }}</p>
               <div class="my-space-xl">
                 <div class="flex items-baseline gap-1">
                   <span class="font-display text-[44px] leading-tight text-rose-400">{{ tco.firebasePrice }}</span>
-                  <span class="font-body-sm text-text-muted">/ month</span>
+                  <span class="font-body-sm text-text-muted">{{ l('/ month', '/ mois') }}</span>
                 </div>
-                <span class="font-label-caps text-[11px] font-semibold text-rose-400">HIGH VARIANCE EGRESS &amp; READ BOMB RISK</span>
+                <span class="font-label-caps text-[11px] font-semibold text-rose-400">{{ l('HIGH VARIANCE EGRESS & READ BOMB RISK', 'FORTE VARIABILITÉ EGRESS & RISQUE DE READ BOMB') }}</span>
               </div>
               <ul class="space-y-space-sm border-t border-steel-accent/60 pt-space-md font-body-sm text-body-sm">
                 <li class="flex items-center gap-2 text-text-muted"><span class="text-rose-400">↗</span><span class="text-on-surface">{{ tco.firebaseReads }}</span></li>
-                <li class="flex items-center gap-2 text-text-muted"><span class="text-rose-400">$</span><span class="text-on-surface">$0.12/GB outbound egress network toll</span></li>
-                <li class="flex items-center gap-2 text-text-muted"><span class="text-rose-400">⊘</span><span class="text-on-surface">No self-hosting fallback or local binary rescue</span></li>
-                <li class="flex items-center gap-2 text-text-muted"><span class="text-steel-accent">◍</span><span class="text-on-surface">Cloud Functions cold-start execution billing</span></li>
+                <li class="flex items-center gap-2 text-text-muted"><span class="text-rose-400">$</span><span class="text-on-surface">{{ l('$0.12/GB outbound egress network toll', '0,12 $/Go de péage réseau sortant (egress)') }}</span></li>
+                <li class="flex items-center gap-2 text-text-muted"><span class="text-rose-400">⊘</span><span class="text-on-surface">{{ l('No self-hosting fallback or local binary rescue', 'Aucune option d’auto-hébergement ni binaire local') }}</span></li>
+                <li class="flex items-center gap-2 text-text-muted"><span class="text-steel-accent">◍</span><span class="text-on-surface">{{ l('Cloud Functions cold-start execution billing', 'Facturation des démarrages à froid Cloud Functions') }}</span></li>
               </ul>
             </div>
             <div class="mt-space-xl border-t border-steel-accent/40 pt-space-md">
               <div class="flex justify-between text-[12px] text-text-muted">
-                <span>Annual run rate:</span>
+                <span>{{ l('Annual run rate:', 'Coût annuel estimé :') }}</span>
                 <span class="font-code-inline font-semibold text-rose-400">{{ tco.firebaseAnnual }}</span>
               </div>
             </div>
@@ -309,7 +456,13 @@ const activeCodeTab = ref('query')
         <div class="mt-space-xl flex items-start gap-space-md rounded-r-lg border-l-4 border-amber-spark bg-code-surface p-space-md">
           <span class="mt-0.5 shrink-0 text-amber-spark">⚠</span>
           <div class="font-body-sm text-body-sm text-text-muted">
-            <strong class="text-text-primary">The "Firestore Read Bomb" Factor:</strong> A single recursive React <code class="font-code-inline text-code-inline text-amber-spark">onSnapshot()</code> listener attached to a 5,000-document collection by 10,000 users generates <strong class="text-amber-spark">50,000,000 billable document reads on initial load</strong>. Corten and self-hosted engines utilize in-memory pointer views and roaring bitmaps with <em class="text-text-primary">zero incremental cost per read</em>.
+            <strong class="text-text-primary">{{ l('The "Firestore Read Bomb" Factor:', 'Le facteur « Firestore Read Bomb » :') }}</strong>
+            {{ l('A single recursive React', 'Un seul écouteur React récursif') }}
+            <code class="font-code-inline text-code-inline text-amber-spark">onSnapshot()</code>
+            {{ l('listener attached to a 5,000-document collection by 10,000 users generates', 'attaché à une collection de 5 000 documents par 10 000 utilisateurs génère') }}
+            <strong class="text-amber-spark">{{ l('50,000,000 billable document reads on initial load', '50 000 000 de lectures facturables au chargement initial') }}</strong>.
+            {{ l('Corten and self-hosted engines utilize in-memory pointer views and roaring bitmaps with', 'Corten et les moteurs auto-hébergés utilisent des vues mémoire et des roaring bitmaps avec') }}
+            <em class="text-text-primary">{{ l('zero incremental cost per read', 'zéro coût marginal par lecture') }}</em>.
           </div>
         </div>
       </div>
@@ -319,10 +472,13 @@ const activeCodeTab = ref('query')
     <section class="w-full bg-charcoal-base px-margin py-space-3xl">
       <div class="mx-auto max-w-[1240px]">
         <div class="mb-space-2xl">
-          <div class="mb-space-xs font-label-caps text-label-caps uppercase tracking-wider text-rust-light">Exhaustive Spec Matrix</div>
-          <h2 class="font-headline-lg text-headline-lg text-text-primary">Deep Architectural Breakdown</h2>
+          <div class="mb-space-xs font-label-caps text-label-caps uppercase tracking-wider text-rust-light">{{ l('Exhaustive Spec Matrix', 'Matrice technique complète') }}</div>
+          <h2 class="font-headline-lg text-headline-lg text-text-primary">{{ l('Deep Architectural Breakdown', 'Analyse architecturale détaillée') }}</h2>
           <p class="mt-1 max-w-3xl font-body-md text-body-md text-text-muted">
-            A low-level inspection of runtime design, memory layout, network serialization, security enforcement mechanics, and cold-boot characteristics.
+            {{ l(
+              'A low-level inspection of runtime design, memory layout, network serialization, security enforcement mechanics, and cold-boot characteristics.',
+              'Une inspection bas niveau du runtime, de l’empreinte mémoire, de la sérialisation réseau, du contrôle de sécurité et du démarrage à froid.',
+            ) }}
           </p>
         </div>
 
@@ -330,7 +486,7 @@ const activeCodeTab = ref('query')
           <table class="w-full border-collapse text-left font-body-sm text-body-sm">
             <thead>
               <tr class="border-b border-steel-accent bg-charcoal-surface">
-                <th class="w-[32%] px-space-lg py-space-md font-label-caps text-label-caps uppercase tracking-wider text-text-muted">System Capability &amp; Metric</th>
+                <th class="w-[32%] px-space-lg py-space-md font-label-caps text-label-caps uppercase tracking-wider text-text-muted">{{ l('System Capability & Metric', 'Capacité système & métrique') }}</th>
                 <th class="w-[24%] border-x border-steel-accent bg-rust-deep/15 px-space-lg py-space-md font-headline-sm text-headline-sm text-rust-light">
                   <div class="flex items-center gap-2">
                     <span class="h-2.5 w-2.5 rounded-full bg-rust-core" />
@@ -376,10 +532,13 @@ const activeCodeTab = ref('query')
       <div class="mx-auto max-w-[1240px]">
         <div class="mb-space-2xl flex flex-col justify-between gap-space-md md:flex-row md:items-end">
           <div>
-            <div class="mb-space-xs font-label-caps text-label-caps uppercase tracking-wider text-rust-light">Ergonomics &amp; Implementations</div>
-            <h2 class="font-headline-lg text-headline-lg text-text-primary">Side-by-Side Code Implementation</h2>
+            <div class="mb-space-xs font-label-caps text-label-caps uppercase tracking-wider text-rust-light">{{ l('Ergonomics & Implementations', 'Ergonomie & implémentations') }}</div>
+            <h2 class="font-headline-lg text-headline-lg text-text-primary">{{ l('Side-by-Side Code Implementation', 'Comparaison de code côte à côte') }}</h2>
             <p class="mt-1 max-w-2xl font-body-md text-body-md text-text-muted">
-              Compare real-time subscriptions, zero-allocation security rules, and production deployment overhead across all three stacks.
+              {{ l(
+                'Compare real-time subscriptions, zero-allocation security rules, and production deployment overhead across all three stacks.',
+                'Comparez les abonnements temps réel, les règles de sécurité et la complexité de déploiement en production sur les trois stacks.',
+              ) }}
             </p>
           </div>
           <div class="inline-flex shrink-0 rounded-lg border border-steel-accent bg-charcoal-base p-1">
@@ -399,7 +558,7 @@ const activeCodeTab = ref('query')
           <div class="flex flex-col overflow-hidden rounded-xl border-x border-b border-t-2 border-t-rust-core border-steel-accent bg-code-surface shadow-lg">
             <div class="flex items-center justify-between border-b border-steel-accent/60 bg-charcoal-surface px-space-md py-space-sm">
               <span class="font-label-caps text-[11px] font-semibold uppercase text-rust-light">Corten SDK • TypeScript</span>
-              <span class="font-code-inline text-[11px] text-emerald-400">0 runtime deps</span>
+              <span class="font-code-inline text-[11px] text-emerald-400">{{ l('0 runtime deps', '0 dép. runtime') }}</span>
             </div>
             <div class="flex-1 overflow-x-auto p-space-md font-code-inline text-[13px] leading-relaxed text-on-surface">
               <pre class="text-text-muted"><span class="font-bold text-amber-spark">import</span> { init } <span class="font-bold text-amber-spark">from</span> <span class="text-emerald-400">'@corten/sdk'</span>;
@@ -418,7 +577,7 @@ const activeCodeTab = ref('query')
   });</pre>
             </div>
             <div class="border-t border-steel-accent/40 bg-charcoal-surface/40 p-space-sm text-[11px] text-text-muted">
-              Zero runtime dependencies • Multiplexed WebSocket + auto-refresh JWT
+              {{ l('Zero runtime dependencies • Multiplexed WebSocket + auto-refresh JWT', 'Zéro dépendance runtime • WebSocket multiplexé + auto-refresh JWT') }}
             </div>
           </div>
 
@@ -450,14 +609,14 @@ const activeCodeTab = ref('query')
   .subscribe();</pre>
             </div>
             <div class="border-t border-steel-accent/40 bg-charcoal-surface/40 p-space-sm text-[11px] text-text-muted">
-              Requires Postgres WAL replication slot &amp; Elixir process mailbox
+              {{ l('Requires Postgres WAL replication slot & Elixir process mailbox', 'Requiert un slot de réplication WAL Postgres & boîte aux lettres Elixir') }}
             </div>
           </div>
 
           <div class="flex flex-col overflow-hidden rounded-xl border border-steel-accent bg-code-surface shadow-lg">
             <div class="flex items-center justify-between border-b border-steel-accent/60 bg-charcoal-surface px-space-md py-space-sm">
               <span class="font-label-caps text-[11px] font-semibold uppercase text-text-primary">Firebase Firestore</span>
-              <span class="font-code-inline text-[11px] text-rose-400">Billable Read Triggers</span>
+              <span class="font-code-inline text-[11px] text-rose-400">{{ l('Billable Read Triggers', 'Lectures facturables') }}</span>
             </div>
             <div class="flex-1 overflow-x-auto p-space-md font-code-inline text-[13px] leading-relaxed text-on-surface">
               <pre class="text-text-muted"><span class="font-bold text-amber-spark">import</span> { onSnapshot, collection, query, where }
@@ -477,7 +636,7 @@ const activeCodeTab = ref('query')
 });</pre>
             </div>
             <div class="border-t border-steel-accent/40 bg-charcoal-surface/40 p-space-sm text-[11px] text-text-muted">
-              Billed per document read transferred over proprietary Google gRPC
+              {{ l('Billed per document read transferred over proprietary Google gRPC', 'Facturé par document lu transféré sur gRPC propriétaire Google') }}
             </div>
           </div>
         </div>
@@ -487,7 +646,7 @@ const activeCodeTab = ref('query')
           <div class="flex flex-col overflow-hidden rounded-xl border-x border-b border-t-2 border-t-rust-core border-steel-accent bg-code-surface shadow-lg">
             <div class="flex items-center justify-between border-b border-steel-accent/60 bg-charcoal-surface px-space-md py-space-sm">
               <span class="font-label-caps text-[11px] font-semibold uppercase text-rust-light">Corten Security Rules</span>
-              <span class="font-code-inline text-[11px] text-emerald-400">Deny by default</span>
+              <span class="font-code-inline text-[11px] text-emerald-400">{{ l('Deny by default', 'Refus par défaut') }}</span>
             </div>
             <div class="flex-1 overflow-x-auto p-space-md font-code-inline text-[13px] leading-relaxed text-on-surface">
               <pre class="text-text-muted"><span class="text-text-muted">// Déclaratif, validé à l'enregistrement, évalué côté serveur</span>
@@ -500,7 +659,7 @@ const activeCodeTab = ref('query')
 <span class="text-rust-light">allow write:</span> <span class="text-amber-spark">false</span></pre>
             </div>
             <div class="border-t border-steel-accent/40 bg-charcoal-surface/40 p-space-sm text-[11px] text-text-muted">
-              Une règle invalide est rejetée (400) — jamais stockée
+              {{ l('An invalid rule is rejected (400) — never stored', 'Une règle invalide est rejetée (400) — jamais stockée') }}
             </div>
           </div>
 
@@ -522,14 +681,14 @@ const activeCodeTab = ref('query')
   );</pre>
             </div>
             <div class="border-t border-steel-accent/40 bg-charcoal-surface/40 p-space-sm text-[11px] text-text-muted">
-              Must parse and execute sub-query filters per row inside PostgreSQL engine
+              {{ l('Must parse and execute sub-query filters per row inside PostgreSQL engine', 'Doit parser et exécuter des sous-requêtes par ligne dans le moteur PostgreSQL') }}
             </div>
           </div>
 
           <div class="flex flex-col overflow-hidden rounded-xl border border-steel-accent bg-code-surface shadow-lg">
             <div class="flex items-center justify-between border-b border-steel-accent/60 bg-charcoal-surface px-space-md py-space-sm">
               <span class="font-label-caps text-[11px] font-semibold uppercase text-text-primary">Firebase CEL Rules</span>
-              <span class="font-code-inline text-[11px] text-text-muted">Interpreted Expression</span>
+              <span class="font-code-inline text-[11px] text-text-muted">{{ l('Interpreted Expression', 'Expression interprétée') }}</span>
             </div>
             <div class="flex-1 overflow-x-auto p-space-md font-code-inline text-[13px] leading-relaxed text-on-surface">
               <pre class="text-text-muted">rules_version = <span class="text-emerald-400">'2'</span>;
@@ -545,7 +704,7 @@ service cloud.firestore {
 }</pre>
             </div>
             <div class="border-t border-steel-accent/40 bg-charcoal-surface/40 p-space-sm text-[11px] text-text-muted">
-              Common Expression Language (CEL) evaluated by cloud interpreter
+              {{ l('Common Expression Language (CEL) evaluated by cloud interpreter', 'Common Expression Language (CEL) évalué par un interpréteur cloud') }}
             </div>
           </div>
         </div>
@@ -554,8 +713,8 @@ service cloud.firestore {
         <div v-show="activeCodeTab === 'infra'" class="grid grid-cols-1 gap-gutter lg:grid-cols-2">
           <div class="flex flex-col overflow-hidden rounded-xl border-x border-b border-t-2 border-t-rust-core border-steel-accent bg-code-surface shadow-lg">
             <div class="flex items-center justify-between border-b border-steel-accent/60 bg-charcoal-surface px-space-md py-space-sm">
-              <span class="font-label-caps text-[11px] font-semibold uppercase text-rust-light">Corten • docker-compose.yml (extrait réel)</span>
-              <span class="font-code-inline text-[11px] text-emerald-400">4 services standard</span>
+              <span class="font-label-caps text-[11px] font-semibold uppercase text-rust-light">{{ l('Corten • docker-compose.yml (real excerpt)', 'Corten • docker-compose.yml (extrait réel)') }}</span>
+              <span class="font-code-inline text-[11px] text-emerald-400">{{ l('4 standard services', '4 services standard') }}</span>
             </div>
             <div class="flex-1 overflow-x-auto p-space-md font-code-inline text-[13px] leading-relaxed text-on-surface">
               <pre class="text-text-muted"><span class="text-rust-light">services</span>:
@@ -576,14 +735,14 @@ service cloud.firestore {
     <span class="text-rust-light">image</span>: caddy:2-alpine   <span class="text-text-muted"># TLS 1.3 + wss→ws</span></pre>
             </div>
             <div class="border-t border-steel-accent/40 bg-charcoal-surface/40 p-space-sm text-[11px] text-text-muted">
-              PostgreSQL (docs JSONB + temps réel), MinIO (fichiers chiffrés), Caddy (TLS) — vos outils standards, vos backups habituels
+              {{ l('PostgreSQL (JSONB docs + realtime), MinIO (encrypted files), Caddy (TLS) — your standard tools, your usual backups', 'PostgreSQL (docs JSONB + temps réel), MinIO (fichiers chiffrés), Caddy (TLS) — vos outils standards, vos backups habituels') }}
             </div>
           </div>
 
           <div class="flex flex-col overflow-hidden rounded-xl border border-steel-accent bg-code-surface shadow-lg">
             <div class="flex items-center justify-between border-b border-steel-accent/60 bg-charcoal-surface px-space-md py-space-sm">
-              <span class="font-label-caps text-[11px] font-semibold uppercase text-text-primary">Supabase Official Compose (Excerpt of 200+ lines)</span>
-              <span class="font-code-inline text-[11px] text-rose-400">14 interdependent containers</span>
+              <span class="font-label-caps text-[11px] font-semibold uppercase text-text-primary">{{ l('Supabase Official Compose (Excerpt of 200+ lines)', 'Compose officiel Supabase (extrait de 200+ lignes)') }}</span>
+              <span class="font-code-inline text-[11px] text-rose-400">{{ l('14 interdependent containers', '14 conteneurs interdépendants') }}</span>
             </div>
             <div class="flex-1 overflow-x-auto p-space-md font-code-inline text-[13px] leading-relaxed text-on-surface">
               <pre class="text-text-muted"><span class="text-rust-light">services</span>:
@@ -600,7 +759,7 @@ service cloud.firestore {
 <span class="text-text-muted"># Plus: pooler, analytics, edge-runtime, s3 minio...</span></pre>
             </div>
             <div class="border-t border-steel-accent/40 bg-charcoal-surface/40 p-space-sm text-[11px] text-text-muted">
-              Demands substantial DevOps orchestration, schema migrations, and &gt;2GB idle memory.
+              {{ l('Demands substantial DevOps orchestration, schema migrations, and >2GB idle memory.', 'Exige une orchestration DevOps lourde, des migrations de schéma et >2 Go de RAM au repos.') }}
             </div>
           </div>
         </div>
@@ -611,10 +770,13 @@ service cloud.firestore {
     <section class="w-full bg-charcoal-base px-margin py-space-3xl">
       <div class="mx-auto max-w-[1240px]">
         <div class="mb-space-2xl">
-          <div class="mb-space-xs font-label-caps text-label-caps uppercase tracking-wider text-rust-light">Ecosystem Mobility</div>
-          <h2 class="font-headline-lg text-headline-lg text-text-primary">Migration Playbooks: Hours, Not Months</h2>
+          <div class="mb-space-xs font-label-caps text-label-caps uppercase tracking-wider text-rust-light">{{ l('Ecosystem Mobility', 'Mobilité écosystème') }}</div>
+          <h2 class="font-headline-lg text-headline-lg text-text-primary">{{ l('Migration Playbooks: Hours, Not Months', 'Guides de migration : des heures, pas des mois') }}</h2>
           <p class="mt-1 max-w-3xl font-body-md text-body-md text-text-muted">
-            Eliminate platform lock-in. Corten provides native migration tooling and wire-level protocol adapters to transition live production workloads with zero downtime.
+            {{ l(
+              'Eliminate platform lock-in. Corten provides native migration tooling and wire-level protocol adapters to transition live production workloads with zero downtime.',
+              'Éliminez le verrouillage fournisseur. Corten fournit des outils de migration natifs et des adaptateurs de protocole pour migrer vos charges de production sans interruption.',
+            ) }}
           </p>
         </div>
 
@@ -624,15 +786,18 @@ service cloud.firestore {
             <div>
               <div class="mb-space-md flex items-center justify-between">
                 <div class="flex items-center gap-space-sm">
-                  <span class="rounded bg-amber-spark/20 px-2 py-1 font-label-caps text-[11px] text-amber-spark">FROM FIREBASE</span>
+                  <span class="rounded bg-amber-spark/20 px-2 py-1 font-label-caps text-[11px] text-amber-spark">{{ l('FROM FIREBASE', 'DEPUIS FIREBASE') }}</span>
                   <span class="text-text-muted">→</span>
-                  <span class="rounded bg-rust-deep/30 px-2 py-1 font-label-caps text-[11px] text-rust-light">TO CORTEN</span>
+                  <span class="rounded bg-rust-deep/30 px-2 py-1 font-label-caps text-[11px] text-rust-light">{{ l('TO CORTEN', 'VERS CORTEN') }}</span>
                 </div>
-                <span class="font-code-inline text-[12px] text-emerald-400">Automated Pipeline</span>
+                <span class="font-code-inline text-[12px] text-emerald-400">{{ l('Automated Pipeline', 'Pipeline automatisé') }}</span>
               </div>
-              <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">Firestore Direct Importer CLI</h3>
+              <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">{{ l('Firestore Direct Importer CLI', 'CLI d’import direct Firestore') }}</h3>
               <p class="mb-space-md font-body-sm text-body-sm text-text-muted">
-                Extract collections, document sub-trees, security rules, and user identities using your standard service-account credentials.
+                {{ l(
+                  'Extract collections, document sub-trees, security rules, and user identities using your standard service-account credentials.',
+                  'Extrayez vos collections, sous-collections, règles de sécurité et identités utilisateurs avec vos identifiants de compte de service.',
+                ) }}
               </p>
               <div class="mb-space-md overflow-x-auto rounded border border-steel-accent bg-code-surface p-space-sm font-code-inline text-[12px] text-text-primary">
                 <span class="text-text-muted">$</span> corten import firebase \
@@ -641,13 +806,13 @@ service cloud.firestore {
                   --collections users,telemetry,events
               </div>
               <ul class="space-y-space-xs font-body-sm text-body-sm text-text-muted">
-                <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span><span>Automatic translation of CEL rules into WASM sandboxed assertions</span></li>
-                <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span><span>Dual-write proxy handles live transitions with zero connection drop</span></li>
+                <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span><span>{{ l('Automatic translation of CEL rules into WASM sandboxed assertions', 'Traduction automatique des règles CEL en assertions sandboxées WASM') }}</span></li>
+                <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span><span>{{ l('Dual-write proxy handles live transitions with zero connection drop', 'Proxy double-écriture pour des transitions à chaud sans coupure') }}</span></li>
               </ul>
             </div>
             <div class="mt-space-lg flex justify-between border-t border-steel-accent/40 pt-space-md font-body-sm text-[12px] text-text-muted">
-              <span>Average Migration Duration:</span>
-              <span class="font-semibold text-text-primary">Under 4 hours</span>
+              <span>{{ l('Average Migration Duration:', 'Durée moyenne de migration :') }}</span>
+              <span class="font-semibold text-text-primary">{{ l('Under 4 hours', 'Moins de 4 heures') }}</span>
             </div>
           </div>
 
@@ -656,15 +821,18 @@ service cloud.firestore {
             <div>
               <div class="mb-space-md flex items-center justify-between">
                 <div class="flex items-center gap-space-sm">
-                  <span class="rounded bg-emerald-950/60 px-2 py-1 font-label-caps text-[11px] text-emerald-400">FROM SUPABASE</span>
+                  <span class="rounded bg-emerald-950/60 px-2 py-1 font-label-caps text-[11px] text-emerald-400">{{ l('FROM SUPABASE', 'DEPUIS SUPABASE') }}</span>
                   <span class="text-text-muted">→</span>
-                  <span class="rounded bg-rust-deep/30 px-2 py-1 font-label-caps text-[11px] text-rust-light">TO CORTEN</span>
+                  <span class="rounded bg-rust-deep/30 px-2 py-1 font-label-caps text-[11px] text-rust-light">{{ l('TO CORTEN', 'VERS CORTEN') }}</span>
                 </div>
-                <span class="font-code-inline text-[12px] text-emerald-400">Postgres Ingestion</span>
+                <span class="font-code-inline text-[12px] text-emerald-400">{{ l('Postgres Ingestion', 'Ingestion Postgres') }}</span>
               </div>
-              <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">Postgres Replication Bridge</h3>
+              <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">{{ l('Postgres Replication Bridge', 'Pont de réplication Postgres') }}</h3>
               <p class="mb-space-md font-body-sm text-body-sm text-text-muted">
-                Connect Corten directly as a PostgreSQL replication consumer or attach Corten to your existing PostgreSQL storage engine as an ultra-fast real-time caching layer.
+                {{ l(
+                  'Connect Corten directly as a PostgreSQL replication consumer or attach Corten to your existing PostgreSQL storage engine as an ultra-fast real-time caching layer.',
+                  'Connectez Corten directement comme consommateur de réplication PostgreSQL ou attachez-le à votre moteur PostgreSQL existant comme couche temps réel ultra-rapide.',
+                ) }}
               </p>
               <div class="mb-space-md overflow-x-auto rounded border border-steel-accent bg-code-surface p-space-sm font-code-inline text-[12px] text-text-primary">
                 <span class="text-text-muted">$</span> corten link postgres \
@@ -673,13 +841,13 @@ service cloud.firestore {
                   --export-schema ./corten-schema.hcl
               </div>
               <ul class="space-y-space-xs font-body-sm text-body-sm text-text-muted">
-                <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span><span>Retain underlying PostgreSQL tables while offloading real-time traffic</span></li>
-                <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span><span>Drop Elixir/Kong containers immediately to reclaim &gt;1.5GB RAM per node</span></li>
+                <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span><span>{{ l('Retain underlying PostgreSQL tables while offloading real-time traffic', 'Conservez vos tables PostgreSQL tout en déchargeant le trafic temps réel') }}</span></li>
+                <li class="flex items-center gap-2"><span class="text-emerald-400">✓</span><span>{{ l('Drop Elixir/Kong containers immediately to reclaim >1.5GB RAM per node', 'Supprimez immédiatement les conteneurs Elixir/Kong et récupérez >1,5 Go de RAM par nœud') }}</span></li>
               </ul>
             </div>
             <div class="mt-space-lg flex justify-between border-t border-steel-accent/40 pt-space-md font-body-sm text-[12px] text-text-muted">
-              <span>Average Migration Duration:</span>
-              <span class="font-semibold text-text-primary">Under 2 hours</span>
+              <span>{{ l('Average Migration Duration:', 'Durée moyenne de migration :') }}</span>
+              <span class="font-semibold text-text-primary">{{ l('Under 2 hours', 'Moins de 2 heures') }}</span>
             </div>
           </div>
         </div>
@@ -690,10 +858,13 @@ service cloud.firestore {
     <section class="w-full border-t border-steel-accent bg-surface-container-low px-margin py-space-3xl">
       <div class="mx-auto max-w-[1240px]">
         <div class="mx-auto mb-space-2xl max-w-3xl text-center">
-          <div class="mb-space-xs font-label-caps text-label-caps uppercase tracking-wider text-rust-light">Pragmatic Engineering Guide</div>
-          <h2 class="font-headline-lg text-headline-lg text-text-primary">When to Choose What</h2>
+          <div class="mb-space-xs font-label-caps text-label-caps uppercase tracking-wider text-rust-light">{{ l('Pragmatic Engineering Guide', 'Guide d’ingénierie pragmatique') }}</div>
+          <h2 class="font-headline-lg text-headline-lg text-text-primary">{{ l('When to Choose What', 'Quand choisir quelle solution') }}</h2>
           <p class="mt-1 font-body-md text-body-md text-text-muted">
-            An honest, unvarnished recommendation matrix based on team profile, technical constraints, and operational philosophy.
+            {{ l(
+              'An honest, unvarnished recommendation matrix based on team profile, technical constraints, and operational philosophy.',
+              'Une matrice de recommandation honnête basée sur le profil d’équipe, les contraintes techniques et la philosophie d’exploitation.',
+            ) }}
           </p>
         </div>
 
@@ -702,17 +873,17 @@ service cloud.firestore {
             <div>
               <div class="mb-space-sm flex items-center gap-2">
                 <span class="font-code-inline text-[22px] text-rust-light">⚡</span>
-                <h3 class="font-headline-sm text-headline-sm text-text-primary">Choose Corten when:</h3>
+                <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Choose Corten when:', 'Choisissez Corten quand :') }}</h3>
               </div>
               <ul class="space-y-space-sm font-body-sm text-body-sm text-text-muted">
-                <li class="flex items-start gap-2"><span class="font-bold text-rust-light">•</span><span>You need <strong class="text-text-primary">sub-millisecond real-time sync</strong> (collaborative canvas, multiplayer, IoT, fintech).</span></li>
-                <li class="flex items-start gap-2"><span class="font-bold text-rust-light">•</span><span>You deploy to <strong class="text-text-primary">edge gateways, embedded devices, or air-gapped defense/banking networks</strong>.</span></li>
-                <li class="flex items-start gap-2"><span class="font-bold text-rust-light">•</span><span>You refuse 5-figure cloud egress invoices and want predictable bare-metal compute density.</span></li>
-                <li class="flex items-start gap-2"><span class="font-bold text-rust-light">•</span><span>You want a single binary with zero external container dependencies.</span></li>
+                <li class="flex items-start gap-2"><span class="font-bold text-rust-light">•</span><span>{{ l('You need', 'Vous avez besoin de') }} <strong class="text-text-primary">{{ l('sub-millisecond real-time sync', 'synchronisation temps réel sous-milliseconde') }}</strong> {{ l('(collaborative canvas, multiplayer, IoT, fintech).', '(canevas collaboratif, multijoueur, IoT, fintech).') }}</span></li>
+                <li class="flex items-start gap-2"><span class="font-bold text-rust-light">•</span><span>{{ l('You deploy to', 'Vous déployez sur') }} <strong class="text-text-primary">{{ l('edge gateways, embedded devices, or air-gapped defense/banking networks', 'passerelles edge, appareils embarqués ou réseaux air-gapped défense/banque') }}</strong>.</span></li>
+                <li class="flex items-start gap-2"><span class="font-bold text-rust-light">•</span><span>{{ l('You refuse 5-figure cloud egress invoices and want predictable bare-metal compute density.', 'Vous refusez les factures d’egress cloud à 5 chiffres et voulez une densité bare-metal prévisible.') }}</span></li>
+                <li class="flex items-start gap-2"><span class="font-bold text-rust-light">•</span><span>{{ l('You want a single binary with zero external container dependencies.', 'Vous voulez un binaire unique sans dépendances de conteneurs externes.') }}</span></li>
               </ul>
             </div>
             <div class="mt-space-lg border-t border-steel-accent/40 pt-space-sm font-label-caps text-label-caps text-rust-light">
-              VERDICT: BEST PERFORMANCE &amp; SOVEREIGNTY
+              {{ l('VERDICT: BEST PERFORMANCE & SOVEREIGNTY', 'VERDICT : MEILLEURE PERFORMANCE & SOUVERAINETÉ') }}
             </div>
           </div>
 
@@ -720,16 +891,16 @@ service cloud.firestore {
             <div>
               <div class="mb-space-sm flex items-center gap-2">
                 <span class="font-code-inline text-[22px] text-emerald-400">▦</span>
-                <h3 class="font-headline-sm text-headline-sm text-text-primary">Choose Supabase when:</h3>
+                <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Choose Supabase when:', 'Choisissez Supabase quand :') }}</h3>
               </div>
               <ul class="space-y-space-sm font-body-sm text-body-sm text-text-muted">
-                <li class="flex items-start gap-2"><span class="font-bold text-emerald-400">•</span><span>Your application architecture relies entirely on <strong class="text-text-primary">complex relational SQL joins</strong> and PostGIS.</span></li>
-                <li class="flex items-start gap-2"><span class="font-bold text-emerald-400">•</span><span>Your engineering team already maintains deep PostgreSQL DBA in-house expertise.</span></li>
-                <li class="flex items-start gap-2"><span class="font-bold text-emerald-400">•</span><span>Your real-time socket requirements are modest (&lt;10k concurrent connections per node).</span></li>
+                <li class="flex items-start gap-2"><span class="font-bold text-emerald-400">•</span><span>{{ l('Your application architecture relies entirely on', 'Votre architecture repose entièrement sur des') }} <strong class="text-text-primary">{{ l('complex relational SQL joins', 'jointures SQL relationnelles complexes') }}</strong> {{ l('and PostGIS.', 'et PostGIS.') }}</span></li>
+                <li class="flex items-start gap-2"><span class="font-bold text-emerald-400">•</span><span>{{ l('Your engineering team already maintains deep PostgreSQL DBA in-house expertise.', 'Votre équipe possède déjà une forte expertise DBA PostgreSQL en interne.') }}</span></li>
+                <li class="flex items-start gap-2"><span class="font-bold text-emerald-400">•</span><span>{{ l('Your real-time socket requirements are modest (<10k concurrent connections per node).', 'Vos besoins en sockets temps réel sont modestes (<10k connexions simultanées par nœud).') }}</span></li>
               </ul>
             </div>
             <div class="mt-space-lg border-t border-steel-accent/40 pt-space-sm font-label-caps text-label-caps text-text-muted">
-              VERDICT: BEST FOR PURE POSTGRES SHOPS
+              {{ l('VERDICT: BEST FOR PURE POSTGRES SHOPS', 'VERDICT : IDÉAL POUR LES ÉQUIPES 100 % POSTGRES') }}
             </div>
           </div>
 
@@ -737,16 +908,16 @@ service cloud.firestore {
             <div>
               <div class="mb-space-sm flex items-center gap-2">
                 <span class="font-code-inline text-[22px] text-amber-spark">◔</span>
-                <h3 class="font-headline-sm text-headline-sm text-text-primary">Choose Firebase when:</h3>
+                <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Choose Firebase when:', 'Choisissez Firebase quand :') }}</h3>
               </div>
               <ul class="space-y-space-sm font-body-sm text-body-sm text-text-muted">
-                <li class="flex items-start gap-2"><span class="font-bold text-amber-spark">•</span><span>You are building a <strong class="text-text-primary">weekend hackathon prototype or student MVP</strong>.</span></li>
-                <li class="flex items-start gap-2"><span class="font-bold text-amber-spark">•</span><span>You have zero operations staff and total willingness to accept vendor lock-in.</span></li>
-                <li class="flex items-start gap-2"><span class="font-bold text-amber-spark">•</span><span>Your company has existing Google Cloud committed-use enterprise discount credits.</span></li>
+                <li class="flex items-start gap-2"><span class="font-bold text-amber-spark">•</span><span>{{ l('You are building a', 'Vous construisez un') }} <strong class="text-text-primary">{{ l('weekend hackathon prototype or student MVP', 'prototype de hackathon ou un MVP étudiant') }}</strong>.</span></li>
+                <li class="flex items-start gap-2"><span class="font-bold text-amber-spark">•</span><span>{{ l('You have zero operations staff and total willingness to accept vendor lock-in.', 'Vous n’avez aucune équipe ops et acceptez un verrouillage fournisseur total.') }}</span></li>
+                <li class="flex items-start gap-2"><span class="font-bold text-amber-spark">•</span><span>{{ l('Your company has existing Google Cloud committed-use enterprise discount credits.', 'Votre entreprise dispose déjà de crédits engagés Google Cloud.') }}</span></li>
               </ul>
             </div>
             <div class="mt-space-lg border-t border-steel-accent/40 pt-space-sm font-label-caps text-label-caps text-text-muted">
-              VERDICT: BEST FOR RAPID MOBILE PROTOTYPING
+              {{ l('VERDICT: BEST FOR RAPID MOBILE PROTOTYPING', 'VERDICT : IDÉAL POUR LE PROTOTYPAGE MOBILE RAPIDE') }}
             </div>
           </div>
         </div>
@@ -759,13 +930,16 @@ service cloud.firestore {
       <div class="relative z-10 mx-auto max-w-[1000px] text-center">
         <div class="mb-space-md inline-flex items-center gap-2 rounded border border-steel-accent bg-charcoal-surface px-space-md py-1">
           <span class="h-2 w-2 rounded-full bg-emerald-400" />
-          <span class="font-label-caps text-label-caps uppercase text-text-muted">Un seul binaire Rust • Open-source Apache-2.0</span>
+          <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Single Rust binary • Open-source Apache-2.0', 'Un seul binaire Rust • Open-source Apache-2.0') }}</span>
         </div>
         <h2 class="font-headline-lg text-headline-lg tracking-tight text-text-primary">
-          Ready to reclaim your latency and cut your infrastructure bill?
+          {{ l('Ready to reclaim your latency and cut your infrastructure bill?', 'Prêt à reprendre le contrôle de votre latence et réduire votre facture d’infrastructure ?') }}
         </h2>
         <p class="mx-auto mt-space-sm max-w-2xl font-body-lg text-body-lg text-text-muted">
-          Test Corten locally in 10 seconds with a single terminal command. Zero Docker daemon overhead, zero cloud credit card requirements.
+          {{ l(
+            'Test Corten locally in 10 seconds with a single terminal command. Zero Docker daemon overhead, zero cloud credit card requirements.',
+            'Testez Corten en local en 10 secondes avec une seule commande terminal. Zéro surcharge, zéro carte bancaire requise.',
+          ) }}
         </p>
 
         <div class="mx-auto my-space-xl flex max-w-xl items-center justify-between rounded-lg border border-steel-accent bg-code-surface p-space-sm shadow-inner">
@@ -779,25 +953,25 @@ service cloud.firestore {
             @click="navigator.clipboard.writeText('git clone https://github.com/yannick20/corten-backend && docker compose up')"
           >
             <span>⧉</span>
-            <span>Copy</span>
+            <span>{{ l('Copy', 'Copier') }}</span>
           </button>
         </div>
 
         <div class="flex flex-col items-center justify-center gap-space-md sm:flex-row">
           <a href="#" class="inline-flex w-full items-center justify-center gap-2 rounded bg-rust-core px-space-xl py-3 font-headline-sm text-headline-sm text-on-primary-container shadow-[0_0_0_1px_#C0512F,0_8px_24px_-4px_rgba(192,81,47,0.35)] transition-all hover:bg-rust-light sm:w-auto">
-            <span>Start Building Free</span>
+            <span>{{ l('Start Building Free', 'Démarrer gratuitement') }}</span>
             <span>→</span>
           </a>
           <a href="#" class="inline-flex w-full items-center justify-center gap-2 rounded border border-steel-accent bg-charcoal-surface px-space-xl py-3 font-headline-sm text-headline-sm text-text-primary transition-all hover:bg-steel-accent/40 sm:w-auto">
             <span class="font-code-inline">▌_</span>
-            <span>Download Static Binary</span>
+            <span>{{ l('Download Static Binary', 'Télécharger le binaire statique') }}</span>
           </a>
         </div>
 
         <div class="mt-space-lg flex flex-wrap items-center justify-center gap-space-xl font-body-sm text-body-sm text-text-muted">
-          <span class="flex items-center gap-1"><span class="text-emerald-400">✓</span> Open Source Apache 2.0</span>
-          <span class="flex items-center gap-1"><span class="text-emerald-400">✓</span> No credit card required</span>
-          <span class="flex items-center gap-1"><span class="text-emerald-400">✓</span> Aucune télémétrie</span>
+          <span class="flex items-center gap-1"><span class="text-emerald-400">✓</span> {{ l('Open Source Apache 2.0', 'Open Source Apache 2.0') }}</span>
+          <span class="flex items-center gap-1"><span class="text-emerald-400">✓</span> {{ l('No credit card required', 'Sans carte bancaire') }}</span>
+          <span class="flex items-center gap-1"><span class="text-emerald-400">✓</span> {{ l('Zero telemetry', 'Aucune télémétrie') }}</span>
         </div>
       </div>
     </section>

@@ -1,71 +1,88 @@
 <script setup lang="ts">
-useHead({ title: 'About — Corten' })
+const { l } = useI18n()
 
-const team = [
+useHead({ title: computed(() => l('About — Corten', 'À propos — Corten')) })
+
+const team = computed(() => [
   {
     initials: 'ML',
     avatarClass: 'bg-rust-core text-on-primary-container',
     name: 'Marc-Antoine Lefèvre',
-    role: 'Co-Founder & CEO',
-    focus: 'Distributed Storage & PostgreSQL',
+    role: l('Co-Founder & CEO', 'Co-fondateur & CEO'),
+    focus: l('Distributed Storage & PostgreSQL', 'Stockage distribué & PostgreSQL'),
   },
   {
     initials: 'ER',
     avatarClass: 'bg-amber-spark text-on-secondary',
     name: 'Elena Rostova',
-    role: 'Co-Founder & CTO',
-    focus: 'Rust Runtime & WebSocket Engine',
+    role: l('Co-Founder & CTO', 'Co-fondatrice & CTO'),
+    focus: l('Rust Runtime & WebSocket Engine', 'Runtime Rust & moteur WebSocket'),
   },
   {
     initials: 'KT',
     avatarClass: 'bg-rust-deep text-on-primary-container',
     name: 'Kenji Takahashi',
-    role: 'VP of Infrastructure',
-    focus: 'Cloud Clusters & S3 Portability',
+    role: l('VP of Infrastructure', 'VP Infrastructure'),
+    focus: l('Cloud Clusters & S3 Portability', 'Clusters Cloud & portabilité S3'),
   },
   {
     initials: 'SJ',
     avatarClass: 'bg-charcoal-surface text-rust-light',
     name: 'Sarah Jenkins',
-    role: 'Head of Security',
-    focus: 'HKDF / AES-256-GCM & Tenant Isolation',
+    role: l('Head of Security', 'Directrice Sécurité'),
+    focus: l('HKDF / AES-256-GCM & Tenant Isolation', 'HKDF / AES-256-GCM & isolation locataires'),
   },
-]
+])
 
-const milestones = [
+const milestones = computed(() => [
   {
     quarter: 'Q1 2025',
     dotClass: 'bg-rust-core',
-    text: 'First Rust / Axum + PostgreSQL LISTEN/NOTIFY real-time engine prototype',
+    text: l(
+      'First Rust / Axum + PostgreSQL LISTEN/NOTIFY real-time engine prototype',
+      'Premier prototype du moteur temps réel Rust / Axum + PostgreSQL LISTEN/NOTIFY',
+    ),
   },
   {
     quarter: 'Q3 2025',
     dotClass: 'bg-rust-light',
-    text: 'Auth (Argon2id + OAuth), encrypted S3 storage, presence & messaging',
+    text: l(
+      'Auth (Argon2id + OAuth), encrypted S3 storage, presence & messaging',
+      'Auth (Argon2id + OAuth), stockage S3 chiffré, présence & messagerie',
+    ),
   },
   {
     quarter: 'Q2 2026',
     dotClass: 'bg-amber-spark',
-    text: '8-test multi-tenant intrusion suite & Community/Cloud compile-time frontier',
+    text: l(
+      '8-test multi-tenant intrusion suite & Community/Cloud compile-time frontier',
+      'Suite de 8 tests d’intrusion multi-locataires & frontière Community/Cloud à la compilation',
+    ),
   },
   {
     quarter: 'Q4 2026',
     dotClass: 'bg-amber-spark animate-pulse',
-    text: 'v1.0.0 release with official TypeScript, Python & Flutter SDKs',
+    text: l(
+      'v1.0.0 release with official TypeScript, Python & Flutter SDKs',
+      'Sortie v1.0.0 avec les SDKs officiels TypeScript, Python & Flutter',
+    ),
   },
-]
+])
 
-const roles = [
-  { title: 'Senior Rust Systems Engineer', tags: ['REMOTE', 'PARIS'] },
-  { title: 'Staff Cryptography Engineer', tags: ['SAN FRANCISCO', 'REMOTE'] },
-  { title: 'Developer Advocate', tags: ['REMOTE', 'PARIS / SF'] },
-]
+const roles = computed(() => [
+  { title: l('Senior Rust Systems Engineer', 'Ingénieur Systèmes Rust Senior'), tags: [l('REMOTE', 'TÉLÉTRAVAIL'), 'PARIS'] },
+  { title: l('Staff Cryptography Engineer', 'Ingénieur Cryptographie Staff'), tags: ['SAN FRANCISCO', l('REMOTE', 'TÉLÉTRAVAIL')] },
+  { title: 'Developer Advocate', tags: [l('REMOTE', 'TÉLÉTRAVAIL'), 'PARIS / SF'] },
+])
 
 const toastMessage = ref<string | null>(null)
 let toastTimer: ReturnType<typeof setTimeout> | null = null
 
 function applyRole(roleTitle: string) {
-  toastMessage.value = `Opening application for ${roleTitle} — send your profile to careers@corten.dev`
+  toastMessage.value = l(
+    `Opening application for ${roleTitle} — send your profile to careers@corten.dev`,
+    `Candidature pour ${roleTitle} — envoyez votre profil à careers@corten.dev`,
+  )
   if (toastTimer) clearTimeout(toastTimer)
   toastTimer = setTimeout(() => {
     toastMessage.value = null
@@ -83,15 +100,15 @@ function applyRole(roleTitle: string) {
           <!-- Left Column: Narrative -->
           <div class="flex flex-col gap-space-lg lg:col-span-7">
             <div class="flex flex-wrap items-center gap-space-sm">
-              <span class="font-label-caps text-label-caps uppercase text-amber-spark">COMPANY / ABOUT</span>
+              <span class="font-label-caps text-label-caps uppercase text-amber-spark">{{ l('COMPANY / ABOUT', 'ENTREPRISE / À PROPOS') }}</span>
               <span class="font-code-inline text-code-inline text-steel-accent">/</span>
-              <span class="rounded bg-surface-container-low px-space-sm py-1 font-label-caps text-label-caps uppercase text-text-muted">FOUNDED 2024 • PARIS &amp; SAN FRANCISCO</span>
+              <span class="rounded bg-surface-container-low px-space-sm py-1 font-label-caps text-label-caps uppercase text-text-muted">{{ l('FOUNDED 2024 • PARIS & SAN FRANCISCO', 'FONDÉE EN 2024 • PARIS & SAN FRANCISCO') }}</span>
             </div>
 
             <div class="flex flex-wrap items-center gap-space-sm">
               <span class="inline-flex items-center gap-1.5 rounded-full bg-code-surface px-space-sm py-1 font-label-caps text-label-caps uppercase text-rust-light">
                 <span class="h-1.5 w-1.5 rounded-full bg-rust-light" />
-                RUST-FORGED
+                {{ l('RUST-FORGED', 'FORGÉ EN RUST') }}
               </span>
               <span class="inline-flex items-center gap-1.5 rounded-full bg-code-surface px-space-sm py-1 font-label-caps text-label-caps uppercase text-amber-spark">
                 <span class="h-1.5 w-1.5 rounded-full bg-amber-spark" />
@@ -100,11 +117,14 @@ function applyRole(roleTitle: string) {
             </div>
 
             <h1 class="font-display text-display-mobile tracking-tight text-text-primary sm:text-display">
-              Forging resilient real-time infrastructure in Rust.
+              {{ l('Forging resilient real-time infrastructure in Rust.', 'Forger une infrastructure temps réel résiliente en Rust.') }}
             </h1>
 
             <p class="max-w-2xl font-body-lg text-body-lg text-text-muted">
-              Like Corten weathering steel that forms its own protective patina, our platform is engineered to endure — eliminating garbage-collection pauses, cold starts, and cloud vendor lock-in.
+              {{ l(
+                'Like Corten weathering steel that forms its own protective patina, our platform is engineered to endure — eliminating garbage-collection pauses, cold starts, and cloud vendor lock-in.',
+                'Comme l’acier Corten qui forme sa propre patine protectrice, notre plateforme est conçue pour durer — sans pauses de garbage collector, sans démarrages à froid et sans verrouillage cloud.',
+              ) }}
             </p>
           </div>
 
@@ -114,7 +134,7 @@ function applyRole(roleTitle: string) {
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-space-sm">
                   <span class="h-2 w-2 animate-pulse rounded-full bg-amber-spark" />
-                  <span class="font-label-caps text-label-caps uppercase text-text-primary">PLATFORM TELEMETRY</span>
+                  <span class="font-label-caps text-label-caps uppercase text-text-primary">{{ l('PLATFORM TELEMETRY', 'TÉLÉMÉTRIE PLATEFORME') }}</span>
                 </div>
                 <span class="font-code-inline text-code-inline text-text-muted">v1.0.0</span>
               </div>
@@ -122,11 +142,11 @@ function applyRole(roleTitle: string) {
               <div class="grid grid-cols-2 gap-space-md">
                 <div class="flex flex-col gap-1 rounded-lg bg-surface-container-low p-space-md">
                   <span class="font-headline-lg text-headline-lg tabular-nums text-text-primary">6</span>
-                  <span class="font-body-sm text-body-sm text-text-muted">Integrated Modules</span>
+                  <span class="font-body-sm text-body-sm text-text-muted">{{ l('Integrated Modules', 'Modules intégrés') }}</span>
                 </div>
                 <div class="flex flex-col gap-1 rounded-lg bg-surface-container-low p-space-md">
                   <span class="font-headline-lg text-headline-lg tabular-nums text-amber-spark">&lt; 2ms</span>
-                  <span class="font-body-sm text-body-sm text-text-muted">WS Fan-Out Latency</span>
+                  <span class="font-body-sm text-body-sm text-text-muted">{{ l('WS Fan-Out Latency', 'Latence diffusion WS') }}</span>
                 </div>
                 <div class="flex flex-col gap-1 rounded-lg bg-surface-container-low p-space-md">
                   <span class="font-headline-lg text-headline-lg tabular-nums text-rust-light">3 SDKs</span>
@@ -134,14 +154,14 @@ function applyRole(roleTitle: string) {
                 </div>
                 <div class="flex flex-col gap-1 rounded-lg bg-surface-container-low p-space-md">
                   <span class="font-headline-lg text-headline-lg tabular-nums text-text-primary">100%</span>
-                  <span class="font-body-sm text-body-sm text-text-muted">Open-Source Core</span>
+                  <span class="font-body-sm text-body-sm text-text-muted">{{ l('Open-Source Core', 'Cœur Open-Source') }}</span>
                 </div>
               </div>
 
               <!-- Inline SVG Telemetry Sparkline -->
               <div class="flex flex-col gap-space-sm rounded-lg bg-surface-container-low p-space-md">
                 <div class="flex items-center justify-between">
-                  <span class="font-label-caps text-label-caps uppercase text-text-muted">REAL-TIME ENGINE LATENCY (24H)</span>
+                  <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('REAL-TIME ENGINE LATENCY (24H)', 'LATENCE MOTEUR TEMPS RÉEL (24H)') }}</span>
                   <span class="font-code-inline text-code-inline text-amber-spark">99.995% SLA</span>
                 </div>
                 <svg aria-hidden="true" class="h-12 w-full text-rust-light" fill="none" viewBox="0 0 320 48" xmlns="http://www.w3.org/2000/svg">
@@ -159,38 +179,47 @@ function applyRole(roleTitle: string) {
     <section class="w-full bg-surface-container-low py-space-2xl">
       <div class="mx-auto flex max-w-[1200px] flex-col gap-space-xl px-margin">
         <div class="flex flex-col gap-space-xs">
-          <span class="font-label-caps text-label-caps uppercase text-rust-light">01 // OUR PHILOSOPHY</span>
-          <h2 class="font-headline-lg text-headline-lg text-text-primary">Why Corten Steel?</h2>
+          <span class="font-label-caps text-label-caps uppercase text-rust-light">{{ l('01 // OUR PHILOSOPHY', '01 // NOTRE PHILOSOPHIE') }}</span>
+          <h2 class="font-headline-lg text-headline-lg text-text-primary">{{ l('Why Corten Steel?', 'Pourquoi l’acier Corten ?') }}</h2>
         </div>
 
         <div class="grid grid-cols-1 gap-gutter md:grid-cols-3">
           <div class="flex flex-col gap-space-md rounded-xl bg-charcoal-surface p-space-lg shadow-md transition-transform hover:-translate-y-0.5">
             <div class="flex items-center justify-between">
-              <span class="font-code-inline text-code-inline text-amber-spark">01 / ZERO-GC DETERMINISM</span>
+              <span class="font-code-inline text-code-inline text-amber-spark">{{ l('01 / ZERO-GC DETERMINISM', '01 / DÉTERMINISME ZÉRO-GC') }}</span>
               <span class="font-code-inline text-[20px] text-rust-light">⚡</span>
             </div>
             <p class="font-body-md text-body-md text-text-muted">
-              Built from the ground up in Rust, Axum, and Tokio for predictable sub-millisecond tail latencies without JVM or V8 garbage-collection spikes.
+              {{ l(
+                'Built from the ground up in Rust, Axum, and Tokio for predictable sub-millisecond tail latencies without JVM or V8 garbage-collection spikes.',
+                'Construit de zéro en Rust, Axum et Tokio pour des latences de queue sous-millisecondes prévisibles, sans pics de garbage collection JVM ou V8.',
+              ) }}
             </p>
           </div>
 
           <div class="flex flex-col gap-space-md rounded-xl bg-charcoal-surface p-space-lg shadow-md transition-transform hover:-translate-y-0.5">
             <div class="flex items-center justify-between">
-              <span class="font-code-inline text-code-inline text-amber-spark">02 / SOVEREIGN BY DESIGN</span>
+              <span class="font-code-inline text-code-inline text-amber-spark">{{ l('02 / SOVEREIGN BY DESIGN', '02 / SOUVERAIN PAR CONCEPTION') }}</span>
               <span class="font-code-inline text-[20px] text-rust-light">◈</span>
             </div>
             <p class="font-body-md text-body-md text-text-muted">
-              Run on Corten Cloud or self-host the single static binary anywhere with Docker Compose, systemd, or Kubernetes — backed by standard PostgreSQL 16 and S3/MinIO.
+              {{ l(
+                'Run on Corten Cloud or self-host the single static binary anywhere with Docker Compose, systemd, or Kubernetes — backed by standard PostgreSQL 16 and S3/MinIO.',
+                'Exécutez sur Corten Cloud ou auto-hébergez le binaire statique unique partout avec Docker Compose, systemd ou Kubernetes — adossé à PostgreSQL 16 et S3/MinIO.',
+              ) }}
             </p>
           </div>
 
           <div class="flex flex-col gap-space-md rounded-xl bg-charcoal-surface p-space-lg shadow-md transition-transform hover:-translate-y-0.5">
             <div class="flex items-center justify-between">
-              <span class="font-code-inline text-code-inline text-amber-spark">03 / CRYPTOGRAPHIC TRUST</span>
+              <span class="font-code-inline text-code-inline text-amber-spark">{{ l('03 / CRYPTOGRAPHIC TRUST', '03 / CONFIANCE CRYPTOGRAPHIQUE') }}</span>
               <span class="font-code-inline text-[20px] text-rust-light">🔒</span>
             </div>
             <p class="font-body-md text-body-md text-text-muted">
-              Every project is isolated with per-project HKDF-SHA256 + AES-256-GCM encryption, Argon2id password hashing, and 8 automated multi-tenant intrusion tests in CI.
+              {{ l(
+                'Every project is isolated with per-project HKDF-SHA256 + AES-256-GCM encryption, Argon2id password hashing, and 8 automated multi-tenant intrusion tests in CI.',
+                'Chaque projet est isolé par chiffrement HKDF-SHA256 + AES-256-GCM dédié, hachage Argon2id et 8 tests d’intrusion multi-locataires automatisés en CI.',
+              ) }}
             </p>
           </div>
         </div>
@@ -201,8 +230,8 @@ function applyRole(roleTitle: string) {
     <section class="w-full py-space-3xl">
       <div class="mx-auto flex max-w-[1200px] flex-col gap-space-xl px-margin">
         <div class="flex flex-col gap-space-xs">
-          <span class="font-label-caps text-label-caps uppercase text-rust-light">02 // LEADERSHIP &amp; CORE TEAM</span>
-          <h2 class="font-headline-lg text-headline-lg text-text-primary">Built by Systems Engineers</h2>
+          <span class="font-label-caps text-label-caps uppercase text-rust-light">{{ l('02 // LEADERSHIP & CORE TEAM', '02 // DIRECTION & ÉQUIPE CŒUR') }}</span>
+          <h2 class="font-headline-lg text-headline-lg text-text-primary">{{ l('Built by Systems Engineers', 'Construit par des ingénieurs systèmes') }}</h2>
         </div>
 
         <div class="grid grid-cols-1 gap-gutter sm:grid-cols-2 lg:grid-cols-4">
@@ -231,8 +260,8 @@ function applyRole(roleTitle: string) {
     <section class="w-full bg-surface-container-low py-space-2xl">
       <div class="mx-auto flex max-w-[1200px] flex-col gap-space-xl px-margin">
         <div class="flex flex-col gap-space-xs">
-          <span class="font-label-caps text-label-caps uppercase text-rust-light">03 // MILESTONES</span>
-          <h2 class="font-headline-lg text-headline-lg text-text-primary">From Prototype to Production</h2>
+          <span class="font-label-caps text-label-caps uppercase text-rust-light">{{ l('03 // MILESTONES', '03 // JALONS') }}</span>
+          <h2 class="font-headline-lg text-headline-lg text-text-primary">{{ l('From Prototype to Production', 'Du prototype à la production') }}</h2>
         </div>
 
         <div class="grid grid-cols-1 gap-gutter sm:grid-cols-2 lg:grid-cols-4">
@@ -257,8 +286,8 @@ function applyRole(roleTitle: string) {
         <!-- Careers List -->
         <div class="flex flex-col gap-space-xl">
           <div class="flex flex-col gap-space-xs">
-            <span class="font-label-caps text-label-caps uppercase text-rust-light">04 // CAREERS</span>
-            <h2 class="font-headline-lg text-headline-lg text-text-primary">Join the Foundry</h2>
+            <span class="font-label-caps text-label-caps uppercase text-rust-light">{{ l('04 // CAREERS', '04 // CARRIÈRES') }}</span>
+            <h2 class="font-headline-lg text-headline-lg text-text-primary">{{ l('Join the Foundry', 'Rejoindre la fonderie') }}</h2>
           </div>
 
           <div class="flex flex-col gap-space-md">
@@ -282,7 +311,7 @@ function applyRole(roleTitle: string) {
                 class="inline-flex cursor-pointer items-center justify-center rounded bg-charcoal-surface px-space-md py-2 font-label-md text-label-md font-semibold text-text-primary transition-colors hover:bg-rust-core hover:text-on-primary-container"
                 @click="applyRole(r.title)"
               >
-                Apply →
+                {{ l('Apply →', 'Postuler →') }}
               </button>
             </div>
           </div>
@@ -291,21 +320,21 @@ function applyRole(roleTitle: string) {
         <!-- Bottom CTA Banner -->
         <div class="flex flex-col items-start justify-between gap-space-lg rounded-xl bg-gradient-to-r from-code-surface via-charcoal-surface to-code-surface p-space-2xl shadow-xl md:flex-row md:items-center">
           <div class="flex flex-col gap-space-xs">
-            <h2 class="font-headline-lg text-headline-lg text-text-primary">Ready to build on steel?</h2>
-            <p class="font-body-md text-body-md text-text-muted">Boot Corten locally in 60 seconds or start free on Corten Cloud.</p>
+            <h2 class="font-headline-lg text-headline-lg text-text-primary">{{ l('Ready to build on steel?', 'Prêt à bâtir sur de l’acier ?') }}</h2>
+            <p class="font-body-md text-body-md text-text-muted">{{ l('Boot Corten locally in 60 seconds or start free on Corten Cloud.', 'Démarrez Corten en local en 60 secondes ou commencez gratuitement sur Corten Cloud.') }}</p>
           </div>
           <div class="flex flex-wrap items-center gap-space-md">
             <NuxtLink
               to="/pricing"
               class="inline-flex items-center justify-center rounded bg-rust-core px-space-lg py-3 font-label-md text-label-md font-semibold text-on-primary-container shadow-md transition-colors hover:bg-rust-light"
             >
-              Start free
+              {{ l('Start free', 'Démarrer gratuitement') }}
             </NuxtLink>
             <NuxtLink
               to="/docs"
               class="inline-flex items-center justify-center rounded bg-surface-container-low px-space-lg py-3 font-label-md text-label-md font-semibold text-text-primary transition-colors hover:bg-charcoal-surface"
             >
-              Explore Architecture Docs
+              {{ l('Explore Architecture Docs', 'Explorer la doc architecture') }}
             </NuxtLink>
           </div>
         </div>

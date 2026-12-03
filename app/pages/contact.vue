@@ -1,14 +1,18 @@
 <script setup lang="ts">
-useHead({ title: 'Contact & Enterprise — Corten' })
+const { l } = useI18n()
 
-const topics = [
-  'Enterprise Sales',
-  'Self-Hosted & Air-Gap',
-  'Migration Support',
-  'Security / DPA',
-] as const
+useHead({ title: computed(() => l('Contact & Enterprise — Corten', 'Contact & Entreprise — Corten')) })
 
-const selectedTopic = ref<string>(topics[0])
+type TopicKey = 'enterprise' | 'selfhosted' | 'migration' | 'security'
+
+const topics = computed(() => [
+  { key: 'enterprise' as const, label: l('Enterprise Sales', 'Ventes Entreprise') },
+  { key: 'selfhosted' as const, label: l('Self-Hosted & Air-Gap', 'Auto-hébergé & Air-Gap') },
+  { key: 'migration' as const, label: l('Migration Support', 'Support Migration') },
+  { key: 'security' as const, label: l('Security / DPA', 'Sécurité / DPA') },
+])
+
+const selectedTopic = ref<TopicKey>('enterprise')
 const fullName = ref('')
 const workEmail = ref('')
 const company = ref('')
@@ -16,11 +20,15 @@ const scale = ref('10M - 100M req/mo')
 const deployment = ref('Corten Cloud')
 const message = ref('')
 const requestNda = ref(false)
-const submittedTicket = ref<{ id: string; topic: string } | null>(null)
+const submittedTicket = ref<{ id: string; topicKey: TopicKey } | null>(null)
+
+function getTopicLabel(key: TopicKey) {
+  return topics.value.find(t => t.key === key)?.label ?? key
+}
 
 function handleSubmit() {
   const num = Math.floor(8000 + Math.random() * 1900)
-  submittedTicket.value = { id: `CRT-${num}`, topic: selectedTopic.value }
+  submittedTicket.value = { id: `CRT-${num}`, topicKey: selectedTopic.value }
   fullName.value = ''
   workEmail.value = ''
   company.value = ''
@@ -28,11 +36,11 @@ function handleSubmit() {
   requestNda.value = false
 }
 
-const directEmails = [
-  { label: 'Enterprise Sales', address: 'enterprise@corten.dev' },
-  { label: 'Security & PGP', address: 'security@corten.dev' },
-  { label: 'Legal & DPA', address: 'legal@corten.dev' },
-]
+const directEmails = computed(() => [
+  { label: l('Enterprise Sales', 'Ventes Entreprise'), address: 'enterprise@corten.dev' },
+  { label: l('Security & PGP', 'Sécurité & PGP'), address: 'security@corten.dev' },
+  { label: l('Legal & DPA', 'Juridique & DPA'), address: 'legal@corten.dev' },
+])
 
 const diagCmd = 'curl -fsS http://localhost:8080/healthz && docker compose logs --tail=50 corten'
 const copiedKey = ref<string | null>(null)
@@ -60,7 +68,7 @@ async function copyValue(key: string, val: string) {
           <div class="flex flex-col gap-space-lg lg:col-span-7">
             <div class="flex flex-wrap items-center gap-space-sm">
               <span class="font-label-caps text-label-caps uppercase tracking-widest text-amber-spark">
-                COMPANY / CONTACT &amp; ENTERPRISE
+                {{ l('COMPANY / CONTACT & ENTERPRISE', 'ENTREPRISE / CONTACT & ENTREPRISE') }}
               </span>
             </div>
 
@@ -70,19 +78,22 @@ async function copyValue(key: string, val: string) {
                 SLA &lt; 15 MIN
               </span>
               <span class="inline-flex items-center rounded bg-surface-container px-space-sm py-1 font-label-caps text-label-caps uppercase text-text-primary">
-                DEDICATED CLUSTERS
+                {{ l('DEDICATED CLUSTERS', 'CLUSTERS DÉDIÉS') }}
               </span>
               <span class="inline-flex items-center rounded bg-surface-container px-space-sm py-1 font-label-caps text-label-caps uppercase text-text-primary">
-                AIR-GAPPED READY
+                {{ l('AIR-GAPPED READY', 'PRÊT POUR AIR-GAP') }}
               </span>
             </div>
 
             <h1 class="font-display text-display-mobile tracking-tight text-text-primary sm:text-display">
-              Talk to our systems engineers.
+              {{ l('Talk to our systems engineers.', 'Parlez à nos ingénieurs systèmes.') }}
             </h1>
 
             <p class="max-w-2xl font-body-lg text-body-lg text-text-muted">
-              Whether you are migrating collections from Firebase or Supabase, deploying an air-gapped self-hosted binary, or configuring custom enterprise SLAs — connect directly with the team that builds Corten.
+              {{ l(
+                'Whether you are migrating collections from Firebase or Supabase, deploying an air-gapped self-hosted binary, or configuring custom enterprise SLAs — connect directly with the team that builds Corten.',
+                'Que vous migriez des collections depuis Firebase ou Supabase, déployiez un binaire auto-hébergé air-gapped ou configuriez un SLA entreprise sur mesure — échangez directement avec l’équipe qui construit Corten.',
+              ) }}
             </p>
           </div>
 
@@ -93,7 +104,7 @@ async function copyValue(key: string, val: string) {
                 <div class="flex items-center gap-space-sm">
                   <span class="h-2.5 w-2.5 animate-pulse rounded-full bg-amber-spark" />
                   <span class="font-label-caps text-label-caps uppercase text-text-primary">
-                    ENTERPRISE DESK • ONLINE
+                    {{ l('ENTERPRISE DESK • ONLINE', 'DESK ENTREPRISE • EN LIGNE') }}
                   </span>
                 </div>
                 <span class="font-code-inline text-code-inline text-amber-spark">UTC+01:00</span>
@@ -101,22 +112,22 @@ async function copyValue(key: string, val: string) {
 
               <div class="grid grid-cols-2 gap-space-md">
                 <div class="flex flex-col gap-space-xs rounded-lg bg-code-surface p-space-md">
-                  <span class="font-label-caps text-label-caps uppercase text-text-muted">AVG RESPONSE</span>
+                  <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('AVG RESPONSE', 'RÉPONSE MOY.') }}</span>
                   <span class="font-headline-lg text-headline-lg text-amber-spark">&lt; 15 min</span>
-                  <span class="font-body-sm text-body-sm text-text-muted">Direct to L3 Engineer</span>
+                  <span class="font-body-sm text-body-sm text-text-muted">{{ l('Direct to L3 Engineer', 'Direct ingénieur N3') }}</span>
                 </div>
                 <div class="flex flex-col justify-between gap-space-xs rounded-lg bg-code-surface p-space-md">
-                  <span class="font-label-caps text-label-caps uppercase text-text-muted">QUEUE LATENCY</span>
+                  <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('QUEUE LATENCY', 'LATENCE FILE') }}</span>
                   <svg aria-hidden="true" class="h-10 w-full text-amber-spark" fill="none" viewBox="0 0 140 36">
                     <path d="M2 28 L22 24 L42 26 L62 16 L82 19 L102 10 L122 13 L138 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
                     <circle cx="138" cy="6" fill="currentColor" r="3" />
                   </svg>
-                  <span class="font-body-sm text-body-sm text-text-muted">99.4% within SLA</span>
+                  <span class="font-body-sm text-body-sm text-text-muted">{{ l('99.4% within SLA', '99,4 % dans le SLA') }}</span>
                 </div>
               </div>
 
               <div class="flex flex-col gap-space-xs rounded-lg bg-surface-container-low p-space-md">
-                <span class="font-label-caps text-label-caps uppercase text-text-muted">ACTIVE ENGINEERING REGIONS</span>
+                <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('ACTIVE ENGINEERING REGIONS', 'RÉGIONS D’INGÉNIERIE ACTIVES') }}</span>
                 <div class="flex items-center justify-between pt-space-xs">
                   <span class="font-body-md text-body-md font-medium text-text-primary">Paris • San Francisco • Tokyo</span>
                   <span class="font-code-inline text-[18px] text-amber-spark">🌐</span>
@@ -126,7 +137,7 @@ async function copyValue(key: string, val: string) {
               <div class="flex flex-wrap items-center gap-space-sm pt-space-xs">
                 <span class="inline-flex items-center gap-space-xs rounded bg-code-surface px-space-sm py-1 font-label-caps text-label-caps uppercase text-text-muted">
                   <span class="text-rust-light">✓</span>
-                  GDPR / DPA
+                  {{ l('GDPR / DPA', 'RGPD / DPA') }}
                 </span>
                 <span class="inline-flex items-center gap-space-xs rounded bg-code-surface px-space-sm py-1 font-label-caps text-label-caps uppercase text-text-muted">
                   <span class="text-rust-light">✓</span>
@@ -134,7 +145,7 @@ async function copyValue(key: string, val: string) {
                 </span>
                 <span class="inline-flex items-center gap-space-xs rounded bg-code-surface px-space-sm py-1 font-label-caps text-label-caps uppercase text-text-muted">
                   <span class="text-rust-light">✓</span>
-                  AIR-GAP READY
+                  {{ l('AIR-GAP READY', 'PRÊT AIR-GAP') }}
                 </span>
               </div>
             </div>
@@ -151,26 +162,26 @@ async function copyValue(key: string, val: string) {
           <div class="lg:col-span-7">
             <div class="rounded-xl bg-surface-container p-space-xl shadow-xl">
               <div class="flex flex-col gap-space-xs pb-space-lg">
-                <span class="font-label-caps text-label-caps uppercase text-amber-spark">DIRECT INTAKE</span>
-                <h2 class="font-headline-md text-headline-md text-text-primary">Route your architecture inquiry</h2>
+                <span class="font-label-caps text-label-caps uppercase text-amber-spark">{{ l('DIRECT INTAKE', 'PRISE EN CHARGE DIRECTE') }}</span>
+                <h2 class="font-headline-md text-headline-md text-text-primary">{{ l('Route your architecture inquiry', 'Orientez votre demande d’architecture') }}</h2>
               </div>
 
               <form class="flex flex-col gap-space-lg" @submit.prevent="handleSubmit">
                 <!-- Topic Selector Pills -->
                 <div class="flex flex-col gap-space-sm">
-                  <label class="font-label-md text-label-md text-text-primary">Inquiry Topic</label>
+                  <label class="font-label-md text-label-md text-text-primary">{{ l('Inquiry Topic', 'Sujet de la demande') }}</label>
                   <div class="flex flex-wrap gap-space-sm">
                     <button
                       v-for="t in topics"
-                      :key="t"
+                      :key="t.key"
                       type="button"
                       class="cursor-pointer rounded px-space-md py-2 font-label-md text-label-md transition-all"
-                      :class="selectedTopic === t
+                      :class="selectedTopic === t.key
                         ? 'bg-rust-core text-on-primary-container'
                         : 'bg-surface-container-low text-text-muted hover:bg-surface-container-high hover:text-text-primary'"
-                      @click="selectedTopic = t"
+                      @click="selectedTopic = t.key"
                     >
-                      {{ t }}
+                      {{ t.label }}
                     </button>
                   </div>
                 </div>
@@ -178,7 +189,7 @@ async function copyValue(key: string, val: string) {
                 <!-- Name & Email -->
                 <div class="grid grid-cols-1 gap-space-md sm:grid-cols-2">
                   <div class="flex flex-col gap-space-xs">
-                    <label class="font-label-md text-label-md text-text-primary" for="full-name">Full Name</label>
+                    <label class="font-label-md text-label-md text-text-primary" for="full-name">{{ l('Full Name', 'Nom complet') }}</label>
                     <input
                       id="full-name"
                       v-model="fullName"
@@ -189,7 +200,7 @@ async function copyValue(key: string, val: string) {
                     >
                   </div>
                   <div class="flex flex-col gap-space-xs">
-                    <label class="font-label-md text-label-md text-text-primary" for="work-email">Work Email</label>
+                    <label class="font-label-md text-label-md text-text-primary" for="work-email">{{ l('Work Email', 'E-mail professionnel') }}</label>
                     <input
                       id="work-email"
                       v-model="workEmail"
@@ -203,7 +214,7 @@ async function copyValue(key: string, val: string) {
 
                 <!-- Company -->
                 <div class="flex flex-col gap-space-xs">
-                  <label class="font-label-md text-label-md text-text-primary" for="company">Company / Organization</label>
+                  <label class="font-label-md text-label-md text-text-primary" for="company">{{ l('Company / Organization', 'Entreprise / Organisation') }}</label>
                   <input
                     id="company"
                     v-model="company"
@@ -217,40 +228,40 @@ async function copyValue(key: string, val: string) {
                 <!-- Estimated Scale & Deployment Model -->
                 <div class="grid grid-cols-1 gap-space-md sm:grid-cols-2">
                   <div class="flex flex-col gap-space-xs">
-                    <label class="font-label-md text-label-md text-text-primary" for="scale">Estimated Scale</label>
+                    <label class="font-label-md text-label-md text-text-primary" for="scale">{{ l('Estimated Scale', 'Volume estimé') }}</label>
                     <select
                       id="scale"
                       v-model="scale"
                       class="w-full rounded bg-charcoal-base px-space-md py-2.5 font-body-md text-body-md text-text-primary transition-colors focus:bg-code-surface focus:outline-none"
                     >
-                      <option value="< 10M req/mo">&lt; 10M req/mo</option>
-                      <option value="10M - 100M req/mo">10M - 100M req/mo</option>
-                      <option value="100M+ req/mo / Dedicated">100M+ req/mo / Dedicated</option>
+                      <option value="< 10M req/mo">{{ l('< 10M req/mo', '< 10 M req/mois') }}</option>
+                      <option value="10M - 100M req/mo">{{ l('10M - 100M req/mo', '10 M - 100 M req/mois') }}</option>
+                      <option value="100M+ req/mo / Dedicated">{{ l('100M+ req/mo / Dedicated', '100 M+ req/mois / Dédié') }}</option>
                     </select>
                   </div>
                   <div class="flex flex-col gap-space-xs">
-                    <label class="font-label-md text-label-md text-text-primary" for="deployment">Deployment Model</label>
+                    <label class="font-label-md text-label-md text-text-primary" for="deployment">{{ l('Deployment Model', 'Modèle de déploiement') }}</label>
                     <select
                       id="deployment"
                       v-model="deployment"
                       class="w-full rounded bg-charcoal-base px-space-md py-2.5 font-body-md text-body-md text-text-primary transition-colors focus:bg-code-surface focus:outline-none"
                     >
                       <option value="Corten Cloud">Corten Cloud</option>
-                      <option value="Self-Hosted Docker / K8s">Self-Hosted Docker / K8s</option>
-                      <option value="Air-Gapped Sovereign">Air-Gapped Sovereign</option>
+                      <option value="Self-Hosted Docker / K8s">{{ l('Self-Hosted Docker / K8s', 'Auto-hébergé Docker / K8s') }}</option>
+                      <option value="Air-Gapped Sovereign">{{ l('Air-Gapped Sovereign', 'Souverain Air-Gapped') }}</option>
                     </select>
                   </div>
                 </div>
 
                 <!-- Message -->
                 <div class="flex flex-col gap-space-xs">
-                  <label class="font-label-md text-label-md text-text-primary" for="message">Architecture &amp; Workload Details</label>
+                  <label class="font-label-md text-label-md text-text-primary" for="message">{{ l('Architecture & Workload Details', 'Détails d’architecture & charge') }}</label>
                   <textarea
                     id="message"
                     v-model="message"
                     rows="4"
                     required
-                    placeholder="Tell us about your current data volume, latency targets, or compliance requirements..."
+                    :placeholder="l('Tell us about your current data volume, latency targets, or compliance requirements...', 'Parlez-nous de votre volume de données, objectifs de latence ou exigences de conformité...')"
                     class="w-full resize-none rounded bg-charcoal-base px-space-md py-2.5 font-body-md text-body-md text-text-primary transition-colors placeholder:text-text-muted/60 focus:bg-code-surface focus:outline-none"
                   />
                 </div>
@@ -262,7 +273,7 @@ async function copyValue(key: string, val: string) {
                     type="checkbox"
                     class="h-4 w-4 cursor-pointer rounded bg-charcoal-base accent-rust-core"
                   >
-                  <span class="font-body-md text-body-md text-text-muted">Request a signed Mutual NDA &amp; Security Architecture Dossier</span>
+                  <span class="font-body-md text-body-md text-text-muted">{{ l('Request a signed Mutual NDA & Security Architecture Dossier', 'Demander un NDA mutuel signé & le dossier d’architecture sécurité') }}</span>
                 </label>
 
                 <!-- Submit CTA -->
@@ -271,11 +282,11 @@ async function copyValue(key: string, val: string) {
                     type="submit"
                     class="inline-flex cursor-pointer items-center justify-center gap-space-sm rounded bg-rust-core px-space-lg py-3 font-label-md text-label-md font-semibold text-on-primary-container shadow-md transition-all hover:bg-rust-light"
                   >
-                    <span>Send Inquiry to Engineering</span>
+                    <span>{{ l('Send Inquiry to Engineering', 'Envoyer la demande à l’ingénierie') }}</span>
                     <span>→</span>
                   </button>
                   <span class="font-body-sm text-body-sm text-text-muted">
-                    No SDRs. Replies come directly from solutions engineers.
+                    {{ l('No SDRs. Replies come directly from solutions engineers.', 'Pas de SDR. Les réponses viennent directement des ingénieurs solutions.') }}
                   </span>
                 </div>
 
@@ -286,8 +297,8 @@ async function copyValue(key: string, val: string) {
                 >
                   <span class="font-code-inline text-[22px] text-amber-spark">✓</span>
                   <div class="flex flex-col">
-                    <span class="font-label-md text-label-md text-text-primary">Inquiry routed to L3 Engineering Desk ({{ submittedTicket.topic }})</span>
-                    <span class="font-body-sm text-body-sm text-text-muted">Ticket #{{ submittedTicket.id }} created. Expect a response within 15 minutes.</span>
+                    <span class="font-label-md text-label-md text-text-primary">{{ l(`Inquiry routed to L3 Engineering Desk (${getTopicLabel(submittedTicket.topicKey)})`, `Demande transmise au Desk Ingénierie N3 (${getTopicLabel(submittedTicket.topicKey)})`) }}</span>
+                    <span class="font-body-sm text-body-sm text-text-muted">{{ l(`Ticket #${submittedTicket.id} created. Expect a response within 15 minutes.`, `Ticket #${submittedTicket.id} créé. Réponse attendue sous 15 minutes.`) }}</span>
                   </div>
                 </div>
               </form>
@@ -299,7 +310,7 @@ async function copyValue(key: string, val: string) {
             <!-- Card 1: Direct Email Routing -->
             <div class="flex flex-col gap-space-md rounded-xl bg-surface-container p-space-lg shadow-md">
               <div class="flex items-center justify-between">
-                <span class="font-label-caps text-label-caps uppercase text-amber-spark">DIRECT EMAIL ROUTING</span>
+                <span class="font-label-caps text-label-caps uppercase text-amber-spark">{{ l('DIRECT EMAIL ROUTING', 'ROUTAGE E-MAIL DIRECT') }}</span>
                 <span class="font-code-inline text-[18px] text-text-muted">@</span>
               </div>
               <div class="flex flex-col gap-space-sm">
@@ -317,12 +328,12 @@ async function copyValue(key: string, val: string) {
                   </div>
                   <button
                     type="button"
-                    :aria-label="`Copy ${item.address}`"
+                    :aria-label="l(`Copy ${item.address}`, `Copier ${item.address}`)"
                     class="cursor-pointer rounded bg-surface-container px-space-sm py-1 font-label-caps text-label-caps transition-colors hover:bg-surface-container-high"
                     :class="copiedKey === item.address ? 'text-amber-spark' : 'text-text-muted hover:text-amber-spark'"
                     @click="copyValue(item.address, item.address)"
                   >
-                    {{ copiedKey === item.address ? '✓' : 'COPY' }}
+                    {{ copiedKey === item.address ? '✓' : l('COPY', 'COPIER') }}
                   </button>
                 </div>
               </div>
@@ -331,7 +342,7 @@ async function copyValue(key: string, val: string) {
             <!-- Card 2: Global Engineering Hubs -->
             <div class="flex flex-col gap-space-md rounded-xl bg-surface-container p-space-lg shadow-md">
               <div class="flex items-center justify-between">
-                <span class="font-label-caps text-label-caps uppercase text-amber-spark">GLOBAL ENGINEERING HUBS</span>
+                <span class="font-label-caps text-label-caps uppercase text-amber-spark">{{ l('GLOBAL ENGINEERING HUBS', 'BUREAUX D’INGÉNIERIE') }}</span>
                 <span class="font-code-inline text-[16px] text-text-muted">⌖</span>
               </div>
               <div class="grid grid-cols-1 gap-space-md sm:grid-cols-2">
@@ -353,7 +364,7 @@ async function copyValue(key: string, val: string) {
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-space-sm">
                   <span class="h-2 w-2 animate-pulse rounded-full bg-amber-spark" />
-                  <span class="font-label-caps text-label-caps uppercase text-text-muted">DIAGNOSTICS QUICK-CHECK</span>
+                  <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('DIAGNOSTICS QUICK-CHECK', 'DIAGNOSTIC RAPIDE') }}</span>
                 </div>
                 <button
                   type="button"
@@ -361,7 +372,7 @@ async function copyValue(key: string, val: string) {
                   :class="copiedKey === 'diag' ? 'text-amber-spark' : 'text-text-muted hover:text-amber-spark'"
                   @click="copyValue('diag', diagCmd)"
                 >
-                  <span>{{ copiedKey === 'diag' ? '✓ COPIED' : 'COPY' }}</span>
+                  <span>{{ copiedKey === 'diag' ? l('✓ COPIED', '✓ COPIÉ') : l('COPY', 'COPIER') }}</span>
                 </button>
               </div>
               <div class="overflow-x-auto rounded bg-charcoal-base p-space-md">
@@ -370,7 +381,9 @@ async function copyValue(key: string, val: string) {
                 </code>
               </div>
               <p class="font-body-sm text-body-sm text-text-muted">
-                Capture your instance health probe and recent <code class="font-code-inline text-text-primary">corten-server</code> logs to attach with a priority engineering inquiry.
+                {{ l('Capture your instance health probe and recent', 'Capturez la sonde de santé de votre instance et les journaux récents') }}
+                <code class="font-code-inline text-text-primary">corten-server</code>
+                {{ l('logs to attach with a priority engineering inquiry.', 'pour les joindre à une demande prioritaire.') }}
               </p>
             </div>
           </div>
@@ -382,8 +395,8 @@ async function copyValue(key: string, val: string) {
     <section class="w-full bg-surface-container-low py-space-3xl">
       <div class="mx-auto max-w-[1200px] px-margin">
         <div class="flex flex-col gap-space-xs pb-space-xl">
-          <span class="font-label-caps text-label-caps uppercase text-amber-spark">ENTERPRISE GUARANTEES</span>
-          <h2 class="font-headline-lg text-headline-lg text-text-primary">Engineered for zero-downtime workloads.</h2>
+          <span class="font-label-caps text-label-caps uppercase text-amber-spark">{{ l('ENTERPRISE GUARANTEES', 'GARANTIES ENTREPRISE') }}</span>
+          <h2 class="font-headline-lg text-headline-lg text-text-primary">{{ l('Engineered for zero-downtime workloads.', 'Conçu pour les charges sans interruption.') }}</h2>
         </div>
 
         <div class="grid grid-cols-1 gap-gutter md:grid-cols-3">
@@ -391,9 +404,12 @@ async function copyValue(key: string, val: string) {
             <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-code-surface font-code-inline text-[20px] text-amber-spark">
               ⚡
             </div>
-            <h3 class="font-headline-sm text-headline-sm text-text-primary">99.995% Uptime SLA</h3>
+            <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('99.995% Uptime SLA', 'SLA de disponibilité 99,995 %') }}</h3>
             <p class="font-body-md text-body-md text-text-muted">
-              Backed by contractual service credits and redundant PostgreSQL + S3-compatible clusters across isolated availability zones.
+              {{ l(
+                'Backed by contractual service credits and redundant PostgreSQL + S3-compatible clusters across isolated availability zones.',
+                'Garanti par des crédits de service contractuels et des clusters PostgreSQL + S3 redondants sur des zones de disponibilité isolées.',
+              ) }}
             </p>
           </div>
 
@@ -401,9 +417,12 @@ async function copyValue(key: string, val: string) {
             <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-code-surface font-code-inline text-[20px] text-rust-light">
               ⇄
             </div>
-            <h3 class="font-headline-sm text-headline-sm text-text-primary">Zero-Lock-In Migration</h3>
+            <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Zero-Lock-In Migration', 'Migration sans verrouillage') }}</h3>
             <p class="font-body-md text-body-md text-text-muted">
-              Dedicated engineering support for live Firebase &amp; Supabase cutovers with zero-downtime dual-writes and standard JSONB/S3 exports.
+              {{ l(
+                'Dedicated engineering support for live Firebase & Supabase cutovers with zero-downtime dual-writes and standard JSONB/S3 exports.',
+                'Support ingénierie dédié pour vos bascules Firebase & Supabase à chaud avec double-écriture 0-downtime et exports JSONB/S3 standards.',
+              ) }}
             </p>
           </div>
 
@@ -411,9 +430,12 @@ async function copyValue(key: string, val: string) {
             <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-code-surface font-code-inline text-[20px] text-amber-spark">
               🔒
             </div>
-            <h3 class="font-headline-sm text-headline-sm text-text-primary">Sovereign &amp; Air-Gapped</h3>
+            <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Sovereign & Air-Gapped', 'Souverain & Air-Gapped') }}</h3>
             <p class="font-body-md text-body-md text-text-muted">
-              Single static Rust binary with per-project HKDF-SHA256 + AES-256-GCM encryption, zero telemetry, and full self-hosted autonomy.
+              {{ l(
+                'Single static Rust binary with per-project HKDF-SHA256 + AES-256-GCM encryption, zero telemetry, and full self-hosted autonomy.',
+                'Binaire statique Rust unique avec chiffrement HKDF-SHA256 + AES-256-GCM par projet, zéro télémétrie et autonomie complète en auto-hébergement.',
+              ) }}
             </p>
           </div>
         </div>

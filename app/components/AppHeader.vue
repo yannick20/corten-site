@@ -1,13 +1,14 @@
 <script setup lang="ts">
 const route = useRoute()
+const { t } = useI18n()
 
 const navLinks = [
-  { label: 'Product', to: '/#features', match: () => route.path === '/' },
-  { label: 'Docs', to: '/docs', match: () => route.path.startsWith('/docs') },
-  { label: 'Pricing', to: '/pricing', match: () => route.path.startsWith('/pricing') },
-  { label: 'Comparison', to: '/comparison', match: () => route.path.startsWith('/comparison') },
-  { label: 'Self-hosted', to: '/self-hosted', match: () => route.path.startsWith('/self-hosted') },
-  { label: 'Migration Tool', to: '/migration', match: () => route.path.startsWith('/migration') },
+  { key: 'nav.product' as const, to: '/#features', match: () => route.path === '/' },
+  { key: 'nav.docs' as const, to: '/docs', match: () => route.path.startsWith('/docs') },
+  { key: 'nav.pricing' as const, to: '/pricing', match: () => route.path.startsWith('/pricing') },
+  { key: 'nav.comparison' as const, to: '/comparison', match: () => route.path.startsWith('/comparison') },
+  { key: 'nav.selfHosted' as const, to: '/self-hosted', match: () => route.path.startsWith('/self-hosted') },
+  { key: 'nav.migration' as const, to: '/migration', match: () => route.path.startsWith('/migration') },
 ]
 
 const isActive = (link: typeof navLinks[number]) => link.match()
@@ -41,19 +42,19 @@ watch(
         <NuxtLink to="/" class="flex items-center gap-space-sm">
           <CortenLogo class="h-8 w-8" />
           <span class="font-headline-sm text-headline-sm font-bold lowercase tracking-tight text-text-primary">corten</span>
-          <span class="hidden items-center rounded border border-steel-accent bg-charcoal-surface px-space-xs py-0.5 font-label-caps text-label-caps uppercase text-amber-spark sm:inline-flex">Real-time BaaS</span>
+          <span class="hidden items-center rounded border border-steel-accent bg-charcoal-surface px-space-xs py-0.5 font-label-caps text-label-caps uppercase text-amber-spark sm:inline-flex">{{ t('nav.tagline') }}</span>
         </NuxtLink>
 
         <nav class="hidden items-center gap-space-xs lg:flex">
           <NuxtLink
             v-for="link in navLinks"
-            :key="link.label"
+            :key="link.key"
             :to="link.to"
             class="rounded px-space-sm py-1.5 font-label-md text-label-md transition-colors"
             :class="isActive(link)
               ? 'bg-charcoal-surface text-text-primary'
               : 'text-text-muted hover:bg-charcoal-surface/60 hover:text-text-primary'"
-          >{{ link.label }}</NuxtLink>
+          >{{ t(link.key) }}</NuxtLink>
           <a
             href="https://github.com/yannick20/corten-backend" target="_blank" rel="noopener noreferrer"
             class="flex items-center gap-space-xs rounded px-space-sm py-1.5 font-label-md text-label-md text-text-muted transition-colors hover:bg-charcoal-surface/60 hover:text-text-primary"
@@ -64,18 +65,19 @@ watch(
       </div>
 
       <div class="flex items-center gap-space-sm sm:gap-space-md">
-        <NuxtLink to="/login" class="hidden font-label-md text-label-md text-text-muted transition-colors hover:text-text-primary sm:inline-block">Sign in</NuxtLink>
+        <LangSwitcher class="hidden sm:inline-flex" />
+        <NuxtLink to="/login" class="hidden font-label-md text-label-md text-text-muted transition-colors hover:text-text-primary sm:inline-block">{{ t('nav.signIn') }}</NuxtLink>
         <NuxtLink
           to="/pricing"
           class="hidden items-center justify-center rounded bg-rust-core px-space-md py-2 font-label-md text-label-md font-semibold tracking-wide text-on-primary-container shadow-[0_0_0_1px_#C0512F,0_4px_16px_-2px_rgba(192,81,47,0.3)] transition-all hover:bg-rust-light hover:shadow-[0_0_0_1px_#F2A65A,0_6px_20px_-2px_rgba(242,166,90,0.4)] sm:inline-flex"
-        >Start free</NuxtLink>
+        >{{ t('nav.startFree') }}</NuxtLink>
 
         <!-- Menu hamburger (mobile & tablette) -->
         <button
           type="button"
           class="flex h-10 w-10 cursor-pointer items-center justify-center rounded border border-steel-accent bg-charcoal-surface text-text-primary transition-colors hover:bg-surface-bright lg:hidden"
           :aria-expanded="mobileOpen"
-          aria-label="Toggle navigation menu"
+          :aria-label="t('nav.toggleMenu')"
           @click="mobileOpen = !mobileOpen"
         >
           <span class="relative block h-4 w-5">
@@ -112,14 +114,14 @@ watch(
         <div class="flex flex-col gap-space-xs">
           <NuxtLink
             v-for="link in navLinks"
-            :key="link.label"
+            :key="link.key"
             :to="link.to"
             class="block rounded px-space-md py-2.5 font-label-md text-label-md transition-colors"
             :class="isActive(link)
               ? 'bg-charcoal-surface text-text-primary'
               : 'text-text-muted hover:bg-charcoal-surface/60 hover:text-text-primary'"
             @click="closeMobile"
-          >{{ link.label }}</NuxtLink>
+          >{{ t(link.key) }}</NuxtLink>
 
           <a
             href="https://github.com/yannick20/corten-backend" target="_blank" rel="noopener noreferrer"
@@ -132,16 +134,17 @@ watch(
         </div>
 
         <div class="mt-space-sm flex items-center gap-space-md border-t border-steel-accent/40 pt-space-md">
+          <LangSwitcher />
           <NuxtLink
             to="/login"
             class="flex-1 rounded border border-steel-accent px-space-md py-2 text-center font-label-md text-label-md text-text-primary transition-colors hover:bg-charcoal-surface"
             @click="closeMobile"
-          >Sign in</NuxtLink>
+          >{{ t('nav.signIn') }}</NuxtLink>
           <NuxtLink
             to="/pricing"
             class="flex-1 rounded bg-rust-core px-space-md py-2 text-center font-label-md text-label-md font-semibold tracking-wide text-on-primary-container shadow-[0_0_0_1px_#C0512F] transition-all hover:bg-rust-light"
             @click="closeMobile"
-          >Start free</NuxtLink>
+          >{{ t('nav.startFree') }}</NuxtLink>
         </div>
       </nav>
     </Transition>

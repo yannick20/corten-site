@@ -1,5 +1,7 @@
 <script setup lang="ts">
-useHead({ title: 'Changelog & Release Notes — Corten' })
+const { l } = useI18n()
+
+useHead({ title: computed(() => l('Changelog & Release Notes — Corten', 'Journal des versions & notes de mise à jour — Corten')) })
 
 type FilterKey = 'all' | 'engine' | 'sdk' | 'security' | 'console'
 type ChangeType = 'NEW' | 'IMPROVED' | 'SECURITY' | 'FIXED'
@@ -23,40 +25,40 @@ interface ReleaseEntry {
   command?: string
 }
 
-const filters: { key: FilterKey; label: string }[] = [
-  { key: 'all', label: 'All Releases' },
-  { key: 'engine', label: 'Rust Engine' },
-  { key: 'sdk', label: 'SDKs' },
-  { key: 'security', label: 'Security' },
-  { key: 'console', label: 'Console' },
-]
+const filters = computed(() => [
+  { key: 'all' as FilterKey, label: l('All Releases', 'Toutes les versions') },
+  { key: 'engine' as FilterKey, label: l('Rust Engine', 'Moteur Rust') },
+  { key: 'sdk' as FilterKey, label: l('SDKs', 'SDKs') },
+  { key: 'security' as FilterKey, label: l('Security', 'Sécurité') },
+  { key: 'console' as FilterKey, label: l('Console', 'Console') },
+])
 
-const releases: ReleaseEntry[] = [
+const releases = computed<ReleaseEntry[]>(() => [
   {
     id: 'v1-1-0',
     version: 'v1.1.0',
-    date: 'Dec 3, 2026',
-    shortDate: 'Dec 3',
+    date: l('Dec 3, 2026', '3 déc. 2026'),
+    shortDate: l('Dec 3', '3 déc.'),
     latest: true,
-    badge: 'EDGE & CRON',
+    badge: l('EDGE & CRON', 'EDGE & CRON'),
     categories: ['engine', 'sdk', 'console'],
-    title: 'Cron Jobs (all editions) & Edge Functions (embedded Boa JS sandbox)',
+    title: l('Cron Jobs (all editions) & Edge Functions (embedded Boa JS sandbox)', 'Tâches Cron (toutes les éditions) & Edge Functions (sandbox JS Boa embarqué)'),
     items: [
       {
         type: 'NEW',
-        text: 'Cron Jobs & Scheduled Tasks in every edition: 5-field UTC expressions, HTTP webhook or Edge Function targets, headers sealed AES-256-GCM, SKIP LOCKED worker (5s tick) with exponential retries and full run history (/console/cron, /v1/cron).',
+        text: l('Cron Jobs & Scheduled Tasks in every edition: 5-field UTC expressions, HTTP webhook or Edge Function targets, headers sealed AES-256-GCM, SKIP LOCKED worker (5s tick) with exponential retries and full run history (/console/cron, /v1/cron).', 'Tâches Cron & planifiées dans chaque édition : expressions UTC à 5 champs, cibles webhook HTTP ou Edge Function, en-têtes scellés en AES-256-GCM, worker SKIP LOCKED (tick de 5 s) avec retries exponentiels et historique complet des exécutions (/console/cron, /v1/cron).'),
       },
       {
         type: 'NEW',
-        text: 'Edge Functions (Cloud/Enterprise): JavaScript handlers executed inside an embedded Boa sandbox — fresh interpreter per invocation, timeout + loop limits, secrets sealed per project exposed via ctx.env, console.* capture and versioned deploys (/console/functions, /v1/functions/{name}).',
+        text: l('Edge Functions (Cloud/Enterprise): JavaScript handlers executed inside an embedded Boa sandbox — fresh interpreter per invocation, timeout + loop limits, secrets sealed per project exposed via ctx.env, console.* capture and versioned deploys (/console/functions, /v1/functions/{name}).', 'Edge Functions (Cloud/Enterprise) : handlers JavaScript exécutés dans un sandbox Boa embarqué — interpréteur neuf à chaque invocation, limites de timeout et de boucles, secrets scellés par projet exposés via ctx.env, capture de console.* et déploiements versionnés (/console/functions, /v1/functions/{name}).'),
       },
       {
         type: 'IMPROVED',
-        text: 'All three official SDKs gained cron & functions modules with a shared console token API (setConsoleToken): @corten/sdk, corten-sdk (Python, mypy --strict) and corten_sdk_flutter.',
+        text: l('All three official SDKs gained cron & functions modules with a shared console token API (setConsoleToken): @corten/sdk, corten-sdk (Python, mypy --strict) and corten_sdk_flutter.', 'Les trois SDK officiels ont gagné des modules cron & functions avec une API de token console partagée (setConsoleToken) : @corten/sdk, corten-sdk (Python, mypy --strict) et corten_sdk_flutter.'),
       },
       {
         type: 'SECURITY',
-        text: 'Edition frontier extended: functions routes are compile-time absent from the Community binary (404), verified by tests/edition_frontier.rs; cross-tenant isolation covered by the 8-test intrusion suite.',
+        text: l('Edition frontier extended: functions routes are compile-time absent from the Community binary (404), verified by tests/edition_frontier.rs; cross-tenant isolation covered by the 8-test intrusion suite.', 'Frontière d\'édition étendue : les routes des fonctions sont absentes à la compilation du binaire Community (404), vérifié par tests/edition_frontier.rs ; l\'isolation multi-tenant est couverte par la suite d\'intrusion en 8 tests.'),
       },
     ],
     command: 'docker compose pull && docker compose up -d',
@@ -64,23 +66,23 @@ const releases: ReleaseEntry[] = [
   {
     id: 'v1-0-0',
     version: 'v1.0.0',
-    date: 'Dec 3, 2026',
-    shortDate: 'Dec 3',
-    badge: 'ENGINE & SDKS',
+    date: l('Dec 3, 2026', '3 déc. 2026'),
+    shortDate: l('Dec 3', '3 déc.'),
+    badge: l('ENGINE & SDKS', 'MOTEUR & SDKS'),
     categories: ['engine', 'sdk'],
-    title: 'Official Multi-Language SDKs & Community / Cloud Edition Frontier',
+    title: l('Official Multi-Language SDKs & Community / Cloud Edition Frontier', 'SDKs officiels multi-langages & frontière des éditions Community / Cloud'),
     items: [
       {
         type: 'NEW',
-        text: 'Released official client SDKs with unit & live E2E test suites: @corten/sdk (TypeScript, 0 runtime deps), corten-sdk (Python asyncio + httpx, mypy --strict), and corten_sdk_flutter (StreamBuilder-ready Dart).',
+        text: l('Released official client SDKs with unit & live E2E test suites: @corten/sdk (TypeScript, 0 runtime deps), corten-sdk (Python asyncio + httpx, mypy --strict), and corten_sdk_flutter (StreamBuilder-ready Dart).', 'Publication des SDK clients officiels avec suites de tests unitaires et E2E en conditions réelles : @corten/sdk (TypeScript, 0 dépendance runtime), corten-sdk (Python asyncio + httpx, mypy --strict) et corten_sdk_flutter (Dart prêt pour StreamBuilder).'),
       },
       {
         type: 'NEW',
-        text: 'Compile-time edition frontier (--features self-hosted) gates Push Notifications and per-collection document encryption to Cloud/Enterprise, verified by tests/edition_frontier.rs in CI.',
+        text: l('Compile-time edition frontier (--features self-hosted) gates Push Notifications and per-collection document encryption to Cloud/Enterprise, verified by tests/edition_frontier.rs in CI.', 'La frontière d\'édition à la compilation (--features self-hosted) réserve les Notifications Push et le chiffrement des documents par collection aux éditions Cloud/Enterprise, vérifié par tests/edition_frontier.rs en CI.'),
       },
       {
         type: 'IMPROVED',
-        text: 'Complete interactive API reference across Auth (22 routes), Real-Time Database & WebSocket Hub (9 routes), Presence & Messaging (8 routes), Push (8 routes), Storage (3 routes), and Self-Hosting (8 routes).',
+        text: l('Complete interactive API reference across Auth (22 routes), Real-Time Database & WebSocket Hub (9 routes), Presence & Messaging (8 routes), Push (8 routes), Storage (3 routes), and Self-Hosting (8 routes).', 'Référence API interactive complète couvrant Auth (22 routes), Base de données temps réel & WebSocket Hub (9 routes), Presence & Messaging (8 routes), Push (8 routes), Storage (3 routes) et Self-Hosting (8 routes).'),
       },
     ],
     command: 'docker compose pull && docker compose up -d',
@@ -88,82 +90,82 @@ const releases: ReleaseEntry[] = [
   {
     id: 'v0-9-4',
     version: 'v0.9.4',
-    date: 'Nov 28, 2026',
-    shortDate: 'Nov 28',
-    badge: 'ENGINE & PUSH',
+    date: l('Nov 28, 2026', '28 nov. 2026'),
+    shortDate: l('Nov 28', '28 nov.'),
+    badge: l('ENGINE & PUSH', 'MOTEUR & PUSH'),
     categories: ['engine', 'console'],
-    title: 'GitHub OAuth 2.0, Multi-Tab Presence, Read Receipts & Rule-Triggered Pushes',
+    title: l('GitHub OAuth 2.0, Multi-Tab Presence, Read Receipts & Rule-Triggered Pushes', 'OAuth 2.0 GitHub, présence multi-onglets, accusés de lecture & pushes déclenchés par règles'),
     items: [
       {
         type: 'NEW',
-        text: 'Added GitHub Authorization Code OAuth 2.0 server exchange alongside Google and Apple ID token (JWKS RS256) verification.',
+        text: l('Added GitHub Authorization Code OAuth 2.0 server exchange alongside Google and Apple ID token (JWKS RS256) verification.', 'Ajout de l\'échange serveur OAuth 2.0 GitHub Authorization Code en complément de la vérification des ID tokens Google et Apple (JWKS RS256).'),
       },
       {
         type: 'NEW',
-        text: 'Ref-counted multi-tab online presence (GET /v1/presence + live WebSocket presence events) and conversation delivery/read receipts (POST /v1/conversations/{id}/read).',
+        text: l('Ref-counted multi-tab online presence (GET /v1/presence + live WebSocket presence events) and conversation delivery/read receipts (POST /v1/conversations/{id}/read).', 'Présence en ligne multi-onglets avec comptage de références (GET /v1/presence + événements de présence WebSocket en direct) et accusés de réception/lecture des conversations (POST /v1/conversations/{id}/read).'),
       },
       {
         type: 'NEW',
-        text: 'Declarative rule-based push triggers (PUT /console/push/triggers) supporting {{field}}, nested {{nested/path}}, {{doc_id}}, and the conversations pseudo-collection.',
+        text: l('Declarative rule-based push triggers (PUT /console/push/triggers) supporting {{field}}, nested {{nested/path}}, {{doc_id}}, and the conversations pseudo-collection.', 'Déclencheurs de push déclaratifs basés sur des règles (PUT /console/push/triggers) prenant en charge {{field}}, {{nested/path}} imbriqué, {{doc_id}} et la pseudo-collection conversations.'),
       },
       {
         type: 'FIXED',
-        text: 'Resolved Web Push 403 VAPID mismatch when browsers reused a stale PushSubscription after a project VAPID key reset.',
+        text: l('Resolved Web Push 403 VAPID mismatch when browsers reused a stale PushSubscription after a project VAPID key reset.', 'Correction du mismatch VAPID 403 en Web Push lorsqu\'un navigateur réutilisait un PushSubscription périmé après une réinitialisation de la clé VAPID d\'un projet.'),
       },
     ],
   },
   {
     id: 'v0-9-3',
     version: 'v0.9.3',
-    date: 'Nov 21, 2026',
-    shortDate: 'Nov 21',
-    badge: 'SECURITY',
+    date: l('Nov 21, 2026', '21 nov. 2026'),
+    shortDate: l('Nov 21', '21 nov.'),
+    badge: l('SECURITY', 'SÉCURITÉ'),
     categories: ['security', 'engine'],
-    title: 'Multi-Tenant Intrusion Suite & Atomic Redis Quota Consolidation',
+    title: l('Multi-Tenant Intrusion Suite & Atomic Redis Quota Consolidation', 'Suite d\'intrusion multi-tenant & consolidation atomique des quotas Redis'),
     items: [
       {
         type: 'SECURITY',
-        text: 'Added tests/multi_tenant_isolation.rs — 8 automated cross-tenant intrusion tests validating isolation across documents, AES-256-GCM files, HMAC signed URLs, WebSocket channels, conversations, and push devices.',
+        text: l('Added tests/multi_tenant_isolation.rs — 8 automated cross-tenant intrusion tests validating isolation across documents, AES-256-GCM files, HMAC signed URLs, WebSocket channels, conversations, and push devices.', 'Ajout de tests/multi_tenant_isolation.rs — 8 tests d\'intrusion automatisés multi-tenant validant l\'isolation des documents, des fichiers AES-256-GCM, des URLs signées HMAC, des canaux WebSocket, des conversations et des appareils push.'),
       },
       {
         type: 'IMPROVED',
-        text: 'Atomic Redis GETDEL → PostgreSQL usage_counters consolidation loop (60s cadence) preventing double-counting or lost metering increments.',
+        text: l('Atomic Redis GETDEL → PostgreSQL usage_counters consolidation loop (60s cadence) preventing double-counting or lost metering increments.', 'Boucle de consolidation atomique GETDEL Redis → usage_counters PostgreSQL (cadence de 60 s) évitant les doubles comptages ou les incréments de mesure perdus.'),
       },
       {
         type: 'FIXED',
-        text: 'Automatic dead-device pruning on APNs, FCM, and Web Push 410 Gone / Unregistered responses inside the SKIP LOCKED push worker.',
+        text: l('Automatic dead-device pruning on APNs, FCM, and Web Push 410 Gone / Unregistered responses inside the SKIP LOCKED push worker.', 'Élagage automatique des appareils morts sur les réponses APNs, FCM et Web Push 410 Gone / Unregistered au sein du worker push SKIP LOCKED.'),
       },
     ],
   },
   {
     id: 'v0-9-2',
     version: 'v0.9.2',
-    date: 'Nov 12, 2026',
-    shortDate: 'Nov 12',
-    badge: 'CONSOLE & STORAGE',
+    date: l('Nov 12, 2026', '12 nov. 2026'),
+    shortDate: l('Nov 12', '12 nov.'),
+    badge: l('CONSOLE & STORAGE', 'CONSOLE & STORAGE'),
     categories: ['console', 'security'],
-    title: 'Per-Project AES-256-GCM File Storage, Web Push (VAPID) & Console APIs',
+    title: l('Per-Project AES-256-GCM File Storage, Web Push (VAPID) & Console APIs', 'Stockage de fichiers AES-256-GCM par projet, Web Push (VAPID) & APIs Console'),
     items: [
       {
         type: 'NEW',
-        text: 'Per-project HKDF-SHA256 + AES-256-GCM encryption (corten-file AAD) with 1-hour HMAC-SHA256 signed download URLs backed by any S3-compatible bucket (MinIO, AWS S3, Cloudflare R2).',
+        text: l('Per-project HKDF-SHA256 + AES-256-GCM encryption (corten-file AAD) with 1-hour HMAC-SHA256 signed download URLs backed by any S3-compatible bucket (MinIO, AWS S3, Cloudflare R2).', 'Chiffrement HKDF-SHA256 + AES-256-GCM par projet (AAD corten-file) avec URLs de téléchargement signées HMAC-SHA256 valables 1 heure, adossé à tout bucket compatible S3 (MinIO, AWS S3, Cloudflare R2).'),
       },
       {
         type: 'NEW',
-        text: 'Standards-compliant RFC 8291 (aes128gcm) & RFC 8292 (VAPID ES256) Web Push delivery with auto-generated per-project P-256 keypairs.',
+        text: l('Standards-compliant RFC 8291 (aes128gcm) & RFC 8292 (VAPID ES256) Web Push delivery with auto-generated per-project P-256 keypairs.', 'Distribution Web Push conforme aux standards RFC 8291 (aes128gcm) & RFC 8292 (VAPID ES256) avec paires de clés P-256 générées automatiquement par projet.'),
       },
       {
         type: 'NEW',
-        text: 'Developer Console endpoints for project CRUD, API key rotation (POST /console/projects/{id}/rotate-key), collection security rules, and Cloud usage analytics.',
+        text: l('Developer Console endpoints for project CRUD, API key rotation (POST /console/projects/{id}/rotate-key), collection security rules, and Cloud usage analytics.', 'Endpoints de la Console développeur pour le CRUD de projets, la rotation des clés API (POST /console/projects/{id}/rotate-key), les règles de sécurité des collections et les analytics d\'utilisation Cloud.'),
       },
     ],
   },
-]
+])
 
 const activeFilter = ref<FilterKey>('all')
 const filteredReleases = computed(() => {
-  if (activeFilter.value === 'all') return releases
-  return releases.filter((r) => r.categories.includes(activeFilter.value as Exclude<FilterKey, 'all'>))
+  if (activeFilter.value === 'all') return releases.value
+  return releases.value.filter((r) => r.categories.includes(activeFilter.value as Exclude<FilterKey, 'all'>))
 })
 
 const copiedCommandId = ref<string | null>(null)
@@ -200,14 +202,14 @@ function submitNewsletter() {
         <!-- Breadcrumb & System Badges -->
         <div class="mb-space-lg flex flex-wrap items-center justify-between gap-space-md">
           <div class="flex items-center gap-space-sm font-label-caps text-label-caps uppercase text-text-muted">
-            <span>RESOURCES</span>
+            <span>{{ l('RESOURCES', 'RESSOURCES') }}</span>
             <span class="text-rust-light">/</span>
-            <span class="text-text-primary">CHANGELOG</span>
+            <span class="text-text-primary">{{ l('CHANGELOG', 'CHANGELOG') }}</span>
           </div>
           <div class="flex flex-wrap items-center gap-space-sm">
             <span class="inline-flex items-center gap-space-xs rounded-full bg-charcoal-surface px-space-sm py-1 font-label-caps text-label-caps uppercase text-amber-spark">
               <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-spark" />
-              LATEST: V1.1.0
+              {{ l('LATEST: V1.1.0', 'DERNIÈRE : V1.1.0') }}
             </span>
             <span class="rounded bg-surface-container px-space-sm py-1 font-label-caps text-label-caps uppercase text-text-muted">
               RUST / AXUM / SQLX
@@ -222,10 +224,10 @@ function submitNewsletter() {
         <div class="grid grid-cols-1 items-end gap-gutter lg:grid-cols-12">
           <div class="space-y-space-md lg:col-span-8">
             <h1 class="font-display text-display-mobile tracking-tight text-text-primary sm:text-display">
-              Changelog &amp; Release Notes
+              {{ l('Changelog & Release Notes', 'Journal des versions & notes de mise à jour') }}
             </h1>
             <p class="max-w-2xl font-body-lg text-body-lg text-text-muted">
-              Engine updates, official SDK releases (TypeScript, Python, Flutter), security audits, and Developer Console improvements shipped across Corten.
+              {{ l('Engine updates, official SDK releases (TypeScript, Python, Flutter), security audits, and Developer Console improvements shipped across Corten.', 'Mises à jour du moteur, sorties des SDKs officiels (TypeScript, Python, Flutter), audits de sécurité et améliorations de la Console développeur livrées sur Corten.') }}
             </p>
             <div class="flex flex-wrap items-center gap-space-md pt-space-sm">
               <a
@@ -233,7 +235,7 @@ function submitNewsletter() {
                 class="inline-flex items-center gap-space-sm rounded bg-rust-core px-space-lg py-2.5 font-label-md text-label-md font-semibold text-on-primary-container shadow-md transition-all hover:bg-rust-light"
               >
                 <span>◈</span>
-                <span>Subscribe to Updates</span>
+                <span>{{ l('Subscribe to Updates', 'S’abonner aux mises à jour') }}</span>
               </a>
               <a
                 href="https://github.com/yannick20/corten-backend/releases"
@@ -241,7 +243,7 @@ function submitNewsletter() {
                 rel="noopener noreferrer"
                 class="inline-flex items-center gap-space-sm rounded bg-charcoal-surface px-space-lg py-2.5 font-label-md text-label-md text-text-primary shadow-sm transition-all hover:bg-surface-container-highest"
               >
-                <span>GitHub Releases</span>
+                <span>{{ l('GitHub Releases', 'Releases GitHub') }}</span>
                 <span class="text-amber-spark">↗</span>
               </a>
             </div>
@@ -250,8 +252,8 @@ function submitNewsletter() {
           <!-- Inline Telemetry Sparkline Card -->
           <div class="rounded-xl bg-surface-container-low p-space-md shadow-md lg:col-span-4">
             <div class="mb-space-sm flex items-center justify-between">
-              <span class="font-label-caps text-label-caps uppercase text-text-muted">RELEASE CADENCE</span>
-              <span class="font-code-inline text-code-inline text-amber-spark">V1.1 READY</span>
+              <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('RELEASE CADENCE', 'CADENCE DES RELEASES') }}</span>
+              <span class="font-code-inline text-code-inline text-amber-spark">{{ l('V1.1 READY', 'V1.1 PRÊTE') }}</span>
             </div>
             <svg class="h-12 w-full overflow-visible text-rust-light" fill="none" viewBox="0 0 240 48" xmlns="http://www.w3.org/2000/svg">
               <defs>
@@ -265,8 +267,8 @@ function submitNewsletter() {
               <circle cx="216" cy="6" fill="#F2A65A" r="3" />
             </svg>
             <div class="mt-space-xs flex items-center justify-between font-body-sm text-body-sm text-text-muted">
-              <span>3 Official SDKs</span>
-              <span class="text-on-surface">8/8 Security Tests</span>
+              <span>{{ l('3 Official SDKs', '3 SDKs officiels') }}</span>
+              <span class="text-on-surface">{{ l('8/8 Security Tests', '8/8 tests de sécurité') }}</span>
             </div>
           </div>
         </div>
@@ -297,7 +299,7 @@ function submitNewsletter() {
           <aside class="space-y-space-md lg:sticky lg:top-24 lg:col-span-3">
             <div class="rounded-xl bg-surface-container-low p-space-md shadow-md">
               <div class="mb-space-md font-label-caps text-label-caps uppercase text-text-muted">
-                RELEASES INDEX
+                {{ l('RELEASES INDEX', 'INDEX DES VERSIONS') }}
               </div>
               <nav class="space-y-space-xs">
                 <a
@@ -313,7 +315,7 @@ function submitNewsletter() {
                   <span
                     v-if="r.latest"
                     class="rounded bg-rust-core px-1.5 py-0.5 font-label-caps text-label-caps text-on-primary-container"
-                  >LATEST</span>
+                  >{{ l('LATEST', 'DERNIÈRE') }}</span>
                   <span v-else class="font-body-sm text-body-sm">{{ r.shortDate }}</span>
                 </a>
               </nav>
@@ -323,10 +325,10 @@ function submitNewsletter() {
             <div class="space-y-space-xs rounded-xl bg-surface-container-low p-space-md shadow-sm">
               <div class="flex items-center gap-space-xs font-label-caps text-label-caps uppercase text-amber-spark">
                 <span>✓</span>
-                <span>CI VERIFIED BUILDS</span>
+                <span>{{ l('CI VERIFIED BUILDS', 'BUILDS VÉRIFIÉS PAR LA CI') }}</span>
               </div>
               <p class="font-body-sm text-body-sm text-text-muted">
-                Every release passes Rust clippy, offline sqlx checks, Community/Cloud edition frontier tests, and the 8-test multi-tenant intrusion suite.
+                {{ l('Every release passes Rust clippy, offline sqlx checks, Community/Cloud edition frontier tests, and the 8-test multi-tenant intrusion suite.', 'Chaque release passe Rust clippy, les vérifications sqlx hors ligne, les tests de frontière d\'édition Community/Cloud et la suite d\'intrusion multi-tenant en 8 tests.') }}
               </p>
             </div>
           </aside>
@@ -352,7 +354,7 @@ function submitNewsletter() {
                 <span
                   v-if="r.latest"
                   class="rounded-full bg-rust-core px-space-sm py-0.5 font-label-caps text-label-caps uppercase text-on-primary-container"
-                >LATEST</span>
+                  >{{ l('LATEST', 'DERNIÈRE') }}</span>
                 <span class="rounded bg-charcoal-surface px-space-sm py-0.5 font-label-caps text-label-caps uppercase text-amber-spark">{{ r.badge }}</span>
               </div>
 
@@ -392,7 +394,7 @@ function submitNewsletter() {
                   :class="copiedCommandId === r.id ? 'text-amber-spark' : 'text-text-muted'"
                   @click="copyCommand(r.id, r.command)"
                 >
-                  <span>{{ copiedCommandId === r.id ? '✓ Copied' : 'Copy' }}</span>
+                  <span>{{ copiedCommandId === r.id ? l('✓ Copied', '✓ Copié') : l('Copy', 'Copier') }}</span>
                 </button>
               </div>
             </article>
@@ -410,13 +412,13 @@ function submitNewsletter() {
             <div class="space-y-space-sm lg:col-span-7">
               <div class="inline-flex items-center gap-space-xs font-label-caps text-label-caps uppercase text-amber-spark">
                 <span>&gt;_</span>
-                <span>RELEASE DISPATCH</span>
+                <span>{{ l('RELEASE DISPATCH', 'DIFFUSION DES RELEASES') }}</span>
               </div>
               <h3 class="font-headline-md text-headline-md text-text-primary">
-                Stay up to date with Corten releases
+                {{ l('Stay up to date with Corten releases', 'Restez à jour avec les releases de Corten') }}
               </h3>
               <p class="font-body-md text-body-md text-text-muted">
-                Get notified when new engine images, official SDKs, and security advisories drop — or subscribe via GitHub's Atom feed at
+                {{ l('Get notified when new engine images, official SDKs, and security advisories drop — or subscribe via GitHub\'s Atom feed at', 'Soyez notifié dès la sortie des nouvelles images du moteur, des SDKs officiels et des avis de sécurité — ou abonnez-vous via le flux Atom GitHub à') }}
                 <a
                   href="https://github.com/yannick20/corten-backend/releases.atom"
                   target="_blank"
@@ -438,11 +440,11 @@ function submitNewsletter() {
                   type="submit"
                   class="cursor-pointer whitespace-nowrap rounded bg-rust-core px-space-lg py-2.5 font-label-md text-label-md font-semibold text-on-primary-container shadow-md transition-all hover:bg-rust-light"
                 >
-                  Subscribe
+                  {{ l('Subscribe', 'S’abonner') }}
                 </button>
               </form>
               <p v-if="newsletterSubscribed" class="mt-space-xs font-body-sm text-body-sm text-amber-spark">
-                Subscribed. You will receive release digests and security advisories.
+                {{ l('Subscribed. You will receive release digests and security advisories.', 'Inscription confirmée. Vous recevrez les récapitulatifs de releases et les avis de sécurité.') }}
               </p>
             </div>
           </div>

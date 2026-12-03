@@ -1,5 +1,7 @@
 <script setup lang="ts">
-useHead({ title: 'Sign in — Corten' })
+const { l } = useI18n()
+
+useHead({ title: computed(() => l('Sign in — Corten', 'Connexion — Corten')) })
 
 const password = ref('')
 const showPassword = ref(false)
@@ -31,17 +33,17 @@ const entropyBits = computed(() => {
   return Math.round(password.value.length * Math.log2(Math.max(poolSize.value, 1)))
 })
 
-const strengthLevels = [
-  { label: 'Empty', min: 0, dot: 'bg-steel-accent', bars: 0 },
-  { label: 'Weak', min: 1, dot: 'bg-error', bars: 1 },
-  { label: 'Fair', min: 28, dot: 'bg-rust-deep', bars: 2 },
-  { label: 'Strong', min: 60, dot: 'bg-amber-spark', bars: 3 },
-  { label: 'Fortress', min: 90, dot: 'bg-emerald-400', bars: 4 },
-]
+const strengthLevels = computed(() => [
+  { label: l('Empty', 'Vide'), min: 0, dot: 'bg-steel-accent', bars: 0 },
+  { label: l('Weak', 'Faible'), min: 1, dot: 'bg-error', bars: 1 },
+  { label: l('Fair', 'Correct'), min: 28, dot: 'bg-rust-deep', bars: 2 },
+  { label: l('Strong', 'Fort'), min: 60, dot: 'bg-amber-spark', bars: 3 },
+  { label: l('Fortress', 'Forteresse'), min: 90, dot: 'bg-emerald-400', bars: 4 },
+])
 
 const strength = computed(() => {
-  let current = strengthLevels[0]!
-  for (const level of strengthLevels) {
+  let current = strengthLevels.value[0]!
+  for (const level of strengthLevels.value) {
     if (entropyBits.value >= level.min) current = level
   }
   return current
@@ -69,22 +71,22 @@ async function copyCli() {
   try {
     await navigator.clipboard.writeText('corten auth login --device')
     copied.value = true
-    showToast('CLI command copied: corten auth login')
+    showToast(l('CLI command copied: corten auth login', 'Commande CLI copiée : corten auth login'))
     setTimeout(() => (copied.value = false), 2000)
   } catch {
-    showToast('Failed to copy to clipboard')
+    showToast(l('Failed to copy to clipboard', 'Échec de la copie dans le presse-papiers'))
   }
 }
 
 function passkeyLogin() {
-  showToast('Waiting for hardware security key touch...')
+  showToast(l('Waiting for hardware security key touch...', 'En attente du toucher de la clé de sécurité matérielle...'))
 }
 
 function submitLogin() {
   submitting.value = true
   setTimeout(() => {
     submitting.value = false
-    showToast('Authenticated. Routing to cluster console...')
+    showToast(l('Authenticated. Routing to cluster console...', 'Authentifié. Redirection vers la console du cluster...'))
   }, 1200)
 }
 </script>
@@ -106,8 +108,8 @@ function submitLogin() {
           <div class="mb-space-md flex h-14 w-14 items-center justify-center">
             <CortenLogo class="h-14 w-14" />
           </div>
-          <h1 class="font-headline-md text-headline-md tracking-tight text-text-primary">Sign in to Corten</h1>
-          <p class="font-body-sm text-body-sm text-text-muted">Distributed Mesh Keystore &amp; Node Orchestrator</p>
+          <h1 class="font-headline-md text-headline-md tracking-tight text-text-primary">{{ l('Sign in to Corten', 'Connectez-vous à Corten') }}</h1>
+          <p class="font-body-sm text-body-sm text-text-muted">{{ l('Distributed Mesh Keystore & Node Orchestrator', 'Keystore maillé distribué & orchestrateur de nœuds') }}</p>
         </div>
 
         <!-- Passkey -->
@@ -121,7 +123,7 @@ function submitLogin() {
               ⚿
             </div>
             <div class="flex flex-col text-left">
-              <span class="font-label-md text-label-md text-text-primary transition-colors group-hover:text-amber-spark">Sign in with Passkey</span>
+              <span class="font-label-md text-label-md text-text-primary transition-colors group-hover:text-amber-spark">{{ l('Sign in with Passkey', 'Connexion avec Passkey') }}</span>
               <span class="font-label-caps text-label-caps uppercase text-text-muted">Yubikey / TouchID / TPM</span>
             </div>
           </div>
@@ -131,7 +133,7 @@ function submitLogin() {
         <!-- Divider: identity provider -->
         <div class="my-space-md flex items-center gap-space-sm">
           <div class="h-px flex-1 bg-steel-accent/40" />
-          <span class="font-label-caps text-label-caps text-[10px] uppercase tracking-widest text-text-muted">or identity provider</span>
+          <span class="font-label-caps text-label-caps text-[10px] uppercase tracking-widest text-text-muted">{{ l('or identity provider', 'ou fournisseur d’identité') }}</span>
           <div class="h-px flex-1 bg-steel-accent/40" />
         </div>
 
@@ -157,7 +159,7 @@ function submitLogin() {
         <!-- Divider: credentials -->
         <div class="my-space-md flex items-center gap-space-sm">
           <div class="h-px flex-1 bg-steel-accent/40" />
-          <span class="font-label-caps text-label-caps text-[10px] uppercase tracking-widest text-text-muted">or engineer credentials</span>
+          <span class="font-label-caps text-label-caps text-[10px] uppercase tracking-widest text-text-muted">{{ l('or engineer credentials', 'ou identifiants ingénieur') }}</span>
           <div class="h-px flex-1 bg-steel-accent/40" />
         </div>
 
@@ -165,7 +167,7 @@ function submitLogin() {
         <form class="flex flex-col gap-space-md" @submit.prevent="submitLogin">
           <div class="flex flex-col gap-1.5">
             <label for="work-email" class="font-label-caps text-label-caps flex justify-between uppercase text-on-surface-variant">
-              <span>Email Address</span>
+              <span>{{ l('Email Address', 'Adresse e-mail') }}</span>
               <span class="font-code-inline text-[11px] lowercase text-text-muted">user@domain.com</span>
             </label>
             <div class="relative">
@@ -185,8 +187,8 @@ function submitLogin() {
 
           <div class="flex flex-col gap-1.5">
             <div class="flex items-center justify-between">
-              <label for="work-password" class="font-label-caps text-label-caps uppercase text-on-surface-variant">Password</label>
-              <a href="#" class="font-label-caps text-label-caps uppercase text-rust-light transition-colors hover:text-amber-spark">Forgot Password?</a>
+              <label for="work-password" class="font-label-caps text-label-caps uppercase text-on-surface-variant">{{ l('Password', 'Mot de passe') }}</label>
+              <a href="#" class="font-label-caps text-label-caps uppercase text-rust-light transition-colors hover:text-amber-spark">{{ l('Forgot Password?', 'Mot de passe oublié ?') }}</a>
             </div>
             <div class="relative">
               <input
@@ -195,12 +197,12 @@ function submitLogin() {
                 :type="showPassword ? 'text' : 'password'"
                 required
                 autocomplete="current-password"
-                placeholder="Enter your password"
+                :placeholder="l('Enter your password', 'Saisissez votre mot de passe')"
                 class="font-code-inline w-full rounded-lg bg-surface-container-lowest px-space-md py-2 text-code-inline text-text-primary shadow-inner placeholder:text-text-muted/50 transition-all focus:bg-surface-container-low focus:outline-none"
               >
               <button
                 type="button"
-                aria-label="Toggle password visibility"
+                :aria-label="l('Toggle password visibility', 'Afficher ou masquer le mot de passe')"
                 class="absolute inset-y-0 right-0 flex items-center pr-space-md text-text-muted transition-colors hover:text-text-primary"
                 @click="showPassword = !showPassword"
               >
@@ -216,9 +218,9 @@ function submitLogin() {
                 <span class="h-1.5 w-1.5 rounded-full" :class="[strength.dot, password ? 'animate-pulse' : '']" />
                 <span class="font-semibold" :class="password ? 'text-amber-spark' : 'text-text-muted'">{{ strength.label }}</span>
                 <span class="text-text-muted">•</span>
-                <span class="font-code-inline lowercase text-text-muted">{{ entropyBits }}-bit entropy</span>
+                <span class="font-code-inline lowercase text-text-muted">{{ entropyBits }}-{{ l('bit entropy', 'bits d’entropie') }}</span>
               </div>
-              <span class="font-code-inline text-[10px] text-rust-light">FIPS 140-3 Compliant</span>
+              <span class="font-code-inline text-[10px] text-rust-light">{{ l('FIPS 140-3 Compliant', 'Conforme FIPS 140-3') }}</span>
             </div>
             <div class="grid h-1.5 grid-cols-4 gap-1.5">
               <div
@@ -230,16 +232,16 @@ function submitLogin() {
             </div>
             <div class="font-code-inline flex items-center justify-between pt-0.5 text-[11px] text-text-muted">
               <span class="flex items-center gap-1 transition-colors" :class="hasMinLength ? 'text-amber-spark' : 'text-text-muted/70'">
-                <span>{{ hasMinLength ? '✓' : '—' }}</span>≥12 chars
+                <span>{{ hasMinLength ? '✓' : '—' }}</span>{{ l('≥12 chars', '≥12 caractères') }}
               </span>
               <span class="flex items-center gap-1 transition-colors" :class="hasSymbols ? 'text-amber-spark' : 'text-text-muted/70'">
-                <span>{{ hasSymbols ? '✓' : '—' }}</span>Symbols
+                <span>{{ hasSymbols ? '✓' : '—' }}</span>{{ l('Symbols', 'Symboles') }}
               </span>
               <span class="flex items-center gap-1 transition-colors" :class="hasNumbers ? 'text-amber-spark' : 'text-text-muted/70'">
-                <span>{{ hasNumbers ? '✓' : '—' }}</span>Numbers
+                <span>{{ hasNumbers ? '✓' : '—' }}</span>{{ l('Numbers', 'Chiffres') }}
               </span>
               <span class="flex items-center gap-1 transition-colors" :class="hasMixedCase ? 'text-amber-spark' : 'text-text-muted/70'">
-                <span>{{ hasMixedCase ? '✓' : '—' }}</span>Mixed case
+                <span>{{ hasMixedCase ? '✓' : '—' }}</span>{{ l('Mixed case', 'Casse mixte') }}
               </span>
             </div>
           </div>
@@ -249,7 +251,7 @@ function submitLogin() {
               <input id="keep-auth" v-model="keepSignedIn" type="checkbox" class="h-4 w-4 cursor-pointer rounded bg-surface-container-lowest accent-rust-core focus:ring-0">
             </div>
             <label for="keep-auth" class="font-body-sm text-body-sm cursor-pointer select-none leading-snug text-text-muted">
-              Keep signed in for 30 days <span class="font-code-inline text-code-inline text-rust-light/90">(Hardware Enclave Bound)</span>
+              {{ l('Keep signed in for 30 days', 'Rester connecté 30 jours') }} <span class="font-code-inline text-code-inline text-rust-light/90">({{ l('Hardware Enclave Bound', 'Lié à l’enclave matérielle') }})</span>
             </label>
           </div>
 
@@ -262,15 +264,15 @@ function submitLogin() {
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
               <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
             </svg>
-            <span>{{ submitting ? 'Authenticating Session...' : 'Sign In to Console' }}</span>
+            <span>{{ submitting ? l('Authenticating Session...', 'Authentification de la session...') : l('Sign In to Console', 'Se connecter à la console') }}</span>
             <span v-if="!submitting" class="font-code-inline text-[18px]">→</span>
           </button>
         </form>
 
         <div class="mt-space-lg flex items-center justify-between pt-space-md font-body-sm text-body-sm">
-          <span class="text-text-muted">No workspace yet?</span>
+          <span class="text-text-muted">{{ l('No workspace yet?', 'Pas encore d’espace de travail ?') }}</span>
           <a href="#" class="font-label-md text-label-md flex items-center gap-1 text-amber-spark transition-colors hover:text-rust-light">
-            <span>Create account</span>
+            <span>{{ l('Create account', 'Créer un compte') }}</span>
             <span class="font-code-inline text-[16px]">↗</span>
           </a>
         </div>
@@ -284,7 +286,7 @@ function submitLogin() {
         </div>
         <button
           type="button"
-          title="Copy CLI login command"
+          :title="l('Copy CLI login command', 'Copier la commande de connexion CLI')"
           class="flex shrink-0 items-center justify-center p-1 text-text-muted transition-colors hover:text-amber-spark"
           @click="copyCli"
         >
@@ -297,16 +299,16 @@ function submitLogin() {
         <div class="font-label-caps text-label-caps flex items-center gap-space-md uppercase text-text-muted">
           <div class="flex items-center gap-1">
             <span class="h-1.5 w-1.5 rounded-full bg-rust-light" />
-            <span>AMD SEV-SNP Enclave</span>
+            <span>{{ l('AMD SEV-SNP Enclave', 'Enclave AMD SEV-SNP') }}</span>
           </div>
           <span>•</span>
           <div class="flex items-center gap-1">
             <span class="h-1.5 w-1.5 rounded-full bg-amber-spark" />
-            <span>Zero-Knowledge Proofs</span>
+            <span>{{ l('Zero-Knowledge Proofs', 'Preuves à divulgation nulle') }}</span>
           </div>
         </div>
         <p class="font-body-sm text-body-sm text-[11px] text-text-muted/70">
-          Protected by hardware root-of-trust with ephemeral HSM ephemeral key-pairs.
+          {{ l('Protected by hardware root-of-trust with ephemeral HSM ephemeral key-pairs.', 'Protégé par une racine de confiance matérielle avec des paires de clés HSM éphémères.') }}
         </p>
       </div>
     </div>

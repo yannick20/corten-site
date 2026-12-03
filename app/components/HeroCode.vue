@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { l } = useI18n()
 const copied = ref(false)
 
 const code = `import { init } from '@corten/sdk';
@@ -41,11 +42,11 @@ async function copy() {
         <div class="flex items-center gap-space-sm">
           <span class="inline-flex items-center gap-1 rounded border border-amber-spark/30 bg-charcoal-base px-1.5 py-0.5 text-[10px] font-label-caps text-amber-spark">
             <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-spark" />
-            LIVE ENGINE
+            {{ l('LIVE ENGINE', 'MOTEUR LIVE') }}
           </span>
           <button
-            class="p-1 text-text-muted transition-colors hover:text-text-primary"
-            title="Copy snippet"
+            class="cursor-pointer p-1 text-text-muted transition-colors hover:text-text-primary"
+            :title="l('Copy snippet', 'Copier le snippet')"
             @click="copy"
           >{{ copied ? '✓' : '⧉' }}</button>
         </div>

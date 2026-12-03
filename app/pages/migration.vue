@@ -1,5 +1,7 @@
 <script setup lang="ts">
-useHead({ title: 'Migration Tool — Corten' })
+const { l } = useI18n()
+
+useHead({ title: computed(() => l('Migration Tool — Corten', 'Outil de migration — Corten')) })
 
 // Simulator inputs
 const docs = ref(45_000_000)
@@ -156,41 +158,53 @@ zero_allocation_guards = true`
 }
 
 // Migration phases
-const phases = [
-  { num: '1', label: 'Schema & Collection Discovery', tag: 'Instant (100%)', tagClass: 'text-amber-spark', barColor: 'bg-amber-spark', barWidth: 'w-full' },
-  { num: '2', label: 'Firebase Auth & Passkeys Mapping', tag: 'scrypt → Argon2id', tagClass: 'text-text-muted', barColor: 'bg-rust-light', barWidth: 'w-full' },
-  { num: '3', label: 'Dual-Write CDC Replication Bridge', tag: '0-downtime hot sync', tagClass: 'text-amber-spark', barColor: 'bg-rust-core', barWidth: 'w-full' },
-  { num: '4', label: 'Bulk Stream & Roaring Bitmap Indexing', tag: () => `Parallel ${threads.value}-core workers`, tagClass: 'text-text-muted', barColor: 'bg-rust-light', barWidth: 'w-4/5' },
-  { num: '5', label: 'Cutover Verification & DNS Pointer Switch', tag: 'Automated health-check', tagClass: 'text-text-muted', barColor: 'bg-charcoal-surface', barWidth: 'w-1/3' },
-]
+const phases = computed(() => [
+  { num: '1', label: l('Schema & Collection Discovery', 'Découverte des schémas & collections'), tag: l('Instant (100%)', 'Instantané (100 %)'), tagClass: 'text-amber-spark', barColor: 'bg-amber-spark', barWidth: 'w-full' },
+  { num: '2', label: l('Firebase Auth & Passkeys Mapping', 'Correspondance Firebase Auth & Passkeys'), tag: 'scrypt → Argon2id', tagClass: 'text-text-muted', barColor: 'bg-rust-light', barWidth: 'w-full' },
+  { num: '3', label: l('Dual-Write CDC Replication Bridge', 'Pont de réplication CDC double-écriture'), tag: l('0-downtime hot sync', 'Sync à chaud 0-downtime'), tagClass: 'text-amber-spark', barColor: 'bg-rust-core', barWidth: 'w-full' },
+  { num: '4', label: l('Bulk Stream & Roaring Bitmap Indexing', 'Flux massif & indexation Roaring Bitmap'), tag: l(`Parallel ${threads.value}-core workers`, `Workers parallèles ${threads.value} cœurs`), tagClass: 'text-text-muted', barColor: 'bg-rust-light', barWidth: 'w-4/5' },
+  { num: '5', label: l('Cutover Verification & DNS Pointer Switch', 'Vérification de bascule & pointage DNS'), tag: l('Automated health-check', 'Health-check automatisé'), tagClass: 'text-text-muted', barColor: 'bg-charcoal-surface', barWidth: 'w-1/3' },
+])
 
 // FAQ
-const faqs = [
+const faqs = computed(() => [
   {
     icon: '↺',
     iconClass: 'text-amber-spark',
-    q: 'Can I safely roll back if our application encounters issues?',
-    a: 'Yes. With Live Dual-Write Shadow Replication enabled, writes continue to commit synchronously to both Firebase and Corten. You can switch your DNS endpoint back to Firebase in seconds without losing any data written during the migration window.',
+    q: l('Can I safely roll back if our application encounters issues?', 'Puis-je revenir en arrière en toute sécurité en cas de problème ?'),
+    a: l(
+      'Yes. With Live Dual-Write Shadow Replication enabled, writes continue to commit synchronously to both Firebase and Corten. You can switch your DNS endpoint back to Firebase in seconds without losing any data written during the migration window.',
+      'Oui. Avec la réplication miroir double-écriture activée, les écritures continuent d’être validées de façon synchrone sur Firebase et Corten. Vous pouvez rebasculer votre endpoint DNS vers Firebase en quelques secondes sans perte de données.',
+    ),
   },
   {
     icon: '⚿',
     iconClass: 'text-rust-light',
-    q: 'How are Firebase Auth password hashes transferred?',
-    a: 'Corten includes an automated scrypt-compatible verification bridge. When users authenticate for the first time on Corten, their modified Firebase scrypt hash is verified and transparently upgraded to modern Argon2id or WebAuthn Passkeys.',
+    q: l('How are Firebase Auth password hashes transferred?', 'Comment les empreintes de mots de passe Firebase Auth sont-elles transférées ?'),
+    a: l(
+      'Corten includes an automated scrypt-compatible verification bridge. When users authenticate for the first time on Corten, their modified Firebase scrypt hash is verified and transparently upgraded to modern Argon2id or WebAuthn Passkeys.',
+      'Corten intègre un pont de vérification compatible scrypt. Lors de la première connexion d’un utilisateur sur Corten, son hash scrypt Firebase est vérifié puis mis à niveau de façon transparente vers Argon2id ou WebAuthn Passkeys.',
+    ),
   },
   {
     icon: '⇄',
     iconClass: 'text-amber-spark',
-    q: 'How does Corten handle concurrent write conflicts?',
-    a: 'Corten utilizes a monotonic Lamport timestamp vector coupled with RocksDB transactional write batches. In split-brain scenarios, deterministic Last-Write-Wins (LWW) or custom Rust conflict-resolver plugins settle updates down to the microsecond.',
+    q: l('How does Corten handle concurrent write conflicts?', 'Comment Corten gère-t-il les conflits d’écriture simultanés ?'),
+    a: l(
+      'Corten utilizes a monotonic Lamport timestamp vector coupled with RocksDB transactional write batches. In split-brain scenarios, deterministic Last-Write-Wins (LWW) or custom Rust conflict-resolver plugins settle updates down to the microsecond.',
+      'Corten utilise un vecteur d’horodatage Lamport monotone couplé à des lots d’écriture transactionnels. En cas de conflit, une résolution déterministe Last-Write-Wins (LWW) ou des plugins Rust personnalisés arbitrent à la microseconde près.',
+    ),
   },
   {
     icon: '▣',
     iconClass: 'text-rust-light',
-    q: 'Can we run migrations into an on-premise air-gapped cluster?',
-    a: 'Absolutely. The CLI supports <code class="font-code-inline text-code-inline bg-charcoal-base rounded px-1 text-text-primary">--export-offline-archive</code> to generate compacted Zstandard chunks for physical transport onto sovereign or isolated Corten bare-metal servers.',
+    q: l('Can we run migrations into an on-premise air-gapped cluster?', 'Pouvons-nous exécuter des migrations vers un cluster on-premise air-gapped ?'),
+    a: l(
+      'Absolutely. The CLI supports <code class="font-code-inline text-code-inline bg-charcoal-base rounded px-1 text-text-primary">--export-offline-archive</code> to generate compacted Zstandard chunks for physical transport onto sovereign or isolated Corten bare-metal servers.',
+      'Tout à fait. La CLI prend en charge <code class="font-code-inline text-code-inline bg-charcoal-base rounded px-1 text-text-primary">--export-offline-archive</code> pour générer des archives Zstandard compactées destinées au transport physique vers des serveurs bare-metal souverains ou isolés.',
+    ),
   },
-]
+])
 </script>
 
 <template>
@@ -204,19 +218,22 @@ const faqs = [
         <div class="flex flex-wrap items-center gap-space-sm">
           <span class="inline-flex items-center gap-space-xs rounded bg-charcoal-surface px-space-sm py-0.5 font-label-caps text-label-caps uppercase text-rust-light shadow-sm">
             <span class="h-1.5 w-1.5 animate-ping rounded-full bg-amber-spark" />
-            ZERO-DOWNTIME DUAL-WRITE ENGINE • AUTOMATED CEL TO WASM TRANSPILER
+            {{ l('ZERO-DOWNTIME DUAL-WRITE ENGINE • AUTOMATED CEL TO WASM TRANSPILER', 'MOTEUR DOUBLE-ÉCRITURE 0-DOWNTIME • TRANSPILEUR CEL VERS WASM AUTOMATISÉ') }}
           </span>
           <span class="inline-flex items-center gap-space-xs rounded bg-surface-container-high px-space-sm py-0.5 font-label-caps text-label-caps text-on-surface-variant">
-            ENGINE VERSION 2.8.4
+            {{ l('ENGINE VERSION 2.8.4', 'MOTEUR VERSION 2.8.4') }}
           </span>
         </div>
 
         <div class="flex max-w-4xl flex-col gap-space-sm">
           <h1 class="font-display text-display tracking-tight text-text-primary">
-            Firebase to Corten Migration Calculator &amp; Transfer Simulator
+            {{ l('Firebase to Corten Migration Calculator & Transfer Simulator', 'Calculateur de migration Firebase vers Corten & simulateur de transfert') }}
           </h1>
           <p class="font-body-lg text-body-lg leading-relaxed text-text-muted">
-            Simulate collection transfer durations, estimate instant TCO savings on egress &amp; read fees, translate CEL security rules to Rust WASM Guards, and generate your production migration script in real time.
+            {{ l(
+              'Simulate collection transfer durations, estimate instant TCO savings on egress & read fees, translate CEL security rules to Rust WASM Guards, and generate your production migration script in real time.',
+              'Simulez les durées de transfert de collections, estimez vos économies TCO sur les frais d’egress et de lecture, traduisez vos règles CEL en gardes Rust WASM et générez votre script de migration en temps réel.',
+            ) }}
           </p>
         </div>
 
@@ -227,28 +244,28 @@ const faqs = [
               <span class="font-code-inline text-[18px]">⚡</span>
             </div>
             <div class="flex min-w-0 flex-col">
-              <span class="font-label-caps text-label-caps truncate uppercase text-text-muted">Throughput Max</span>
-              <span class="font-code-inline text-code-inline truncate font-semibold text-text-primary">120,000 docs/sec</span>
+              <span class="font-label-caps text-label-caps truncate uppercase text-text-muted">{{ l('Throughput Max', 'Débit max') }}</span>
+              <span class="font-code-inline text-code-inline truncate font-semibold text-text-primary">{{ l('120,000 docs/sec', '120 000 docs/sec') }}</span>
             </div>
           </div>
           <div class="flex items-center gap-space-sm rounded bg-surface-container-low p-space-sm shadow-sm">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-charcoal-surface font-code-inline text-[18px]">⊘</div>
             <div class="flex min-w-0 flex-col">
-              <span class="font-label-caps text-label-caps truncate uppercase text-text-muted">Network Egress</span>
-              <span class="font-code-inline text-code-inline truncate font-semibold text-text-primary">$0.00 / Zero Cost</span>
+              <span class="font-label-caps text-label-caps truncate uppercase text-text-muted">{{ l('Network Egress', 'Egress réseau') }}</span>
+              <span class="font-code-inline text-code-inline truncate font-semibold text-text-primary">{{ l('$0.00 / Zero Cost', '0,00 $ / Sans frais') }}</span>
             </div>
           </div>
           <div class="flex items-center gap-space-sm rounded bg-surface-container-low p-space-sm shadow-sm">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-charcoal-surface font-code-inline text-[18px] text-rust-light">⇄</div>
             <div class="flex min-w-0 flex-col">
-              <span class="font-label-caps text-label-caps truncate uppercase text-text-muted">Ingestion Pipe</span>
-              <span class="font-code-inline text-code-inline truncate font-semibold text-text-primary">Dual-Write Ingestion</span>
+              <span class="font-label-caps text-label-caps truncate uppercase text-text-muted">{{ l('Ingestion Pipe', 'Pipeline d’ingestion') }}</span>
+              <span class="font-code-inline text-code-inline truncate font-semibold text-text-primary">{{ l('Dual-Write Ingestion', 'Ingestion double-écriture') }}</span>
             </div>
           </div>
           <div class="flex items-center gap-space-sm rounded bg-surface-container-low p-space-sm shadow-sm">
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-charcoal-surface font-code-inline text-[18px] text-amber-spark">▦</div>
             <div class="flex min-w-0 flex-col">
-              <span class="font-label-caps text-label-caps truncate uppercase text-text-muted">Storage Core</span>
+              <span class="font-label-caps text-label-caps truncate uppercase text-text-muted">{{ l('Storage Core', 'Moteur de stockage') }}</span>
               <span class="font-code-inline text-code-inline truncate font-semibold text-text-primary">Roaring RocksDB</span>
             </div>
           </div>
@@ -265,14 +282,14 @@ const faqs = [
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-space-sm">
                 <span class="font-code-inline text-rust-light">≡</span>
-                <h2 class="font-headline-sm text-headline-sm text-text-primary">1. Workload Parameters</h2>
+                <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('1. Workload Parameters', '1. Paramètres de charge') }}</h2>
               </div>
-              <span class="font-label-caps text-label-caps uppercase text-text-muted">REALTIME SIMULATOR</span>
+              <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('REALTIME SIMULATOR', 'SIMULATEUR TEMPS RÉEL') }}</span>
             </div>
 
             <!-- Presets -->
             <div class="flex flex-col gap-space-xs">
-              <label class="font-label-caps text-label-caps uppercase text-on-surface-variant">Quick Configuration Presets</label>
+              <label class="font-label-caps text-label-caps uppercase text-on-surface-variant">{{ l('Quick Configuration Presets', 'Préréglages rapides') }}</label>
               <div class="grid grid-cols-3 gap-space-xs">
                 <button
                   v-for="(p, key) in presets"
@@ -285,10 +302,10 @@ const faqs = [
                   @click="applyPreset(key as keyof typeof presets)"
                 >
                   <span class="font-label-md text-label-md font-semibold text-text-primary group-hover:text-amber-spark" :class="activePreset === key ? 'text-amber-spark' : ''">
-                    {{ key === 'startup' ? 'Startup' : key === 'scaleup' ? 'Scale-up SaaS' : 'Enterprise' }}
+                    {{ key === 'startup' ? 'Startup' : key === 'scaleup' ? 'Scale-up SaaS' : l('Enterprise', 'Entreprise') }}
                   </span>
                   <span class="font-body-sm text-body-sm truncate text-text-muted">
-                    {{ key === 'startup' ? '5M docs • 50 GB' : key === 'scaleup' ? '45M docs • 380 GB' : '250M docs • 2.5 TB' }}
+                    {{ key === 'startup' ? l('5M docs • 50 GB', '5 M docs • 50 Go') : key === 'scaleup' ? l('45M docs • 380 GB', '45 M docs • 380 Go') : l('250M docs • 2.5 TB', '250 M docs • 2,5 To') }}
                   </span>
                 </button>
               </div>
@@ -298,7 +315,7 @@ const faqs = [
             <div class="flex flex-col gap-space-xs rounded bg-surface-container p-space-sm">
               <div class="flex items-center justify-between">
                 <span class="font-label-md text-label-md flex items-center gap-1.5 text-text-primary">
-                  <span class="font-code-inline text-[18px] text-rust-light">▦</span> Total Document Count
+                  <span class="font-code-inline text-[18px] text-rust-light">▦</span> {{ l('Total Document Count', 'Nombre total de documents') }}
                 </span>
                 <span class="font-code-inline text-code-inline font-bold text-amber-spark">{{ docs.toLocaleString('en-US') }} docs</span>
               </div>
@@ -314,15 +331,15 @@ const faqs = [
             <div class="flex flex-col gap-space-xs rounded bg-surface-container p-space-sm">
               <div class="flex items-center justify-between">
                 <span class="font-label-md text-label-md flex items-center gap-1.5 text-text-primary">
-                  <span class="font-code-inline text-[18px] text-rust-light">◫</span> Total Storage Volume (GB)
+                  <span class="font-code-inline text-[18px] text-rust-light">◫</span> {{ l('Total Storage Volume (GB)', 'Volume de stockage total (Go)') }}
                 </span>
-                <span class="font-code-inline text-code-inline font-bold text-amber-spark">{{ storage.toLocaleString('en-US') }} GB</span>
+                <span class="font-code-inline text-code-inline font-bold text-amber-spark">{{ storage.toLocaleString('en-US') }} {{ l('GB', 'Go') }}</span>
               </div>
               <input v-model.number="storage" type="range" min="1" max="10000" step="10" class="h-1.5 w-full cursor-pointer appearance-none rounded bg-charcoal-surface accent-rust-core">
               <div class="font-label-caps text-label-caps flex justify-between text-text-muted">
-                <span>1 GB</span>
-                <span>5,000 GB (5 TB)</span>
-                <span>10,000 GB (10 TB)</span>
+                <span>{{ l('1 GB', '1 Go') }}</span>
+                <span>{{ l('5,000 GB (5 TB)', '5 000 Go (5 To)') }}</span>
+                <span>{{ l('10,000 GB (10 TB)', '10 000 Go (10 To)') }}</span>
               </div>
             </div>
 
@@ -330,9 +347,9 @@ const faqs = [
             <div class="flex flex-col gap-space-xs rounded bg-surface-container p-space-sm">
               <div class="flex items-center justify-between">
                 <span class="font-label-md text-label-md flex items-center gap-1.5 text-text-primary">
-                  <span class="font-code-inline text-[18px] text-rust-light">◉</span> Concurrent Active Listeners
+                  <span class="font-code-inline text-[18px] text-rust-light">◉</span> {{ l('Concurrent Active Listeners', 'Écouteurs actifs simultanés') }}
                 </span>
-                <span class="font-code-inline text-code-inline font-bold text-amber-spark">{{ listeners.toLocaleString('en-US') }} clients</span>
+                <span class="font-code-inline text-code-inline font-bold text-amber-spark">{{ listeners.toLocaleString('en-US') }} {{ l('clients', 'clients') }}</span>
               </div>
               <input v-model.number="listeners" type="range" min="500" max="100000" step="500" class="h-1.5 w-full cursor-pointer appearance-none rounded bg-charcoal-surface accent-rust-core">
               <div class="font-label-caps text-label-caps flex justify-between text-text-muted">
@@ -346,15 +363,15 @@ const faqs = [
             <div class="flex flex-col gap-space-xs rounded bg-surface-container p-space-sm">
               <div class="flex items-center justify-between">
                 <span class="font-label-md text-label-md flex items-center gap-1.5 text-text-primary">
-                  <span class="font-code-inline text-[18px] text-rust-light">$</span> Current Firebase Spend ($/mo)
+                  <span class="font-code-inline text-[18px] text-rust-light">$</span> {{ l('Current Firebase Spend ($/mo)', 'Dépense Firebase actuelle ($/mois)') }}
                 </span>
-                <span class="font-code-inline text-code-inline font-bold text-amber-spark">${{ bill.toLocaleString('en-US') }} / mo</span>
+                <span class="font-code-inline text-code-inline font-bold text-amber-spark">${{ bill.toLocaleString('en-US') }} {{ l('/ mo', '/ mois') }}</span>
               </div>
               <input v-model.number="bill" type="range" min="200" max="50000" step="50" class="h-1.5 w-full cursor-pointer appearance-none rounded bg-charcoal-surface accent-rust-core">
               <div class="font-label-caps text-label-caps flex justify-between text-text-muted">
-                <span>$200/mo</span>
-                <span>$25,000/mo</span>
-                <span>$50,000/mo</span>
+                <span>{{ l('$200/mo', '200 $/mois') }}</span>
+                <span>{{ l('$25,000/mo', '25 000 $/mois') }}</span>
+                <span>{{ l('$50,000/mo', '50 000 $/mois') }}</span>
               </div>
             </div>
 
@@ -363,60 +380,60 @@ const faqs = [
               <div class="flex flex-col gap-space-xs rounded bg-surface-container p-space-sm">
                 <div class="flex items-center justify-between">
                   <span class="font-label-md text-label-md flex items-center gap-1 text-text-primary">
-                    <span class="font-code-inline text-[16px] text-rust-light">≡≡</span> Worker Threads
+                    <span class="font-code-inline text-[16px] text-rust-light">≡≡</span> {{ l('Worker Threads', 'Threads workers') }}
                   </span>
-                  <span class="font-code-inline text-code-inline font-semibold text-amber-spark">{{ threads }} Workers</span>
+                  <span class="font-code-inline text-code-inline font-semibold text-amber-spark">{{ threads }} {{ l('Workers', 'Workers') }}</span>
                 </div>
                 <input v-model.number="threads" type="range" min="4" max="64" step="4" class="h-1.5 w-full cursor-pointer appearance-none rounded bg-charcoal-surface accent-rust-core">
               </div>
               <div class="flex flex-col gap-space-xs rounded bg-surface-container p-space-sm">
                 <label class="font-label-md text-label-md flex items-center gap-1 text-text-primary">
-                  <span class="font-code-inline text-[16px] text-rust-light">≫</span> Ingestion Link Speed
+                  <span class="font-code-inline text-[16px] text-rust-light">≫</span> {{ l('Ingestion Link Speed', 'Débit du lien d’ingestion') }}
                 </label>
                 <select v-model="pipe" class="w-full cursor-pointer rounded bg-charcoal-base p-space-xs font-code-inline text-code-inline text-text-primary outline-none">
-                  <option value="1">1.0 Gbps Standard Pipe</option>
-                  <option value="2.5">2.5 Gbps Fiber Link</option>
-                  <option value="10">10 Gbps Direct Connect</option>
-                  <option value="20">Air-Gapped NVMe Import</option>
+                  <option value="1">{{ l('1.0 Gbps Standard Pipe', 'Lien standard 1,0 Gbps') }}</option>
+                  <option value="2.5">{{ l('2.5 Gbps Fiber Link', 'Lien fibre 2,5 Gbps') }}</option>
+                  <option value="10">{{ l('10 Gbps Direct Connect', 'Connexion directe 10 Gbps') }}</option>
+                  <option value="20">{{ l('Air-Gapped NVMe Import', 'Import NVMe Air-Gapped') }}</option>
                 </select>
               </div>
             </div>
 
             <!-- Pipeline options -->
             <div class="flex flex-col gap-space-sm pt-space-sm">
-              <span class="font-label-caps text-label-caps uppercase text-on-surface-variant">Pipeline Options</span>
+              <span class="font-label-caps text-label-caps uppercase text-on-surface-variant">{{ l('Pipeline Options', 'Options du pipeline') }}</span>
               <div class="flex flex-col gap-space-xs">
                 <label class="flex cursor-pointer items-center gap-space-sm rounded bg-surface-container p-space-xs transition-colors hover:bg-surface-container-high">
                   <input v-model="ingestionMode" type="radio" value="dualwrite" class="h-4 w-4 cursor-pointer accent-rust-core">
                   <div class="flex flex-col">
-                    <span class="font-label-md text-label-md font-medium text-text-primary">Live Dual-Write Shadow Replication</span>
-                    <span class="font-body-sm text-body-sm text-text-muted">Zero-downtime hot sync with bidirectional CDC conflict resolution</span>
+                    <span class="font-label-md text-label-md font-medium text-text-primary">{{ l('Live Dual-Write Shadow Replication', 'Réplication miroir double-écriture à chaud') }}</span>
+                    <span class="font-body-sm text-body-sm text-text-muted">{{ l('Zero-downtime hot sync with bidirectional CDC conflict resolution', 'Synchronisation à chaud 0-downtime avec résolution CDC bidirectionnelle') }}</span>
                   </div>
                 </label>
                 <label class="flex cursor-pointer items-center gap-space-sm rounded bg-surface-container p-space-xs transition-colors hover:bg-surface-container-high">
                   <input v-model="ingestionMode" type="radio" value="snapshot" class="h-4 w-4 cursor-pointer accent-rust-core">
                   <div class="flex flex-col">
-                    <span class="font-label-md text-label-md font-medium text-text-primary">Offline Snapshot Bulk Stream</span>
-                    <span class="font-body-sm text-body-sm text-text-muted">Direct binary stream for scheduled maintenance window</span>
+                    <span class="font-label-md text-label-md font-medium text-text-primary">{{ l('Offline Snapshot Bulk Stream', 'Flux massif de snapshot hors ligne') }}</span>
+                    <span class="font-body-sm text-body-sm text-text-muted">{{ l('Direct binary stream for scheduled maintenance window', 'Flux binaire direct pour fenêtre de maintenance planifiée') }}</span>
                   </div>
                 </label>
               </div>
               <div class="grid grid-cols-1 gap-space-xs pt-space-xs md:grid-cols-2">
                 <label class="flex cursor-pointer items-center gap-space-xs rounded bg-surface-container p-space-xs hover:bg-surface-container-high">
                   <input v-model="transpileCel" type="checkbox" class="h-4 w-4 cursor-pointer rounded accent-rust-core">
-                  <span class="font-body-sm text-body-sm text-text-primary">Transpile CEL to WASM</span>
+                  <span class="font-body-sm text-body-sm text-text-primary">{{ l('Transpile CEL to WASM', 'Transpiler CEL vers WASM') }}</span>
                 </label>
                 <label class="flex cursor-pointer items-center gap-space-xs rounded bg-surface-container p-space-xs hover:bg-surface-container-high">
                   <input v-model="preserveTimestamps" type="checkbox" class="h-4 w-4 cursor-pointer rounded accent-rust-core">
-                  <span class="font-body-sm text-body-sm text-text-primary">Preserve Timestamps</span>
+                  <span class="font-body-sm text-body-sm text-text-primary">{{ l('Preserve Timestamps', 'Préserver les horodatages') }}</span>
                 </label>
                 <label class="flex cursor-pointer items-center gap-space-xs rounded bg-surface-container p-space-xs hover:bg-surface-container-high">
                   <input v-model="roaringBitmaps" type="checkbox" class="h-4 w-4 cursor-pointer rounded accent-rust-core">
-                  <span class="font-body-sm text-body-sm text-text-primary">Roaring Bitmap Indexing</span>
+                  <span class="font-body-sm text-body-sm text-text-primary">{{ l('Roaring Bitmap Indexing', 'Indexation Roaring Bitmap') }}</span>
                 </label>
                 <label class="flex cursor-pointer items-center gap-space-xs rounded bg-surface-container p-space-xs hover:bg-surface-container-high">
                   <input v-model="verifyChecksums" type="checkbox" class="h-4 w-4 cursor-pointer rounded accent-rust-core">
-                  <span class="font-body-sm text-body-sm text-text-primary">xxHash64 Verification</span>
+                  <span class="font-body-sm text-body-sm text-text-primary">{{ l('xxHash64 Verification', 'Vérification xxHash64') }}</span>
                 </label>
               </div>
             </div>
@@ -430,28 +447,28 @@ const faqs = [
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-space-xs">
                 <span class="h-2.5 w-2.5 animate-pulse rounded-full bg-amber-spark" />
-                <span class="font-label-caps text-label-caps font-bold uppercase tracking-wider text-rust-light">PROJECTED TRANSFER DURATION</span>
+                <span class="font-label-caps text-label-caps font-bold uppercase tracking-wider text-rust-light">{{ l('PROJECTED TRANSFER DURATION', 'DURÉE DE TRANSFERT ESTIMÉE') }}</span>
               </div>
               <span class="font-code-inline text-code-inline rounded bg-charcoal-base px-2 py-0.5 text-text-muted">LIVE STREAM V1</span>
             </div>
             <div class="flex items-baseline gap-space-sm">
               <span class="font-display text-display font-extrabold tracking-tight text-rust-light">{{ formatTime(durationSeconds) }}</span>
-              <span class="font-label-md text-label-md text-text-muted">wall-clock transfer</span>
+              <span class="font-label-md text-label-md text-text-muted">{{ l('wall-clock transfer', 'temps réel de transfert') }}</span>
             </div>
             <div class="grid grid-cols-2 gap-space-sm pt-space-xs md:grid-cols-3">
               <div class="flex flex-col rounded bg-surface-container p-space-sm">
-                <span class="font-label-caps text-label-caps uppercase text-text-muted">Throughput</span>
+                <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Throughput', 'Débit') }}</span>
                 <span class="font-code-inline text-code-inline font-bold text-text-primary">{{ throughput.toLocaleString('en-US') }} docs/s</span>
-                <span class="font-body-sm text-body-sm text-text-muted">{{ bandwidth }} MB/sec</span>
+                <span class="font-body-sm text-body-sm text-text-muted">{{ bandwidth }} {{ l('MB/sec', 'Mo/sec') }}</span>
               </div>
               <div class="flex flex-col rounded bg-surface-container p-space-sm">
-                <span class="font-label-caps text-label-caps uppercase text-text-muted">Egress Surcharge</span>
+                <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Egress Surcharge', 'Surcoût egress') }}</span>
                 <span class="font-code-inline text-code-inline font-bold text-amber-spark">$0.00</span>
-                <span class="font-body-sm text-body-sm text-text-muted">Zero-tax Corten engine</span>
+                <span class="font-body-sm text-body-sm text-text-muted">{{ l('Zero-tax Corten engine', 'Moteur Corten sans taxe') }}</span>
               </div>
               <div class="col-span-2 flex flex-col rounded bg-surface-container p-space-sm md:col-span-1">
-                <span class="font-label-caps text-label-caps uppercase text-text-muted">Memory Footprint</span>
-                <span class="font-code-inline text-code-inline font-bold text-text-primary">&lt; 140 MB RSS</span>
+                <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Memory Footprint', 'Empreinte mémoire') }}</span>
+                <span class="font-code-inline text-code-inline font-bold text-text-primary">{{ l('< 140 MB RSS', '< 140 Mo RSS') }}</span>
                 <span class="font-body-sm text-body-sm text-text-muted">Zerocopy mmap</span>
               </div>
             </div>
@@ -462,53 +479,53 @@ const faqs = [
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-space-sm">
                 <span class="font-code-inline text-amber-spark">$</span>
-                <h3 class="font-headline-sm text-headline-sm text-text-primary">Instant TCO &amp; Cost Reduction</h3>
+                <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Instant TCO & Cost Reduction', 'Réduction TCO & coûts immédiate') }}</h3>
               </div>
-              <span class="font-label-caps text-label-caps uppercase text-text-muted">ANNUALIZED RUN-RATE</span>
+              <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('ANNUALIZED RUN-RATE', 'PROJECTION ANNUELLE') }}</span>
             </div>
 
             <div class="grid grid-cols-1 gap-space-md md:grid-cols-2">
               <div class="flex flex-col rounded bg-surface-container p-space-md">
                 <div class="flex items-center justify-between">
-                  <span class="font-label-caps text-label-caps uppercase text-text-muted">Firebase Blaze Spend</span>
+                  <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Firebase Blaze Spend', 'Dépense Firebase Blaze') }}</span>
                   <span class="font-code-inline text-[18px] text-rust-deep">↗</span>
                 </div>
                 <span class="font-headline-lg text-headline-lg mt-1 font-bold text-text-primary">
-                  ${{ bill.toLocaleString('en-US') }} <span class="font-body-sm text-body-sm font-normal text-text-muted">/ mo</span>
+                  ${{ bill.toLocaleString('en-US') }} <span class="font-body-sm text-body-sm font-normal text-text-muted">{{ l('/ mo', '/ mois') }}</span>
                 </span>
-                <span class="font-code-inline text-code-inline text-text-muted">${{ firebaseAnnual.toLocaleString('en-US') }} / year cumulative</span>
+                <span class="font-code-inline text-code-inline text-text-muted">${{ firebaseAnnual.toLocaleString('en-US') }} {{ l('/ year cumulative', '/ an cumulé') }}</span>
               </div>
               <div class="flex flex-col rounded bg-surface-container-high p-space-md shadow-sm">
                 <div class="flex items-center justify-between">
-                  <span class="font-label-caps text-label-caps font-semibold uppercase text-amber-spark">Corten Self-Hosted</span>
+                  <span class="font-label-caps text-label-caps font-semibold uppercase text-amber-spark">{{ l('Corten Self-Hosted', 'Corten auto-hébergé') }}</span>
                   <span class="font-code-inline text-[18px] text-amber-spark">✓</span>
                 </div>
                 <span class="font-headline-lg text-headline-lg mt-1 font-bold text-amber-spark">
-                  ${{ cortenMonthly.toLocaleString('en-US') }} <span class="font-body-sm text-body-sm font-normal text-text-muted">/ mo</span>
+                  ${{ cortenMonthly.toLocaleString('en-US') }} <span class="font-body-sm text-body-sm font-normal text-text-muted">{{ l('/ mo', '/ mois') }}</span>
                 </span>
-                <span class="font-code-inline text-code-inline text-text-muted">${{ cortenAnnual.toLocaleString('en-US') }} / year infrastructure</span>
+                <span class="font-code-inline text-code-inline text-text-muted">${{ cortenAnnual.toLocaleString('en-US') }} {{ l('/ year infrastructure', '/ an d’infrastructure') }}</span>
               </div>
             </div>
 
             <div class="flex flex-col items-start justify-between gap-space-sm rounded bg-charcoal-surface p-space-md md:flex-row md:items-center">
               <div class="flex flex-col">
-                <span class="font-label-caps text-label-caps uppercase text-on-surface-variant">Net Projected Annual Savings</span>
-                <span class="font-headline-md text-headline-md font-extrabold text-primary">${{ savingsAnnual.toLocaleString('en-US') }} / year ({{ reductionPercent }}% reduction)</span>
+                <span class="font-label-caps text-label-caps uppercase text-on-surface-variant">{{ l('Net Projected Annual Savings', 'Économies annuelles nettes estimées') }}</span>
+                <span class="font-headline-md text-headline-md font-extrabold text-primary">${{ savingsAnnual.toLocaleString('en-US') }} {{ l(`/ year (${reductionPercent}% reduction)`, `/ an (${reductionPercent} % de réduction)`) }}</span>
               </div>
               <div class="flex flex-col items-start md:items-end">
-                <span class="font-label-caps text-label-caps uppercase text-text-muted">Payback Timeline</span>
-                <span class="font-code-inline text-code-inline font-bold text-amber-spark">&lt; {{ daysPayback }} days of run-rate</span>
+                <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Payback Timeline', 'Retour sur investissement') }}</span>
+                <span class="font-code-inline text-code-inline font-bold text-amber-spark">&lt; {{ daysPayback }} {{ l('days of run-rate', 'jours d’exploitation') }}</span>
               </div>
             </div>
 
             <div class="grid grid-cols-2 gap-space-sm pt-space-xs">
               <div class="font-body-sm text-body-sm flex items-center gap-space-xs text-text-muted">
                 <span class="text-amber-spark">✓</span>
-                <span>100% Read Bombs Avoided</span>
+                <span>{{ l('100% Read Bombs Avoided', '100 % des Read Bombs évitées') }}</span>
               </div>
               <div class="font-body-sm text-body-sm flex items-center gap-space-xs text-text-muted">
                 <span class="text-amber-spark">✓</span>
-                <span>Unlimited Real-time Listeners</span>
+                <span>{{ l('Unlimited Real-time Listeners', 'Écouteurs temps réel illimités') }}</span>
               </div>
             </div>
           </div>
@@ -518,9 +535,9 @@ const faqs = [
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-space-sm">
                 <span class="font-code-inline text-rust-light">≣</span>
-                <h3 class="font-headline-sm text-headline-sm text-text-primary">Automated Migration Phases</h3>
+                <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Automated Migration Phases', 'Phases de migration automatisées') }}</h3>
               </div>
-              <span class="font-code-inline text-code-inline text-amber-spark">5 / 5 STEPS READY</span>
+              <span class="font-code-inline text-code-inline text-amber-spark">{{ l('5 / 5 STEPS READY', '5 / 5 ÉTAPES PRÊTES') }}</span>
             </div>
             <div class="flex flex-col gap-space-sm">
               <div v-for="p in phases" :key="p.num" class="flex items-start gap-space-sm rounded bg-surface-container p-space-xs">
@@ -528,7 +545,7 @@ const faqs = [
                 <div class="flex min-w-0 w-full flex-col">
                   <div class="flex items-center justify-between">
                     <span class="font-label-md text-label-md font-medium text-text-primary">{{ p.label }}</span>
-                    <span class="font-code-inline text-code-inline" :class="p.tagClass">{{ typeof p.tag === 'function' ? p.tag() : p.tag }}</span>
+                    <span class="font-code-inline text-code-inline" :class="p.tagClass">{{ p.tag }}</span>
                   </div>
                   <div class="mt-1 h-1 w-full overflow-hidden rounded bg-charcoal-base">
                     <div class="h-full" :class="[p.barColor, p.barWidth]" />
@@ -548,18 +565,21 @@ const faqs = [
           <div class="flex flex-col gap-space-xs">
             <div class="flex items-center gap-space-xs">
               <span class="h-2 w-2 rounded-full bg-rust-light" />
-              <span class="font-label-caps text-label-caps uppercase text-rust-light">AUTOMATED SECURITY TRANSPILER</span>
+              <span class="font-label-caps text-label-caps uppercase text-rust-light">{{ l('AUTOMATED SECURITY TRANSPILER', 'TRANSPILEUR DE SÉCURITÉ AUTOMATISÉ') }}</span>
             </div>
-            <h2 class="font-headline-lg text-headline-lg text-text-primary">CEL Security Rules to Corten WASM Guard</h2>
+            <h2 class="font-headline-lg text-headline-lg text-text-primary">{{ l('CEL Security Rules to Corten WASM Guard', 'Règles de sécurité CEL vers Corten WASM Guard') }}</h2>
             <p class="max-w-2xl font-body-md text-body-md text-text-muted">
-              Corten transpiles dynamic Firestore CEL rules into native WebAssembly bytecode executed directly in memory before query execution, achieving sub-microsecond evaluation.
+              {{ l(
+                'Corten transpiles dynamic Firestore CEL rules into native WebAssembly bytecode executed directly in memory before query execution, achieving sub-microsecond evaluation.',
+                'Corten transpile vos règles Firestore CEL dynamiques en bytecode WebAssembly natif exécuté directement en mémoire avant la requête, atteignant une évaluation sous-microseconde.',
+              ) }}
             </p>
           </div>
           <div class="flex items-center gap-space-sm rounded bg-surface-container-low px-space-md py-space-sm">
             <span class="font-code-inline text-amber-spark">⚡</span>
             <div class="flex flex-col">
               <span class="font-code-inline text-code-inline font-bold text-amber-spark">0.12 µs vs 18.4 ms (CEL)</span>
-              <span class="font-label-caps text-label-caps uppercase text-text-muted">153× LATENCY REDUCTION • ZERO ALLOC</span>
+              <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('153× LATENCY REDUCTION • ZERO ALLOC', 'LATENCE RÉDUITE 153× • ZÉRO ALLOC') }}</span>
             </div>
           </div>
         </div>
@@ -572,7 +592,7 @@ const faqs = [
                 <span class="font-code-inline text-code-inline font-semibold text-text-primary">firestore.rules</span>
                 <span class="font-label-caps text-label-caps ml-2 uppercase text-text-muted">CEL AST</span>
               </div>
-              <span class="font-code-inline text-code-inline text-[11px] text-rust-light">Legacy Interpreted</span>
+              <span class="font-code-inline text-code-inline text-[11px] text-rust-light">{{ l('Legacy Interpreted', 'Interprété legacy') }}</span>
             </div>
             <div class="overflow-x-auto p-space-md font-code-inline text-code-inline leading-relaxed text-text-muted">
               <pre class="text-[13px] leading-6"><code><span class="text-rust-light">rules_version</span> = <span class="text-amber-spark">'2'</span>;
@@ -595,7 +615,7 @@ const faqs = [
             <div class="flex items-center justify-between bg-charcoal-base px-space-md py-space-xs">
               <div class="flex items-center gap-space-xs">
                 <span class="font-code-inline text-code-inline font-semibold text-text-primary">wasm_guard.rs</span>
-                <span class="font-label-caps text-label-caps ml-2 uppercase text-amber-spark">COMPILED BYTECODE</span>
+                <span class="font-label-caps text-label-caps ml-2 uppercase text-amber-spark">{{ l('COMPILED BYTECODE', 'BYTECODE COMPILÉ') }}</span>
               </div>
               <button
                 type="button"
@@ -603,7 +623,7 @@ const faqs = [
                 :class="guardCopied ? 'text-amber-spark' : 'text-on-surface-variant'"
                 @click="copyRustGuard"
               >
-                <span>{{ guardCopied ? 'Copied!' : 'Copy' }}</span>
+                <span>{{ guardCopied ? l('Copied!', 'Copié !') : l('Copy', 'Copier') }}</span>
               </button>
             </div>
             <div class="overflow-x-auto p-space-md font-code-inline text-code-inline leading-relaxed text-text-muted">
@@ -632,11 +652,14 @@ const faqs = [
         <div class="flex flex-col gap-space-xs">
           <div class="flex items-center gap-space-xs">
             <span class="font-code-inline text-rust-light">▌_</span>
-            <span class="font-label-caps text-label-caps uppercase text-rust-light">PRODUCTION MIGRATION ORCHESTRATOR</span>
+            <span class="font-label-caps text-label-caps uppercase text-rust-light">{{ l('PRODUCTION MIGRATION ORCHESTRATOR', 'ORCHESTRATEUR DE MIGRATION PRODUCTION') }}</span>
           </div>
-          <h2 class="font-headline-lg text-headline-lg text-text-primary">Dynamic CLI Migration Script Generator</h2>
+          <h2 class="font-headline-lg text-headline-lg text-text-primary">{{ l('Dynamic CLI Migration Script Generator', 'Générateur dynamique de script CLI') }}</h2>
           <p class="max-w-3xl font-body-md text-body-md text-text-muted">
-            Generated in real-time matching your concurrency parameters, project authentication flags, and security rule conversion options. Execute directly in your staging or production pipeline.
+            {{ l(
+              'Generated in real-time matching your concurrency parameters, project authentication flags, and security rule conversion options. Execute directly in your staging or production pipeline.',
+              'Généré en temps réel selon vos paramètres de concurrence, options d’authentification projet et conversion des règles de sécurité. Exécutez-le directement dans votre pipeline staging ou production.',
+            ) }}
           </p>
         </div>
 
@@ -648,7 +671,7 @@ const faqs = [
               <span class="h-3 w-3 rounded-full bg-surface-bright" />
               <span class="font-code-inline text-code-inlin ml-3 text-text-muted">corten-cli-v2.8.4 ~ migration-stream.sh</span>
             </div>
-            <span class="font-label-caps text-label-caps uppercase text-amber-spark">READY FOR EXECUTION</span>
+            <span class="font-label-caps text-label-caps uppercase text-amber-spark">{{ l('READY FOR EXECUTION', 'PRÊT À EXÉCUTER') }}</span>
           </div>
 
           <div class="overflow-x-auto bg-surface-container-lowest p-space-lg font-code-inline text-code-inline leading-relaxed text-text-primary">
@@ -671,7 +694,7 @@ const faqs = [
           <div class="flex flex-wrap items-center justify-between gap-space-md bg-charcoal-base px-space-md py-space-sm">
             <div class="font-body-sm text-body-sm flex items-center gap-space-xs text-text-muted">
               <span class="text-amber-spark">✓</span>
-              <span>Dry-run verified for zero schema collisions</span>
+              <span>{{ l('Dry-run verified for zero schema collisions', 'Dry-run vérifié sans collision de schéma') }}</span>
             </div>
             <div class="flex flex-wrap items-center gap-space-sm">
               <button
@@ -680,7 +703,7 @@ const faqs = [
                 @click="runDryRunVerification"
               >
                 <span class="text-amber-spark">▶</span>
-                <span>{{ dryRunState === 'running' ? 'Verifying AST & Schema…' : dryRunState === 'done' ? 'Dry-Run: 100% OK (0 Collisions)' : 'Run Dry-Run Verification' }}</span>
+                <span>{{ dryRunState === 'running' ? l('Verifying AST & Schema…', 'Vérification AST & schéma…') : dryRunState === 'done' ? l('Dry-Run: 100% OK (0 Collisions)', 'Dry-Run : 100 % OK (0 collision)') : l('Run Dry-Run Verification', 'Lancer la vérification Dry-Run') }}</span>
               </button>
               <button
                 type="button"
@@ -688,13 +711,13 @@ const faqs = [
                 @click="downloadTomlConfig"
               >
                 <span>↓</span>
-                <span>Download Config (.toml)</span>
+                <span>{{ l('Download Config (.toml)', 'Télécharger la config (.toml)') }}</span>
               </button>
               <button
                 type="button"
                 class="font-label-md text-label-md inline-flex items-center gap-space-xs rounded bg-rust-core px-space-md py-space-xs font-semibold text-on-primary-container shadow-sm transition-all hover:bg-rust-light"
                 @click="copyMigrationCli"
-              >{{ cliCopied ? 'Copied to Clipboard!' : 'Copy Migration Command' }}</button>
+              >{{ cliCopied ? l('Copied to Clipboard!', 'Copié dans le presse-papiers !') : l('Copy Migration Command', 'Copier la commande de migration') }}</button>
             </div>
           </div>
         </div>
@@ -705,8 +728,8 @@ const faqs = [
     <section class="mx-auto w-full max-w-[1440px] px-margin py-space-2xl">
       <div class="flex flex-col gap-space-lg">
         <div class="flex flex-col gap-space-xs">
-          <span class="font-label-caps text-label-caps uppercase text-rust-light">MIGRATION KNOWLEDGE BASE</span>
-          <h2 class="font-headline-lg text-headline-lg text-text-primary">Frequently Asked Migration Questions</h2>
+          <span class="font-label-caps text-label-caps uppercase text-rust-light">{{ l('MIGRATION KNOWLEDGE BASE', 'BASE DE CONNAISSANCES MIGRATION') }}</span>
+          <h2 class="font-headline-lg text-headline-lg text-text-primary">{{ l('Frequently Asked Migration Questions', 'Questions fréquentes sur la migration') }}</h2>
         </div>
         <div class="grid grid-cols-1 gap-space-md md:grid-cols-2">
           <div v-for="f in faqs" :key="f.q" class="flex flex-col gap-space-xs rounded bg-surface-container-low p-space-md shadow-sm">
@@ -727,21 +750,24 @@ const faqs = [
         <div class="flex max-w-2xl flex-col gap-space-sm">
           <div class="flex items-center gap-space-xs">
             <span class="h-2 w-2 rounded-full bg-amber-spark" />
-            <span class="font-label-caps text-label-caps uppercase text-amber-spark">START RISK-FREE IN 10 MINUTES</span>
+            <span class="font-label-caps text-label-caps uppercase text-amber-spark">{{ l('START RISK-FREE IN 10 MINUTES', 'DÉMARREZ SANS RISQUE EN 10 MINUTES') }}</span>
           </div>
           <h2 class="font-headline-lg text-headline-lg font-bold text-text-primary">
-            Ready to migrate from Firebase? Run a live trial.
+            {{ l('Ready to migrate from Firebase? Run a live trial.', 'Prêt à migrer depuis Firebase ? Lancez un essai en direct.') }}
           </h2>
           <p class="font-body-md text-body-md text-text-muted">
-            Execute a non-destructive dry run migration on our sandboxed high-performance cluster or talk directly to our systems infrastructure architects.
+            {{ l(
+              'Execute a non-destructive dry run migration on our sandboxed high-performance cluster or talk directly to our systems infrastructure architects.',
+              'Exécutez une migration à blanc non destructive sur notre cluster sandbox haute performance ou échangez directement avec nos architectes infrastructure.',
+            ) }}
           </p>
         </div>
         <div class="flex w-full flex-col items-center gap-space-md sm:w-auto sm:flex-row sm:flex-shrink-0">
           <button type="button" class="font-label-md text-label-md inline-flex w-full items-center justify-center rounded bg-rust-core px-space-xl py-space-md font-semibold text-on-primary-container shadow-md transition-all hover:bg-rust-light sm:w-auto">
-            Start Test Migration
+            {{ l('Start Test Migration', 'Lancer une migration test') }}
           </button>
           <button type="button" class="font-label-md text-label-md inline-flex w-full items-center justify-center rounded bg-charcoal-surface px-space-xl py-space-md text-text-primary transition-all hover:bg-surface-container-high sm:w-auto">
-            Schedule Architect Review
+            {{ l('Schedule Architect Review', 'Planifier une revue d’architecture') }}
           </button>
         </div>
       </div>

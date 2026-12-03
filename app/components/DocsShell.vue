@@ -17,17 +17,19 @@ const props = defineProps<{
   editPath?: string
 }>()
 
+const { t } = useI18n()
+
 const sections = [
-  { label: 'Getting Started', to: '/docs' },
-  { label: 'Authentication', to: '/docs/auth' },
-  { label: 'Real-Time Database', to: '/docs/data' },
-  { label: 'Presence & Messaging', to: '/docs/messaging' },
-  { label: 'Push (Cloud)', to: '/docs/push' },
-  { label: 'Storage & S3', to: '/docs/storage' },
-  { label: 'Edge Functions (Cloud)', to: '/docs/functions' },
-  { label: 'Cron Jobs', to: '/docs/cron' },
-  { label: 'Self-Hosting & Editions', to: '/docs/editions' },
-  { label: 'Migration Guide', to: '/docs/migration' },
+  { key: 'docs.nav.gettingStarted' as const, to: '/docs' },
+  { key: 'docs.nav.authentication' as const, to: '/docs/auth' },
+  { key: 'docs.nav.database' as const, to: '/docs/data' },
+  { key: 'docs.nav.messaging' as const, to: '/docs/messaging' },
+  { key: 'docs.nav.push' as const, to: '/docs/push' },
+  { key: 'docs.nav.storage' as const, to: '/docs/storage' },
+  { key: 'docs.nav.functions' as const, to: '/docs/functions' },
+  { key: 'docs.nav.cron' as const, to: '/docs/cron' },
+  { key: 'docs.nav.editions' as const, to: '/docs/editions' },
+  { key: 'docs.nav.migration' as const, to: '/docs/migration' },
 ]
 
 const route = useRoute()
@@ -45,7 +47,7 @@ const editUrl = computed(
     <!-- Sidebar gauche (desktop ; en mobile/tablette accessible via le menu burger) -->
     <aside class="fixed bottom-0 left-0 top-16 z-30 hidden w-72 overflow-y-auto bg-surface-container-lowest p-space-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] lg:block">
       <div class="mb-space-sm flex items-center justify-between px-space-sm py-space-xs">
-        <span class="font-label-caps text-label-caps uppercase text-text-muted">Engine &amp; Architecture</span>
+        <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ t('docs.engineTitle') }}</span>
         <span class="h-2 w-2 animate-pulse rounded-full bg-amber-spark" />
       </div>
       <nav class="flex flex-col gap-space-xs">
@@ -58,21 +60,21 @@ const editUrl = computed(
             ? 'bg-primary-container text-on-primary-container'
             : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'"
         >
-          <span>{{ s.label }}</span>
+          <span>{{ t(s.key) }}</span>
           <span v-if="isActive(s.to)" class="h-1.5 w-1.5 rounded-full bg-amber-spark" />
         </NuxtLink>
       </nav>
       <div class="mt-space-lg rounded bg-surface-container-low p-space-sm">
         <div class="mb-space-xs flex items-center gap-space-xs">
           <span class="h-1.5 w-1.5 rounded-full bg-amber-spark" />
-          <span class="font-label-caps text-label-caps uppercase text-on-surface-variant">WebSocket Daemon</span>
+          <span class="font-label-caps text-label-caps uppercase text-on-surface-variant">{{ t('docs.wsDaemon') }}</span>
         </div>
         <a
           href="https://github.com/yannick20/corten-backend"
           target="_blank"
           rel="noopener noreferrer"
           class="font-code-inline text-code-inline text-text-muted transition-colors hover:text-amber-spark"
-        >corten-server · v1</a>
+        >corten-server · v1.1</a>
       </div>
     </aside>
 
@@ -86,14 +88,14 @@ const editUrl = computed(
               <div class="mb-space-lg flex flex-wrap items-center justify-between gap-space-sm border-b border-surface-container-high/60 pb-space-md">
                 <nav class="font-body-sm text-body-sm flex items-center gap-space-xs text-text-muted">
                   <NuxtLink to="/docs" class="flex items-center gap-1 transition-colors hover:text-on-surface">
-                    <span class="font-code-inline text-[15px]">▤</span> Docs
+                    <span class="font-code-inline text-[15px]">▤</span> {{ t('nav.docs') }}
                   </NuxtLink>
                   <span class="text-steel-accent">/</span>
                   <span class="font-medium text-amber-spark">{{ props.crumb }}</span>
                 </nav>
                 <span class="font-label-caps text-label-caps inline-flex items-center gap-1.5 rounded bg-surface-container-high px-2.5 py-1 text-on-surface-variant">
                   <span class="h-1.5 w-1.5 rounded-full bg-amber-spark" />
-                  {{ props.badge || 'API v1 · endpoints réels' }}
+                  {{ props.badge || 'API v1' }}
                 </span>
               </div>
 
@@ -121,15 +123,15 @@ const editUrl = computed(
 
         <!-- Right TOC ("On this page") -->
         <aside v-if="props.toc && props.toc.length" class="hidden w-64 shrink-0 pr-space-lg pt-space-lg xl:block">
-          <div class="sticky top-20">
-            <div class="font-label-caps text-label-caps mb-space-sm uppercase text-text-muted">On this page</div>
+          <div class="sticky top-24">
+            <div class="font-label-caps text-label-caps mb-space-sm uppercase text-text-muted">{{ t('docs.onThisPage') }}</div>
             <nav class="flex flex-col gap-space-xs">
               <a
-                v-for="t in props.toc"
-                :key="t.anchor"
-                :href="t.anchor"
+                v-for="item in props.toc"
+                :key="item.anchor"
+                :href="item.anchor"
                 class="font-body-sm text-body-sm py-0.5 text-on-surface-variant transition-colors hover:text-on-surface"
-              >{{ t.label }}</a>
+              >{{ item.label }}</a>
             </nav>
             <div class="mt-space-lg pt-space-md">
               <a
@@ -139,7 +141,7 @@ const editUrl = computed(
                 class="font-label-md text-label-md flex items-center gap-space-xs text-rust-light transition-colors hover:text-amber-spark"
               >
                 <span class="font-code-inline text-[16px]">✎</span>
-                <span>Edit page on GitHub</span>
+                <span>{{ t('docs.editOnGithub') }}</span>
               </a>
             </div>
           </div>
@@ -152,13 +154,13 @@ const editUrl = computed(
           <div class="flex items-center gap-space-sm">
             <span class="font-label-caps text-label-caps text-on-surface-variant">CORTEN INFRASTRUCTURE</span>
             <span class="text-steel-accent">•</span>
-            <span class="font-body-sm text-body-sm text-text-muted">Apache 2.0 &amp; MIT Dual Licensed</span>
+            <span class="font-body-sm text-body-sm text-text-muted">{{ t('docs.footer.license') }}</span>
           </div>
-          <div class="font-label-md text-label-md flex items-center gap-space-lg text-on-surface-variant">
-            <a href="https://github.com/yannick20/corten-backend" target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-on-surface">Backend Repo</a>
-            <NuxtLink to="/docs/data" class="transition-colors hover:text-on-surface">Security Rules</NuxtLink>
-            <NuxtLink to="/docs/editions" class="transition-colors hover:text-on-surface">Editions</NuxtLink>
-            <NuxtLink to="/self-hosted" class="transition-colors hover:text-on-surface">Self-Hosting</NuxtLink>
+          <div class="font-label-md text-label-md flex flex-wrap items-center gap-space-lg text-on-surface-variant">
+            <a href="https://github.com/yannick20/corten-backend" target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-on-surface">{{ t('docs.footer.backendRepo') }}</a>
+            <NuxtLink to="/docs/data" class="transition-colors hover:text-on-surface">{{ t('docs.footer.securityRules') }}</NuxtLink>
+            <NuxtLink to="/docs/editions" class="transition-colors hover:text-on-surface">{{ t('docs.footer.editions') }}</NuxtLink>
+            <NuxtLink to="/self-hosted" class="transition-colors hover:text-on-surface">{{ t('docs.footer.selfHosting') }}</NuxtLink>
           </div>
         </div>
       </footer>

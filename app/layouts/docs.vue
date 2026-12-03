@@ -1,27 +1,28 @@
 <script setup lang="ts">
 const route = useRoute()
 const mobileOpen = ref(false)
+const { t } = useI18n()
 
 const siteLinks = [
-  { label: 'Product', to: '/#features' },
-  { label: 'Docs', to: '/docs' },
-  { label: 'Pricing', to: '/pricing' },
-  { label: 'Self-hosted', to: '/self-hosted' },
-  { label: 'Comparison', to: '/comparison' },
-  { label: 'Migration Tool', to: '/migration' },
+  { key: 'nav.product' as const, to: '/#features' },
+  { key: 'nav.docs' as const, to: '/docs' },
+  { key: 'nav.pricing' as const, to: '/pricing' },
+  { key: 'nav.selfHosted' as const, to: '/self-hosted' },
+  { key: 'nav.comparison' as const, to: '/comparison' },
+  { key: 'nav.migration' as const, to: '/migration' },
 ]
 
 const docSections = [
-  { label: 'Getting Started', to: '/docs' },
-  { label: 'Authentication', to: '/docs/auth' },
-  { label: 'Real-Time Database', to: '/docs/data' },
-  { label: 'Presence & Messaging', to: '/docs/messaging' },
-  { label: 'Push (Cloud)', to: '/docs/push' },
-  { label: 'Storage & S3', to: '/docs/storage' },
-  { label: 'Edge Functions (Cloud)', to: '/docs/functions' },
-  { label: 'Cron Jobs', to: '/docs/cron' },
-  { label: 'Self-Hosting & Editions', to: '/docs/editions' },
-  { label: 'Migration Guide', to: '/docs/migration' },
+  { key: 'docs.nav.gettingStarted' as const, to: '/docs' },
+  { key: 'docs.nav.authentication' as const, to: '/docs/auth' },
+  { key: 'docs.nav.database' as const, to: '/docs/data' },
+  { key: 'docs.nav.messaging' as const, to: '/docs/messaging' },
+  { key: 'docs.nav.push' as const, to: '/docs/push' },
+  { key: 'docs.nav.storage' as const, to: '/docs/storage' },
+  { key: 'docs.nav.functions' as const, to: '/docs/functions' },
+  { key: 'docs.nav.cron' as const, to: '/docs/cron' },
+  { key: 'docs.nav.editions' as const, to: '/docs/editions' },
+  { key: 'docs.nav.migration' as const, to: '/docs/migration' },
 ]
 
 function isDocActive(to: string) {
@@ -55,28 +56,31 @@ watch(
             </div>
             <div class="flex items-center gap-space-xs">
               <span class="font-headline-sm text-headline-sm uppercase tracking-wider text-text-primary">CORTEN</span>
-              <span class="font-label-caps text-label-caps rounded bg-surface-container-high px-space-xs py-0.5 text-amber-spark">v1-RS</span>
+              <span class="font-label-caps text-label-caps rounded bg-surface-container-high px-space-xs py-0.5 text-amber-spark">v1.1</span>
             </div>
           </NuxtLink>
           <nav class="hidden items-center gap-space-xs lg:flex">
-            <a href="/#features" class="font-label-md text-label-md rounded px-space-sm py-1.5 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface">Product</a>
-            <NuxtLink to="/docs" class="font-label-md text-label-md rounded bg-surface-container-high px-space-sm py-1.5 text-on-surface">Docs</NuxtLink>
-            <NuxtLink to="/pricing" class="font-label-md text-label-md rounded px-space-sm py-1.5 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface">Pricing</NuxtLink>
-            <NuxtLink to="/self-hosted" class="font-label-md text-label-md rounded px-space-sm py-1.5 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface">Self-hosted</NuxtLink>
-            <NuxtLink to="/comparison" class="font-label-md text-label-md rounded px-space-sm py-1.5 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface">Comparison</NuxtLink>
-            <NuxtLink to="/migration" class="font-label-md text-label-md rounded px-space-sm py-1.5 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface">Migration Tool</NuxtLink>
+            <a href="/#features" class="font-label-md text-label-md rounded px-space-sm py-1.5 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface">{{ t('nav.product') }}</a>
+            <NuxtLink to="/docs" class="font-label-md text-label-md rounded bg-surface-container-high px-space-sm py-1.5 text-on-surface">{{ t('nav.docs') }}</NuxtLink>
+            <NuxtLink to="/pricing" class="font-label-md text-label-md rounded px-space-sm py-1.5 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface">{{ t('nav.pricing') }}</NuxtLink>
+            <NuxtLink to="/self-hosted" class="font-label-md text-label-md rounded px-space-sm py-1.5 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface">{{ t('nav.selfHosted') }}</NuxtLink>
+            <NuxtLink to="/comparison" class="font-label-md text-label-md rounded px-space-sm py-1.5 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface">{{ t('nav.comparison') }}</NuxtLink>
+            <NuxtLink to="/migration" class="font-label-md text-label-md rounded px-space-sm py-1.5 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface">{{ t('nav.migration') }}</NuxtLink>
           </nav>
         </div>
+
         <div class="hidden max-w-md flex-1 md:block">
           <button class="font-body-sm text-body-sm flex w-full items-center justify-between rounded bg-surface-container-low px-space-sm py-1.5 text-on-surface-variant shadow-[0_1px_8px_rgba(0,0,0,0.04)] hover:bg-surface-container hover:text-on-surface">
             <div class="flex items-center gap-space-xs">
               <span class="font-code-inline text-[18px]">⌕</span>
-              <span>Search documentation...</span>
+              <span>{{ t('nav.searchDocs') }}</span>
             </div>
             <kbd class="font-code-inline text-code-inline rounded bg-surface-container-high px-space-xs py-0.5 text-text-muted">⌘K</kbd>
           </button>
         </div>
+
         <div class="flex items-center gap-space-sm sm:gap-space-md">
+          <LangSwitcher />
           <a
             href="https://github.com/yannick20/corten-backend"
             target="_blank"
@@ -87,7 +91,7 @@ watch(
             <span>GitHub</span>
           </a>
           <NuxtLink to="/pricing" class="font-label-md text-label-md hidden rounded bg-primary-container px-space-md py-1.5 text-on-primary-container transition-colors hover:bg-rust-light hover:text-on-primary sm:inline-flex">
-            Console / Start free
+            {{ t('nav.consoleStartFree') }}
           </NuxtLink>
 
           <!-- Menu hamburger Docs (mobile & tablette) -->
@@ -95,7 +99,7 @@ watch(
             type="button"
             class="flex h-10 w-10 cursor-pointer items-center justify-center rounded border border-steel-accent bg-surface-container-low text-text-primary transition-colors hover:bg-surface-container-high lg:hidden"
             :aria-expanded="mobileOpen"
-            aria-label="Toggle documentation menu"
+            :aria-label="t('nav.toggleDocsMenu')"
             @click="mobileOpen = !mobileOpen"
           >
             <span class="relative block h-4 w-5">
@@ -129,7 +133,7 @@ watch(
           v-if="mobileOpen"
           class="max-h-[calc(100vh-4rem)] overflow-y-auto border-b border-steel-accent bg-surface-container-lowest/95 px-space-lg pb-space-lg pt-space-md shadow-[0_12px_24px_rgba(0,0,0,0.5)] backdrop-blur-xl lg:hidden"
         >
-          <div class="mb-space-xs font-label-caps text-label-caps uppercase text-text-muted">Documentation</div>
+          <div class="mb-space-xs font-label-caps text-label-caps uppercase text-text-muted">{{ t('docs.mobile.documentation') }}</div>
           <nav class="mb-space-md flex flex-col gap-space-xs">
             <NuxtLink
               v-for="s in docSections"
@@ -141,20 +145,20 @@ watch(
                 : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'"
               @click="mobileOpen = false"
             >
-              <span>{{ s.label }}</span>
+              <span>{{ t(s.key) }}</span>
               <span v-if="isDocActive(s.to)" class="h-1.5 w-1.5 rounded-full bg-amber-spark" />
             </NuxtLink>
           </nav>
 
-          <div class="mb-space-xs border-t border-surface-container-high pt-space-md font-label-caps text-label-caps uppercase text-text-muted">Site</div>
+          <div class="mb-space-xs border-t border-surface-container-high pt-space-md font-label-caps text-label-caps uppercase text-text-muted">{{ t('docs.mobile.site') }}</div>
           <nav class="flex flex-wrap gap-space-xs">
             <NuxtLink
-              v-for="l in siteLinks"
-              :key="l.to"
-              :to="l.to"
+              v-for="item in siteLinks"
+              :key="item.to"
+              :to="item.to"
               class="rounded bg-surface-container-low px-space-sm py-1.5 font-label-md text-label-md text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
               @click="mobileOpen = false"
-            >{{ l.label }}</NuxtLink>
+            >{{ t(item.key) }}</NuxtLink>
           </nav>
         </div>
       </Transition>

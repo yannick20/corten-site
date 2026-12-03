@@ -52,6 +52,8 @@ const emit = defineEmits<{
   close: []
 }>()
 
+const { t, l } = useI18n()
+
 const resolvedBase = computed(() => (props.baseUrl || 'http://localhost:8080').replace(/\/$/, ''))
 const fullUrl = computed(() => (props.endpoint ? `${resolvedBase.value}${props.endpoint.path}` : ''))
 
@@ -144,13 +146,13 @@ onUnmounted(() => {
                 <span class="rounded bg-surface-container-high px-2 py-0.5 font-code-inline text-[11px] text-primary">
                   {{ props.endpoint.responseStatus }}
                 </span>
-                <span class="font-label-caps text-label-caps text-text-muted">ENDPOINT DETAILS</span>
+                <span class="font-label-caps text-label-caps text-text-muted">{{ t('modal.endpointRef') }}</span>
               </div>
               <p class="font-body-sm text-body-sm text-on-surface-variant">{{ props.endpoint.desc }}</p>
             </div>
             <button
               type="button"
-              aria-label="Close modal"
+              :aria-label="t('modal.close')"
               class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded bg-surface-container text-text-muted transition-colors hover:bg-surface-container-high hover:text-text-primary"
               @click="emit('close')"
             >
@@ -163,18 +165,18 @@ onUnmounted(() => {
             <!-- 1. URL & Method -->
             <div class="flex flex-col gap-1.5">
               <div class="flex items-center justify-between">
-                <span class="font-label-caps text-label-caps uppercase text-amber-spark">URL &amp; Méthode</span>
+                <span class="font-label-caps text-label-caps uppercase text-amber-spark">{{ l('URL & Method', 'URL & Méthode') }}</span>
                 <div class="flex items-center gap-space-xs">
                   <button
                     type="button"
                     class="cursor-pointer rounded bg-surface-container px-2 py-0.5 font-label-caps text-[10px] text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-text-primary"
                     @click="copyUrl"
-                  >{{ copiedUrl ? 'URL COPIED' : 'COPY URL' }}</button>
+                  >{{ copiedUrl ? t('modal.copied') : t('modal.copyUrl') }}</button>
                   <button
                     type="button"
                     class="cursor-pointer rounded bg-primary-container px-2 py-0.5 font-label-caps text-[10px] text-on-primary-container transition-colors hover:bg-rust-light"
                     @click="copyCurl"
-                  >{{ copiedCurl ? 'cURL COPIED' : 'COPY cURL' }}</button>
+                  >{{ copiedCurl ? t('modal.curlCopied') : t('modal.copyCurl') }}</button>
                 </div>
               </div>
               <div class="flex min-w-0 items-center gap-space-sm overflow-x-auto whitespace-nowrap rounded bg-code-surface p-space-sm font-code-inline text-[13px]">
@@ -185,7 +187,7 @@ onUnmounted(() => {
 
             <!-- 2. En-têtes (Headers) -->
             <div class="flex flex-col gap-1.5">
-              <span class="font-label-caps text-label-caps uppercase text-rust-light">En-têtes (Headers)</span>
+              <span class="font-label-caps text-label-caps uppercase text-rust-light">{{ t('modal.headers') }}</span>
               <div v-if="props.endpoint.headers.length" class="overflow-x-auto rounded bg-code-surface">
                 <table class="w-full text-left font-code-inline text-[12px]">
                   <tbody>
@@ -202,20 +204,20 @@ onUnmounted(() => {
                           :class="h.required === false
                             ? 'bg-surface-container-high text-text-muted'
                             : 'bg-primary-container/25 text-rust-light'"
-                        >{{ h.required === false ? 'optionnel' : 'requis' }}</span>
+                        >{{ h.required === false ? t('modal.optional') : t('modal.required') }}</span>
                       </td>
                     </tr>
                   </tbody>
                 </table>
               </div>
               <div v-else class="rounded bg-surface-container-low px-space-sm py-2 font-body-sm text-body-sm text-text-muted">
-                Aucun en-tête d'authentification requis.
+                {{ l('No authentication headers required.', "Aucun en-tête d'authentification requis.") }}
               </div>
             </div>
 
             <!-- 3. Params (Path / Query) -->
             <div class="flex flex-col gap-1.5">
-              <span class="font-label-caps text-label-caps uppercase text-secondary">Params (Path / Query)</span>
+              <span class="font-label-caps text-label-caps uppercase text-secondary">{{ t('modal.params') }}</span>
               <div v-if="props.endpoint.params.length" class="overflow-x-auto rounded bg-code-surface">
                 <table class="w-full text-left font-code-inline text-[12px]">
                   <tbody>
@@ -235,7 +237,7 @@ onUnmounted(() => {
                           :class="p.required === false
                             ? 'bg-surface-container-high text-text-muted'
                             : 'bg-primary-container/25 text-rust-light'"
-                        >{{ p.required === false ? 'optionnel' : 'requis' }}</span>
+                        >{{ p.required === false ? t('modal.optional') : t('modal.required') }}</span>
                       </td>
                       <td class="px-space-sm py-2 font-body-sm text-text-muted">{{ p.desc }}</td>
                     </tr>
@@ -243,13 +245,13 @@ onUnmounted(() => {
                 </table>
               </div>
               <div v-else class="rounded bg-surface-container-low px-space-sm py-2 font-body-sm text-body-sm text-text-muted">
-                Aucun paramètre d'URL ou de query.
+                {{ l('No path or query parameters.', "Aucun paramètre d'URL ou de query.") }}
               </div>
             </div>
 
             <!-- 4. Body -->
             <div class="flex flex-col gap-1.5">
-              <span class="font-label-caps text-label-caps uppercase text-amber-spark">Body (JSON)</span>
+              <span class="font-label-caps text-label-caps uppercase text-amber-spark">{{ t('modal.bodyExample') }}</span>
               <div
                 v-if="props.endpoint.bodyFields && props.endpoint.bodyFields.length"
                 class="overflow-x-auto rounded bg-code-surface"
@@ -269,7 +271,7 @@ onUnmounted(() => {
                           :class="f.required
                             ? 'bg-primary-container/25 text-rust-light'
                             : 'bg-surface-container-high text-text-muted'"
-                        >{{ f.required ? 'requis' : 'optionnel' }}</span>
+                        >{{ f.required ? t('modal.required') : t('modal.optional') }}</span>
                       </td>
                       <td class="px-space-sm py-2 font-body-sm text-text-muted">{{ f.desc }}</td>
                     </tr>
@@ -281,14 +283,14 @@ onUnmounted(() => {
                 class="w-full overflow-x-auto rounded bg-code-surface p-space-sm font-code-inline text-[12px] leading-relaxed text-text-primary"
               ><code>{{ props.endpoint.bodyJson }}</code></pre>
               <div v-else class="rounded bg-surface-container-low px-space-sm py-2 font-body-sm text-body-sm text-text-muted">
-                Aucun corps JSON attendu.
+                {{ t('modal.noBody') }}
               </div>
             </div>
 
             <!-- 5. Response -->
             <div class="flex flex-col gap-1.5">
               <div class="flex items-center justify-between">
-                <span class="font-label-caps text-label-caps uppercase text-primary">Response</span>
+                <span class="font-label-caps text-label-caps uppercase text-primary">{{ t('modal.response') }}</span>
                 <span class="font-code-inline text-[12px] font-semibold text-amber-spark">{{ props.endpoint.responseStatus }}</span>
               </div>
               <pre
@@ -296,13 +298,13 @@ onUnmounted(() => {
                 class="w-full overflow-x-auto rounded bg-code-surface p-space-sm font-code-inline text-[12px] leading-relaxed text-text-primary"
               ><code>{{ props.endpoint.responseJson }}</code></pre>
               <div v-else class="rounded bg-surface-container-low px-space-sm py-2 font-body-sm text-body-sm text-text-muted">
-                Corps vide ({{ props.endpoint.responseStatus }}).
+                {{ t('modal.noResponseBody') }} ({{ props.endpoint.responseStatus }}).
               </div>
             </div>
 
             <!-- 6. Errors -->
             <div class="flex flex-col gap-1.5">
-              <span class="font-label-caps text-label-caps uppercase text-error">Errors</span>
+              <span class="font-label-caps text-label-caps uppercase text-error">{{ t('modal.errors') }}</span>
               <div class="space-y-1.5">
                 <div
                   v-for="err in props.endpoint.errors"
