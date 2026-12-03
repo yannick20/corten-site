@@ -25,6 +25,7 @@ const sections = [
   { label: 'Push (Cloud)', to: '/docs/push' },
   { label: 'Storage & S3', to: '/docs/storage' },
   { label: 'Self-Hosting & Editions', to: '/docs/editions' },
+  { label: 'Migration Guide', to: '/docs/migration' },
 ]
 
 const route = useRoute()
