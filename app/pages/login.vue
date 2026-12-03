@@ -1,13 +1,24 @@
 <script setup lang="ts">
 const { l } = useI18n()
+const config = useRuntimeConfig()
+const apiBase = computed(() => String(config.public.apiUrl || 'http://localhost:8080').replace(/\/$/, ''))
 
 useHead({ title: computed(() => l('Sign in — Corten', 'Connexion — Corten')) })
 
+const email = ref('')
 const password = ref('')
 const showPassword = ref(false)
 const keepSignedIn = ref(true)
 const submitting = ref(false)
-const copied = ref(false)
+const errorMsg = ref<string | null>(null)
+const copiedJwt = ref(false)
+
+const consoleTokenCookie = useCookie<string | null>('corten-console-token', { sameSite: 'lax', path: '/' })
+const consoleRefreshCookie = useCookie<string | null>('corten-console-refresh', { sameSite: 'lax', path: '/' })
+const consoleDevIdCookie = useCookie<string | null>('corten-console-dev-id', { sameSite: 'lax', path: '/' })
+const consoleEmailCookie = useCookie<string | null>('corten-console-email', { sameSite: 'lax', path: '/' })
+
+const isAuthenticated = computed(() => Boolean(consoleTokenCookie.value))
 
 // Password strength gauge
 const hasMinLength = computed(() => password.value.length >= 12)
@@ -67,27 +78,91 @@ function showToast(message: string) {
   toastTimer = setTimeout(() => (toastVisible.value = false), 3000)
 }
 
-async function copyCli() {
+async function copyJwt() {
+  if (!consoleTokenCookie.value) return
   try {
-    await navigator.clipboard.writeText('corten auth login --device')
-    copied.value = true
-    showToast(l('CLI command copied: corten auth login', 'Commande CLI copiée : corten auth login'))
-    setTimeout(() => (copied.value = false), 2000)
+    await navigator.clipboard.writeText(consoleTokenCookie.value)
+    copiedJwt.value = true
+    showToast(l('Console JWT copied to clipboard', 'JWT Console copié dans le presse-papiers'))
+    setTimeout(() => (copiedJwt.value = false), 2000)
   } catch {
     showToast(l('Failed to copy to clipboard', 'Échec de la copie dans le presse-papiers'))
   }
 }
 
-function passkeyLogin() {
-  showToast(l('Waiting for hardware security key touch...', 'En attente du toucher de la clé de sécurité matérielle...'))
+async function logoutConsole() {
+  const refresh = consoleRefreshCookie.value
+  if (refresh) {
+    try {
+      await fetch(`${apiBase.value}/console/auth/logout`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refresh }),
+      })
+    } catch {
+      // clear local session regardless
+    }
+  }
+  consoleTokenCookie.value = null
+  consoleRefreshCookie.value = null
+  consoleDevIdCookie.value = null
+  consoleEmailCookie.value = null
+  showToast(l('Signed out of Console', 'Déconnecté de la Console'))
 }
 
-function submitLogin() {
+async function submitLogin() {
+  errorMsg.value = null
+  const trimmedEmail = email.value.trim()
+  if (!trimmedEmail || !password.value) return
+
   submitting.value = true
-  setTimeout(() => {
+  try {
+    const res = await fetch(`${apiBase.value}/console/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: trimmedEmail,
+        password: password.value,
+        device_name: 'Corten Web Console',
+        platform: 'web',
+      }),
+    })
+
+    if (!res.ok) {
+      let serverMsg = ''
+      try {
+        const errBody = await res.json()
+        serverMsg = errBody?.message || errBody?.error || ''
+      } catch {
+        // non-JSON
+      }
+      if (res.status === 401) {
+        errorMsg.value = l(
+          'Invalid email/password or unverified account — make sure you clicked the email verification link.',
+          'E-mail/mot de passe invalide ou compte non vérifié — vérifiez que vous avez cliqué sur le lien de confirmation.',
+        )
+      } else {
+        errorMsg.value = serverMsg || l(`Server error (HTTP ${res.status}).`, `Erreur serveur (HTTP ${res.status}).`)
+      }
+      return
+    }
+
+    const body = await res.json()
+    const data = body?.data ?? body
+    consoleTokenCookie.value = data.access_token
+    consoleRefreshCookie.value = keepSignedIn.value ? data.refresh_token : null
+    consoleDevIdCookie.value = data.developer_id
+    consoleEmailCookie.value = trimmedEmail
+    password.value = ''
+    showToast(l('Authenticated to Corten Console.', 'Authentifié sur la Console Corten.'))
+  } catch {
+    errorMsg.value = l(
+      `Cannot reach Corten server at ${apiBase.value}. Make sure corten-server is running.`,
+      `Impossible de joindre le serveur Corten à ${apiBase.value}. Vérifiez que corten-server est démarré.`,
+    )
+  } finally {
     submitting.value = false
-    showToast(l('Authenticated. Routing to cluster console...', 'Authentifié. Redirection vers la console du cluster...'))
-  }, 1200)
+  }
 }
 </script>
 
@@ -112,8 +187,51 @@ function submitLogin() {
           <p class="font-body-sm text-body-sm text-text-muted">{{ l('Distributed Mesh Keystore & Node Orchestrator', 'Keystore maillé distribué & orchestrateur de nœuds') }}</p>
         </div>
 
-        <!-- Divider: identity provider -->
-        <div class="my-space-md flex items-center gap-space-sm">
+        <!-- Authenticated session view -->
+        <div v-if="isAuthenticated" class="flex flex-col items-center gap-space-md py-space-md text-center">
+          <div class="flex h-12 w-12 items-center justify-center rounded-full bg-amber-spark/15 font-code-inline text-[24px] text-amber-spark">
+            ✓
+          </div>
+          <h2 class="font-headline-sm text-headline-sm text-text-primary">
+            {{ l('Signed in to Console', 'Connecté à la Console') }}
+          </h2>
+          <div class="w-full space-y-1 rounded-lg bg-surface-container-lowest p-space-md text-left font-code-inline text-[12px]">
+            <div class="flex justify-between gap-2">
+              <span class="text-text-muted">{{ l('Email', 'E-mail') }}</span>
+              <span class="truncate text-amber-spark">{{ consoleEmailCookie }}</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-text-muted">Developer ID</span>
+              <span class="truncate text-text-primary">{{ consoleDevIdCookie }}</span>
+            </div>
+          </div>
+          <div class="flex w-full flex-col gap-space-sm sm:flex-row">
+            <button
+              type="button"
+              class="flex-1 cursor-pointer rounded-lg bg-surface-container-high px-space-md py-2 font-label-md text-label-md text-text-primary transition-colors hover:bg-surface-container-highest"
+              @click="copyJwt"
+            >
+              {{ copiedJwt ? l('✓ JWT Copied', '✓ JWT copié') : l('Copy Console JWT', 'Copier le JWT Console') }}
+            </button>
+            <NuxtLink
+              to="/docs"
+              class="flex-1 rounded-lg bg-rust-core px-space-md py-2 text-center font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light"
+            >
+              {{ l('Open Docs', 'Ouvrir les Docs') }}
+            </NuxtLink>
+          </div>
+          <button
+            type="button"
+            class="cursor-pointer font-label-caps text-label-caps uppercase text-text-muted transition-colors hover:text-error"
+            @click="logoutConsole"
+          >
+            {{ l('Sign out', 'Se déconnecter') }}
+          </button>
+        </div>
+
+        <template v-else>
+          <!-- Divider: identity provider -->
+          <div class="my-space-md flex items-center gap-space-sm">
           <div class="h-px flex-1 bg-steel-accent/40" />
           <span class="font-label-caps text-label-caps text-[10px] uppercase tracking-widest text-text-muted">{{ l('or identity provider', 'ou fournisseur d’identité') }}</span>
           <div class="h-px flex-1 bg-steel-accent/40" />
@@ -145,6 +263,11 @@ function submitLogin() {
           <div class="h-px flex-1 bg-steel-accent/40" />
         </div>
 
+        <!-- Error Banner -->
+        <div v-if="errorMsg" class="mb-space-md rounded-lg bg-error-container/50 px-space-md py-space-sm font-body-sm text-body-sm text-error">
+          {{ errorMsg }}
+        </div>
+
         <!-- Credentials form -->
         <form class="flex flex-col gap-space-md" @submit.prevent="submitLogin">
           <div class="flex flex-col gap-1.5">
@@ -155,6 +278,7 @@ function submitLogin() {
             <div class="relative">
               <input
                 id="work-email"
+                v-model="email"
                 type="email"
                 required
                 autocomplete="email"
@@ -253,11 +377,12 @@ function submitLogin() {
 
         <div class="mt-space-lg flex items-center justify-between pt-space-md font-body-sm text-body-sm">
           <span class="text-text-muted">{{ l('No workspace yet?', 'Pas encore d’espace de travail ?') }}</span>
-          <a href="#" class="font-label-md text-label-md flex items-center gap-1 text-amber-spark transition-colors hover:text-rust-light">
+          <NuxtLink to="/register" class="font-label-md text-label-md flex items-center gap-1 text-amber-spark transition-colors hover:text-rust-light">
             <span>{{ l('Create account', 'Créer un compte') }}</span>
             <span class="font-code-inline text-[16px]">↗</span>
-          </a>
+          </NuxtLink>
         </div>
+        </template>
       </div>
 
     </div>
