@@ -129,17 +129,39 @@ async function submitLogin() {
     })
 
     if (!res.ok) {
+      let serverCode = ''
       let serverMsg = ''
       try {
         const errBody = await res.json()
-        serverMsg = errBody?.message || errBody?.error || ''
+        serverCode = errBody?.error || ''
+        serverMsg = errBody?.message || ''
       } catch {
         // non-JSON
       }
-      if (res.status === 401) {
+      if (serverCode === 'email_not_found') {
         errorMsg.value = l(
-          'Invalid email/password or unverified account — make sure you clicked the email verification link.',
-          'E-mail/mot de passe invalide ou compte non vérifié — vérifiez que vous avez cliqué sur le lien de confirmation.',
+          'No account found with this email address.',
+          'Aucun compte trouvé avec cette adresse e-mail.',
+        )
+      } else if (serverCode === 'invalid_password') {
+        errorMsg.value = l(
+          'Incorrect password. Please try again or reset it.',
+          'Mot de passe incorrect. Veuillez réessayer ou le réinitialiser.',
+        )
+      } else if (serverCode === 'account_inactive') {
+        errorMsg.value = l(
+          'This account is not active yet. Please verify your email or contact support.',
+          'Ce compte n’est pas encore actif. Vérifiez votre adresse e-mail ou contactez le support.',
+        )
+      } else if (serverCode === 'email_not_verified') {
+        errorMsg.value = l(
+          'Your email address has not been verified yet. Please click the verification link sent by email.',
+          'Votre adresse e-mail n’est pas encore vérifiée. Veuillez cliquer sur le lien reçu par e-mail.',
+        )
+      } else if (res.status === 401) {
+        errorMsg.value = l(
+          'Invalid email or password.',
+          'E-mail ou mot de passe invalide.',
         )
       } else {
         errorMsg.value = serverMsg || l(`Server error (HTTP ${res.status}).`, `Erreur serveur (HTTP ${res.status}).`)
