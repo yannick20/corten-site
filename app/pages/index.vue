@@ -36,6 +36,18 @@ const features = [
     desc: 'Per-collection and per-field AES-256-GCM hardware-accelerated encryption at rest with automated key rotation.',
     foot: 'Hardware AES-NI Native',
   },
+  {
+    icon: '⚡',
+    title: 'Edge Functions',
+    desc: 'Deploy JavaScript handlers that run inside the server binary itself — sandboxed per invocation with strict timeouts and sealed secrets.',
+    foot: 'Boa Sandbox · Cloud',
+  },
+  {
+    icon: '⏱',
+    title: 'Cron Jobs & Scheduled Tasks',
+    desc: 'Standard UTC cron expressions driving webhooks or Edge Functions, with distributed SKIP LOCKED scheduling, retries, and full run history.',
+    foot: 'All Editions · SKIP LOCKED',
+  },
 ]
 
 const steps = [
