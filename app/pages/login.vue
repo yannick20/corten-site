@@ -294,7 +294,7 @@ async function submitLogin() {
           <div class="flex flex-col gap-1.5">
             <div class="flex items-center justify-between">
               <label for="work-password" class="font-label-caps text-label-caps uppercase text-on-surface-variant">{{ l('Password', 'Mot de passe') }}</label>
-              <a href="#" class="font-label-caps text-label-caps uppercase text-rust-light transition-colors hover:text-amber-spark">{{ l('Forgot Password?', 'Mot de passe oublié ?') }}</a>
+              <NuxtLink to="/reset-password" class="font-label-caps text-label-caps uppercase text-rust-light transition-colors hover:text-amber-spark">{{ l('Forgot Password?', 'Mot de passe oublié ?') }}</NuxtLink>
             </div>
             <div class="relative">
               <input
