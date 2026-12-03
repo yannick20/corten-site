@@ -182,6 +182,8 @@ const editionMatrix = [
   { feature: 'Presence & Messaging (conversations, receipts, multi-tab presence)', community: true, cloud: true },
   { feature: 'Encrypted Storage (AES-256-GCM per project, MinIO/S3, HMAC URLs)', community: true, cloud: true },
   { feature: 'Basic Developer Console (projects, api_key rotation, profile)', community: true, cloud: true },
+  { feature: 'Cron Jobs & Scheduled Tasks (webhooks, SKIP LOCKED, run history)', community: true, cloud: true },
+  { feature: 'Edge Functions (embedded Boa JS sandbox, sealed secrets)', community: false, cloud: true },
   { feature: 'Push Notifications (APNs, FCM v1, Web Push VAPID + rule triggers)', community: false, cloud: true },
   { feature: 'Per-Collection Document Encryption (rules.encrypted)', community: false, cloud: true },
   { feature: 'Quotas (429/402), Redis Metering & Usage Dashboard', community: false, cloud: true },

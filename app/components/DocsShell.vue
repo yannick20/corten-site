@@ -24,6 +24,8 @@ const sections = [
   { label: 'Presence & Messaging', to: '/docs/messaging' },
   { label: 'Push (Cloud)', to: '/docs/push' },
   { label: 'Storage & S3', to: '/docs/storage' },
+  { label: 'Edge Functions (Cloud)', to: '/docs/functions' },
+  { label: 'Cron Jobs', to: '/docs/cron' },
   { label: 'Self-Hosting & Editions', to: '/docs/editions' },
   { label: 'Migration Guide', to: '/docs/migration' },
 ]

@@ -34,26 +34,25 @@
             <li class="text-text-muted transition-colors hover:text-text-primary"><a href="#">SDK</a></li>
             <li class="text-text-muted transition-colors hover:text-text-primary"><NuxtLink to="/docs">Quickstart</NuxtLink></li>
             <li class="text-text-muted transition-colors hover:text-text-primary"><a href="https://github.com/yannick20/corten-dev" target="_blank" rel="noopener noreferrer">GitHub</a></li>
-            <li class="text-text-muted transition-colors hover:text-text-primary"><a href="#">Status</a></li>
+            <li class="text-text-muted transition-colors hover:text-text-primary"><NuxtLink to="/status">Status</NuxtLink></li>
           </ul>
         </div>
 
         <div class="space-y-space-sm">
           <div class="font-label-caps text-label-caps uppercase tracking-wider text-text-primary">Company</div>
           <ul class="space-y-space-xs font-body-sm text-body-sm">
-            <li class="text-text-muted transition-colors hover:text-text-primary"><a href="#">About</a></li>
-            <li class="text-text-muted transition-colors hover:text-text-primary"><a href="#">Blog</a></li>
-            <li class="text-text-muted transition-colors hover:text-text-primary"><a href="#">Changelog</a></li>
-            <li class="text-text-muted transition-colors hover:text-text-primary"><a href="#">Contact</a></li>
+            <li class="text-text-muted transition-colors hover:text-text-primary"><NuxtLink to="/about">About</NuxtLink></li>
+            <li class="text-text-muted transition-colors hover:text-text-primary"><NuxtLink to="/changelog">Changelog</NuxtLink></li>
+            <li class="text-text-muted transition-colors hover:text-text-primary"><NuxtLink to="/contact">Contact</NuxtLink></li>
           </ul>
         </div>
 
         <div class="space-y-space-sm">
           <div class="font-label-caps text-label-caps uppercase tracking-wider text-text-primary">Legal</div>
           <ul class="space-y-space-xs font-body-sm text-body-sm">
-            <li class="text-text-muted transition-colors hover:text-text-primary"><a href="#">Privacy</a></li>
-            <li class="text-text-muted transition-colors hover:text-text-primary"><a href="#">Terms</a></li>
-            <li class="text-text-muted transition-colors hover:text-text-primary"><a href="#">Security</a></li>
+            <li class="text-text-muted transition-colors hover:text-text-primary"><NuxtLink to="/privacy">Privacy</NuxtLink></li>
+            <li class="text-text-muted transition-colors hover:text-text-primary"><NuxtLink to="/terms">Terms</NuxtLink></li>
+            <li class="text-text-muted transition-colors hover:text-text-primary"><NuxtLink to="/security">Security</NuxtLink></li>
           </ul>
         </div>
       </div>

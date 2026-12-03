@@ -76,22 +76,22 @@ const daysPayback = computed(() =>
   Math.max(Math.round(cortenMonthly.value / (bill.value / 30)), 1),
 )
 
-const pipeSpeedLabel = computed(() => pipeNum.value >= 20 ? 'nvme-airgap' : `${pipeNum.value}gbps`)
-
 // Copy actions
 const cliCopied = ref(false)
-const cliCommand = computed(() => `curl -sSf https://install.corten.dev/cli | sh
+const cliCommand = computed(() => `# 1. Install the official Corten CLI
+curl -fsSL https://raw.githubusercontent.com/yannick20/corten-cli/main/install.sh | sh
 
-corten import firebase \\
-  --service-account ./firebase-credentials.json \\
-  --project-id acme-prod-datastore \\
+# 2. Sign in to the Developer Console and select the target project
+corten login --url https://api.corten.dev
+corten projects create --name acme-prod-datastore
+
+# 3. Import your Firestore export into the target collections
+#    (parallel ingestion, automatic retries on 429/5xx)
+corten import --source firebase \\
+  --file ./firestore-export.json \\
+  --collection tasks \\
   --concurrency ${threads.value} \\
-  --network-pipe-speed ${pipeSpeedLabel.value} \\
-  --stream-sync \\
-  --transpile-rules ./firestore.rules \\
-  --output-corten-target wss://corten.internal:8000 \\
-  --verify-checksums \\
-  --roaring-bitmap-indexing`)
+  --keep-legacy-id`)
 
 async function copyMigrationCli() {
   await navigator.clipboard.writeText(cliCommand.value)
@@ -652,20 +652,20 @@ const faqs = [
           </div>
 
           <div class="overflow-x-auto bg-surface-container-lowest p-space-lg font-code-inline text-code-inline leading-relaxed text-text-primary">
-            <pre class="text-[13px] leading-7"><code><span class="text-text-muted"># 1. Install or update the Corten Rust ingestion binary</span>
-<span class="text-amber-spark">curl</span> -sSf https://install.corten.dev/cli | sh
+            <pre class="text-[13px] leading-7"><code><span class="text-text-muted"># 1. Install the official Corten CLI (static binary, macOS/Linux)</span>
+<span class="text-amber-spark">curl</span> -fsSL https://raw.githubusercontent.com/yannick20/corten-cli/main/install.sh | sh
 
-<span class="text-text-muted"># 2. Run dual-write shadow ingestion stream</span>
-<span class="text-primary">corten</span> import firebase \
-  --service-account <span class="text-amber-spark">./firebase-credentials.json</span> \
-  --project-id <span class="text-amber-spark">acme-prod-datastore</span> \
-  --concurrency <span class="text-rust-light">{{ threads }}</span> \
-  --network-pipe-speed <span class="text-rust-light">{{ pipeSpeedLabel }}</span> \
-  --stream-sync \
-  --transpile-rules <span class="text-amber-spark">./firestore.rules</span> \
-  --output-corten-target <span class="text-amber-spark">wss://corten.internal:8000</span> \
-  --verify-checksums \
-  --roaring-bitmap-indexing</code></pre>
+<span class="text-text-muted"># 2. Sign in to the Developer Console and select the target project</span>
+<span class="text-primary">corten</span> login <span class="text-amber-spark">--url</span> https://api.corten.dev
+<span class="text-primary">corten</span> projects create <span class="text-amber-spark">--name</span> acme-prod-datastore
+
+<span class="text-text-muted"># 3. Import your Firestore export (parallel ingestion + automatic retries)</span>
+<span class="text-primary">corten</span> import \
+  <span class="text-amber-spark">--source</span> firebase \
+  <span class="text-amber-spark">--file</span> ./firestore-export.json \
+  <span class="text-amber-spark">--collection</span> tasks \
+  <span class="text-amber-spark">--concurrency</span> <span class="text-rust-light">{{ threads }}</span> \
+  <span class="text-amber-spark">--keep-legacy-id</span></code></pre>
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-space-md bg-charcoal-base px-space-md py-space-sm">

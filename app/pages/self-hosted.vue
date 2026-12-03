@@ -623,11 +623,15 @@ $ curl -f http://localhost:8080/healthz
                 </li>
                 <li class="flex items-start gap-space-sm text-on-surface">
                   <span class="shrink-0 text-rust-light">✓</span>
+                  <span><strong>Cron Jobs :</strong> planification cron UTC (webhooks), worker SKIP LOCKED, retries et historique des exécutions.</span>
+                </li>
+                <li class="flex items-start gap-space-sm text-on-surface">
+                  <span class="shrink-0 text-rust-light">✓</span>
                   <span><strong>Aucun quota :</strong> votre infra, votre throughput. Console développeur locale incluse.</span>
                 </li>
                 <li class="flex items-start gap-space-sm text-on-surface">
                   <span class="shrink-0 text-amber-spark">✗</span>
-                  <span class="text-text-muted"><strong>Non inclus (cloud/Enterprise) :</strong> notifications PUSH, chiffrement par collection, console managée, SSO/SAML.</span>
+                  <span class="text-text-muted"><strong>Non inclus (cloud/Enterprise) :</strong> notifications PUSH, chiffrement par collection, Edge Functions (sandbox JS), console managée, SSO/SAML.</span>
                 </li>
               </ul>
             </div>
@@ -648,7 +652,7 @@ $ curl -f http://localhost:8080/healthz
               </div>
               <h3 class="mb-space-xs font-headline-md text-headline-md text-text-primary">Cloud managé &amp; Self-hosted Enterprise</h3>
               <p class="mb-space-lg font-body-md text-body-md text-body-md">
-                Le même binaire, avec les modules avancés activés : monétisation, notifications et chiffrement fort.
+                Le même binaire, avec les modules avancés activés : monétisation, notifications, compute Edge et chiffrement fort.
               </p>
               <ul class="mb-space-xl space-y-space-sm font-body-md text-body-md">
                 <li class="flex items-start gap-space-sm text-on-surface">
@@ -658,6 +662,10 @@ $ curl -f http://localhost:8080/healthz
                 <li class="flex items-start gap-space-sm text-on-surface">
                   <span class="shrink-0 text-amber-spark">✓</span>
                   <span><strong>Chiffrement par collection :</strong> AES-256-GCM, clé dérivée par projet (HKDF) — jamais de clair en base.</span>
+                </li>
+                <li class="flex items-start gap-space-sm text-on-surface">
+                  <span class="shrink-0 text-amber-spark">✓</span>
+                  <span><strong>Edge Functions :</strong> sandbox JavaScript Boa embarquée — handlers <code>handler(req, ctx)</code> isolés par invocation, timeout strict, secrets scellés AES-256-GCM exposés via <code>ctx.env</code>, logs d'appels.</span>
                 </li>
                 <li class="flex items-start gap-space-sm text-on-surface">
                   <span class="shrink-0 text-amber-spark">✓</span>
