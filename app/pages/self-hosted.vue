@@ -379,7 +379,7 @@ function handleInquirySubmit() {
             Turnkey infrastructure. Pure native execution.
           </h2>
           <p class="mt-space-xs font-body-md text-body-md text-text-muted">
-            Choose between streamlined single-node instances, high-availability Raft consensus clusters on Kubernetes, or offline air-gapped cryptographic enclaves.
+            Deploy in 60 seconds with <code class="font-code-inline text-amber-spark">docker compose up -d</code> (PostgreSQL 16 + MinIO + corten-server + Caddy TLS), run the Community binary as a hardened systemd service, ship it to Kubernetes, or host it fully air-gapped — zero telemetry in every mode.
           </p>
         </div>
 
@@ -454,84 +454,75 @@ function handleInquirySubmit() {
 
           <!-- K8S -->
           <div v-show="activeTab === 'k8s'" class="overflow-x-auto p-space-lg font-code-inline text-code-inline leading-relaxed">
-            <pre class="text-on-surface-variant"><code><span class="text-text-muted"># Production Kubernetes Deployment: High-Availability Raft consensus cluster</span>
+            <pre class="text-on-surface-variant"><code><span class="text-text-muted"># Kubernetes Deployment: multiple corten-server replicas behind an ingress
+# (multi-instance Redis pub/sub hub planned for V2)</span>
 <span class="text-rust-light">replicaCount:</span> <span class="text-amber-spark">3</span>
 
 <span class="text-rust-light">image:</span>
-  <span class="text-rust-light">repository:</span> ghcr.io/corten-dev/corten-engine
-  <span class="text-rust-light">tag:</span> v0.9.14
+  <span class="text-rust-light">repository:</span> ghcr.io/yannick20/corten-server
   <span class="text-rust-light">pullPolicy:</span> IfNotPresent
 
-<span class="text-rust-light">corten:</span>
-  <span class="text-rust-light">cluster:</span>
-    <span class="text-rust-light">enabled:</span> true
-    <span class="text-rust-light">consensus:</span> raft
-    <span class="text-rust-light">peerPort:</span> 7000
-    <span class="text-rust-light">heartbeatIntervalMs:</span> 150
-  <span class="text-rust-light">persistence:</span>
-    <span class="text-rust-light">storageClass:</span> local-nvme-sc
-    <span class="text-rust-light">size:</span> 100Gi
-  <span class="text-rust-light">websocket:</span>
-    <span class="text-rust-light">connectionLimitPerPod:</span> 100000
-    <span class="text-rust-light">epollBufferSizeBytes:</span> 65536
+<span class="text-rust-light">env:</span>
+  <span class="text-rust-light">CORTEN_BIND:</span> 0.0.0.0:8080
+  <span class="text-rust-light">CORTEN_DATABASE_URL:</span> postgres://corten:...@postgres-primary:5432/corten
+  <span class="text-rust-light">CORTEN_REDIS_URL:</span> redis://redis:6379
+  <span class="text-rust-light">CORTEN_JWT_SECRET:</span> &lt;secret&gt;
+  <span class="text-rust-light">CORTEN_ENCRYPTION_MASTER_KEY:</span> &lt;secret&gt;
+
+<span class="text-rust-light">resources:</span>
+  <span class="text-rust-light">requests:</span> { <span class="text-rust-light">cpu:</span> <span class="text-amber-spark">"500m"</span>, <span class="text-rust-light">memory:</span> <span class="text-amber-spark">"128Mi"</span> }
+  <span class="text-rust-light">limits:</span>   { <span class="text-rust-light">cpu:</span> <span class="text-amber-spark">"2"</span>,    <span class="text-rust-light">memory:</span> <span class="text-amber-spark">"512Mi"</span> }
 
 <span class="text-rust-light">ingress:</span>
   <span class="text-rust-light">enabled:</span> true
   <span class="text-rust-light">className:</span> nginx
   <span class="text-rust-light">annotations:</span>
-    <span class="text-rust-light">nginx.ingress.kubernetes.io/websocket-services:</span> corten-engine
-    <span class="text-rust-light">nginx.ingress.kubernetes.io/proxy-read-timeout:</span> <span class="text-amber-spark">"3600"</span></code></pre>
+    <span class="text-rust-light">nginx.ingress.kubernetes.io/proxy-read-timeout:</span> <span class="text-amber-spark">"3600"</span>   <span class="text-text-muted"># WebSocket</span></code></pre>
             <div class="mt-space-lg flex flex-col items-center justify-between gap-space-md border-t border-steel-accent/40 pt-space-md md:flex-row">
-              <span class="font-body-sm text-body-sm text-text-muted">Helm command to initialize HA cluster:</span>
+              <span class="font-body-sm text-body-sm text-text-muted">External PostgreSQL 16 &amp; Redis (managed or self-hosted):</span>
               <div class="flex w-full items-center gap-space-xs rounded border border-steel-accent/60 bg-charcoal-base px-space-md py-2 font-code-inline text-code-inline text-amber-spark md:w-auto">
-                <code>helm repo add corten https://charts.corten.dev &amp;&amp; helm install corten corten/corten-cluster --set replicaCount=3</code>
+                <code>kubectl apply -f corten-server-deployment.yaml</code>
               </div>
             </div>
           </div>
 
           <!-- AIR-GAPPED -->
           <div v-show="activeTab === 'airgap'" class="overflow-x-auto p-space-lg font-code-inline text-code-inline leading-relaxed">
-            <pre class="text-on-surface-variant"><code><span class="text-text-muted"># Air-Gapped Deployment on Isolated Hardware Enclave</span>
-<span class="text-text-muted"># 1. Unpack deterministic signed bundle</span>
-$ tar -xzf corten-v0.9.14-linux-x86_64-airgap.tar.gz
-$ gpg --verify corten-v0.9.14.tar.gz.sig corten-bin
+            <pre class="text-on-surface-variant"><code><span class="text-text-muted"># Isolated / restricted-network deployment (sovereign data hosting)
+# 1. Load locally built images from a private registry tarball</span>
+$ docker load -i corten-server-images.tar
 
-<span class="text-text-muted"># 2. Bind master encryption key with local TPM 2.0 Module / PKCS#11 token</span>
-$ corten-admin enclave init \
-    --tpm-device /dev/tpmrm0 \
-    --pcr-index 7 \
-    --seal-key /etc/corten/master.key.sealed
+<span class="text-text-muted"># 2. Secrets supplied by your own mechanism (vault, TPM, internal KMS)</span>
+$ export CORTEN_JWT_SECRET=$(vault read -field=jwt_secret secret/corten)
+$ export CORTEN_ENCRYPTION_MASTER_KEY=$(vault read -field=master secret/corten)
 
-<span class="text-text-muted"># 3. Boot with guaranteed offline constraint (all WAN sockets blocked via seccomp)</span>
-$ corten start \
-    --offline \
-    --license-file /opt/corten/license.ed25519 \
-    --config /etc/corten/corten-airgap.toml \
-    --forensic-worm-mount /mnt/optical-worm-audit
+<span class="text-text-muted"># 3. Boot — zero telemetry, zero outbound calls from the binary</span>
+$ docker compose -f docker-compose.yml up -d
+$ curl -f http://localhost:8080/healthz
 
-<span class="text-amber-spark">[SYSTEM ATT]</span> TPM 2.0 PCR-7 digest verified. Offline runtime initialized. Zero WAN sockets active.</code></pre>
+<span class="text-text-muted"># Application-level encryption (files, tokens) is derived per project
+# via HKDF from your master key: it never leaves the instance.</span></code></pre>
             <div class="mt-space-lg flex flex-col items-center justify-between gap-space-md border-t border-steel-accent/40 pt-space-md md:flex-row">
-              <span class="font-body-sm text-body-sm text-text-muted">Air-Gapped license verification:</span>
-              <span class="font-code-inline text-code-inline text-rust-light">Ed25519 Asymmetric Verification (0 external calls)</span>
+              <span class="font-body-sm text-body-sm text-text-muted">Private registry &amp; internal secrets:</span>
+              <span class="font-code-inline text-code-inline text-rust-light">Vault / TPM / KMS — 0 external calls</span>
             </div>
           </div>
 
           <!-- SYSTEMD -->
           <div v-show="activeTab === 'systemd'" class="overflow-x-auto p-space-lg font-code-inline text-code-inline leading-relaxed">
-            <pre class="text-on-surface-variant"><code><span class="text-text-muted"># /etc/systemd/system/corten.service</span>
+            <pre class="text-on-surface-variant"><code><span class="text-text-muted"># /etc/systemd/system/corten-server.service</span>
 [Unit]
-<span class="text-rust-light">Description=</span>Corten Real-Time BaaS Daemon
-<span class="text-rust-light">After=</span>network.target
+<span class="text-rust-light">Description=</span>Corten Real-Time BaaS Server
+<span class="text-rust-light">After=</span>network.target postgresql.service
 
 [Service]
 <span class="text-rust-light">Type=</span>exec
 <span class="text-rust-light">User=</span>corten
 <span class="text-rust-light">Group=</span>corten
-<span class="text-rust-light">WorkingDirectory=</span>/var/lib/corten
-<span class="text-rust-light">ExecStart=</span>/usr/local/bin/corten start --config /etc/corten/production.toml
-<span class="text-rust-light">CPUAffinity=</span>0 1 2 3
-<span class="text-rust-light">LimitNOFILE=</span>1048576
-<span class="text-rust-light">Environment=</span>RUST_LOG=info CORTEN_SIMD_AVX512=1
+<span class="text-rust-light">WorkingDirectory=</span>/opt/corten
+<span class="text-rust-light">EnvironmentFile=</span>/etc/corten/corten.env
+<span class="text-rust-light">ExecStart=</span>/usr/local/bin/corten-server
+<span class="text-rust-light">LimitNOFILE=</span>65535
 <span class="text-rust-light">Restart=</span>always
 <span class="text-rust-light">RestartSec=</span>2s
 
@@ -545,7 +536,7 @@ $ corten start \
             <div class="mt-space-lg flex flex-col items-center justify-between gap-space-md border-t border-steel-accent/40 pt-space-md md:flex-row">
               <span class="font-body-sm text-body-sm text-text-muted">Activation:</span>
               <div class="flex items-center gap-space-xs rounded border border-steel-accent/60 bg-charcoal-base px-space-md py-2 font-code-inline text-code-inline text-amber-spark">
-                <code>systemctl enable --now corten.service</code>
+                <code>systemctl enable --now corten-server.service</code>
               </div>
             </div>
           </div>

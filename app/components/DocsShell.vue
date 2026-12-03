@@ -21,11 +21,10 @@ const sections = [
   { label: 'Getting Started', to: '/docs' },
   { label: 'Authentication', to: '/docs/auth' },
   { label: 'Real-Time Database', to: '/docs/data' },
-  { label: 'Messaging & Présence', to: '/docs/messaging' },
+  { label: 'Presence & Messaging', to: '/docs/messaging' },
   { label: 'Push (Cloud)', to: '/docs/push' },
-  { label: 'Storage (S3 chiffré)', to: '/docs/storage' },
-  { label: 'Console Développeur', to: '/docs/console' },
-  { label: 'Éditions & Self-Hosting', to: '/docs/editions' },
+  { label: 'Storage & S3', to: '/docs/storage' },
+  { label: 'Self-Hosting & Editions', to: '/docs/editions' },
 ]
 
 const route = useRoute()

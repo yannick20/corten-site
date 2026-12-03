@@ -774,13 +774,13 @@ const feedbackGiven = ref(false)
           </p>
         </NuxtLink>
 
-        <NuxtLink to="/docs/console" class="group flex flex-col gap-space-xs rounded bg-surface-container p-space-md shadow-sm transition-colors hover:bg-surface-container-high">
+        <NuxtLink to="/docs/messaging" class="group flex flex-col gap-space-xs rounded bg-surface-container p-space-md shadow-sm transition-colors hover:bg-surface-container-high">
           <div class="flex items-center justify-between text-amber-spark">
-            <span class="font-headline-sm text-headline-sm">Console Développeur</span>
+            <span class="font-headline-sm text-headline-sm">Presence &amp; Messaging</span>
             <span class="transition-transform group-hover:translate-x-1">→</span>
           </div>
           <p class="font-body-sm text-body-sm text-text-muted">
-            Manage developer accounts, email verification, project API key rotation, profiles, and KYC workflows.
+            Use end-user JWTs to create private conversations, stream messages on <code class="font-code-inline text-amber-spark">conv:{id}</code>, and track online presence.
           </p>
         </NuxtLink>
 
