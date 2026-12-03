@@ -51,6 +51,18 @@ export function useI18n() {
     return locale.value === 'fr' ? fr : en
   }
 
+  /** Format a USD price as USD in EN or XAF (1 USD = 600 XAF) in FR. */
+  function formatCurrency(usd: number, usdDecimals = 0): string {
+    if (locale.value === 'fr') {
+      const xaf = Math.round(usd * 600)
+      return `${xaf.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} XAF`
+    }
+    if (usdDecimals > 0) {
+      return `$${usd.toLocaleString('en-US', { minimumFractionDigits: usdDecimals, maximumFractionDigits: usdDecimals })}`
+    }
+    return `$${Math.round(usd).toLocaleString('en-US')}`
+  }
+
   return {
     locale,
     isFr,
@@ -58,5 +70,6 @@ export function useI18n() {
     toggleLocale,
     t,
     l,
+    formatCurrency,
   }
 }

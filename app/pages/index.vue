@@ -116,7 +116,7 @@ const pricingPlans = computed(() => [
   {
     label: l('Hobby & Test', 'Hobby & Test'),
     name: l('Free', 'Gratuit'),
-    price: '$0',
+    price: l('$0', '0 XAF'),
     period: l('/ forever', '/ à vie'),
     desc: l(
       'Daily quota resets every night at midnight UTC.',
@@ -133,7 +133,7 @@ const pricingPlans = computed(() => [
   {
     label: l('Production apps', 'Apps en production'),
     name: 'Pro',
-    price: '$25',
+    price: l('$25', '15 000 XAF'),
     period: l('/ month', '/ mois'),
     desc: l(
       'For indie hackers and growing customer-facing applications.',
@@ -150,7 +150,7 @@ const pricingPlans = computed(() => [
   {
     label: l('High Scale', 'Haute charge'),
     name: 'Business',
-    price: '$99',
+    price: l('$99', '59 400 XAF'),
     period: l('/ month', '/ mois'),
     desc: l(
       'Mission critical real-time apps with dedicated capacity.',
@@ -463,9 +463,9 @@ app.db.<span class="text-text-primary">collection</span>(<span class="text-amber
             <div>
               <div class="mb-1 font-label-caps text-label-caps uppercase" :class="p.featured ? 'text-rust-light' : 'text-text-muted'">{{ p.label }}</div>
               <h3 class="font-headline-md text-headline-md font-bold text-text-primary">{{ p.name }}</h3>
-              <div class="mt-space-sm mb-space-md flex items-baseline">
-                <span class="text-3xl font-extrabold text-text-primary">{{ p.price }}</span>
-                <span v-if="p.period" class="ml-1 text-xs text-text-muted">{{ p.period }}</span>
+              <div class="mt-space-sm mb-space-md flex flex-wrap items-baseline gap-1">
+                <span class="text-2xl font-extrabold text-text-primary">{{ p.price }}</span>
+                <span v-if="p.period" class="text-xs text-text-muted">{{ p.period }}</span>
               </div>
               <p class="mb-space-md font-body-sm text-body-sm" :class="p.descClass || 'text-text-muted'">{{ p.desc }}</p>
               <ul class="mb-space-lg space-y-space-xs font-body-sm text-body-sm text-text-muted">

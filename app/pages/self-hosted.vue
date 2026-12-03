@@ -813,7 +813,7 @@ $ curl -f http://localhost:8080/healthz
                 {{ l('Eliminate extortionate managed DB and real-time egress tax.', 'Éliminez la taxe extorquante des BaaS managés et de l’egress temps réel.') }}
               </h2>
               <p class="font-body-md text-body-md text-text-muted">
-                {{ l('Managed BaaS and database vendors charge upwards of $0.09 per GB of egress, plus punitive monthly active user (MAU) thresholds and concurrency penalties. Corten unlocks 100% hardware efficiency on standard bare-metal dedicated servers.', 'Les fournisseurs de BaaS et de bases de données managées facturent plus de 0,09 $ par Go d’egress, plus des seuils punitifs d’utilisateurs actifs mensuels (MAU) et des pénalités de concurrence. Corten libère 100 % de l’efficacité matérielle sur des serveurs dédiés bare-metal standards.') }}
+                {{ l('Managed BaaS and database vendors charge upwards of $0.09 per GB of egress, plus punitive monthly active user (MAU) thresholds and concurrency penalties. Corten unlocks 100% hardware efficiency on standard bare-metal dedicated servers.', 'Les fournisseurs de BaaS et de bases de données managées facturent plus de 54 XAF par Go d’egress, plus des seuils punitifs d’utilisateurs actifs mensuels (MAU) et des pénalités de concurrence. Corten libère 100 % de l’efficacité matérielle sur des serveurs dédiés bare-metal standards.') }}
               </p>
 
               <div class="mt-space-md overflow-hidden rounded-xl bg-charcoal-base shadow-inner">
@@ -824,18 +824,18 @@ $ curl -f http://localhost:8080/healthz
                 </div>
                 <div class="grid grid-cols-3 border-b border-steel-accent/20 p-space-sm font-body-sm text-body-sm">
                   <span class="text-text-primary">{{ l('Compute Instances', 'Instances de compute') }}</span>
-                  <span class="text-text-muted">{{ l('$850 / mo (Prorated vCPU)', '850 $ / mois (vCPU au prorata)') }}</span>
-                  <span class="font-semibold text-amber-spark">{{ l('$180 / mo (Dual Bare-Metal)', '180 $ / mois (dual bare-metal)') }}</span>
+                  <span class="text-text-muted">{{ l('$850 / mo (Prorated vCPU)', '510 000 XAF / mois (vCPU au prorata)') }}</span>
+                  <span class="font-semibold text-amber-spark">{{ l('$180 / mo (Dual Bare-Metal)', '108 000 XAF / mois (dual bare-metal)') }}</span>
                 </div>
                 <div class="grid grid-cols-3 border-b border-steel-accent/20 p-space-sm font-body-sm text-body-sm">
                   <span class="text-text-primary">{{ l('WebSocket Bandwidth (60TB)', 'Bande passante WebSocket (60 To)') }}</span>
-                  <span class="text-text-muted">{{ l('$3,100 / mo ($0.05/GB)', '3 100 $ / mois (0,05 $/Go)') }}</span>
-                  <span class="font-semibold text-amber-spark">{{ l('$60 / mo (Included Unmetered)', '60 $ / mois (inclus, sans compteur)') }}</span>
+                  <span class="text-text-muted">{{ l('$3,100 / mo ($0.05/GB)', '1 860 000 XAF / mois (30 XAF/Go)') }}</span>
+                  <span class="font-semibold text-amber-spark">{{ l('$60 / mo (Included Unmetered)', '36 000 XAF / mois (inclus, sans compteur)') }}</span>
                 </div>
                 <div class="grid grid-cols-3 p-space-sm font-body-sm text-body-sm">
                   <span class="text-text-primary">{{ l('Seat & Project Taxes', 'Taxes de sièges & projets') }}</span>
-                  <span class="text-text-muted">{{ l('$250 / mo (Team seats)', '250 $ / mois (sièges d’équipe)') }}</span>
-                  <span class="font-semibold text-amber-spark">{{ l('$0 / mo (Unlimited teams)', '0 $ / mois (équipes illimitées)') }}</span>
+                  <span class="text-text-muted">{{ l('$250 / mo (Team seats)', '150 000 XAF / mois (sièges d’équipe)') }}</span>
+                  <span class="font-semibold text-amber-spark">{{ l('$0 / mo (Unlimited teams)', '0 XAF / mois (équipes illimitées)') }}</span>
                 </div>
               </div>
             </div>
@@ -843,8 +843,8 @@ $ curl -f http://localhost:8080/healthz
             <div class="flex flex-col items-center justify-center rounded-xl bg-code-surface p-space-xl text-center shadow-lg lg:col-span-5">
               <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Annual Infrastructure Run-Rate', 'Coût d’infrastructure annuel') }}</span>
               <div class="my-space-md">
-                <div class="font-body-md text-body-md text-text-muted line-through">{{ l('$50,400 / yr (Cloud)', '50 400 $ / an (Cloud)') }}</div>
-                <div class="mt-1 font-display text-[54px] font-extrabold tracking-tight text-rust-light">$2,880</div>
+                <div class="font-body-md text-body-md text-text-muted line-through">{{ l('$50,400 / yr (Cloud)', '30 240 000 XAF / an (Cloud)') }}</div>
+                <div class="mt-1 font-display text-[36px] font-extrabold tracking-tight text-rust-light">{{ l('$2,880', '1 728 000 XAF') }}</div>
                 <div class="font-label-caps text-label-caps font-semibold text-amber-spark">{{ l('TOTAL ANNUAL COST (SELF-HOSTED)', 'COÛT ANNUEL TOTAL (SELF-HOSTED)') }}</div>
               </div>
               <div class="mb-space-md rounded-full bg-rust-core/20 px-space-md py-1.5 font-label-caps text-label-caps text-rust-light">

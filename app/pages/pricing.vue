@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { l } = useI18n()
+const { l, formatCurrency } = useI18n()
 
 useHead({ title: computed(() => l('Pricing — Corten', 'Tarifs — Corten')) })
 
@@ -14,7 +14,7 @@ const plans = computed(() => [
     badgeClass: 'bg-surface-container text-text-muted',
     name: l('Free', 'Gratuit'),
     desc: l('Daily quota resets automatically every midnight UTC.', 'Le quota quotidien se réinitialise automatiquement chaque nuit à minuit UTC.'),
-    price: '$0',
+    price: l('$0', '0 XAF'),
     period: l('/ forever', '/ à vie'),
     priceNote: l('No credit card required', 'Aucune carte bancaire requise'),
     priceNoteClass: 'text-amber-spark',
@@ -115,20 +115,21 @@ const plans = computed(() => [
 
 function planPrice(p: typeof plans.value[number]) {
   if (p.price) return p.price
-  return `$${billingYearly.value && p.yearly ? p.yearly : p.monthly}`
+  const usd = billingYearly.value && p.yearly ? p.yearly : p.monthly!
+  return formatCurrency(usd)
 }
 
 function planSub(p: typeof plans.value[number]) {
   if (p.price || p.key === 'free' || p.key === 'enterprise') return null
   return billingYearly.value
-    ? l(`Billed annually ($${(p.yearly! * 12).toLocaleString()}/yr)`, `Facturé annuellement ($${(p.yearly! * 12).toLocaleString()}/an)`)
+    ? l(`Billed annually (${formatCurrency(p.yearly! * 12)}/yr)`, `Facturé annuellement (${formatCurrency(p.yearly! * 12)}/an)`)
     : l('Billed monthly', 'Facturé mensuellement')
 }
 
-// Egress estimator
+// Egress estimator (USD in EN, XAF in FR)
 const egressGb = ref(500)
-const awsCost = computed(() => `$${(egressGb.value * 0.09).toFixed(2)} ${l('/ mo', '/ mois')}`)
-const firebaseCost = computed(() => `$${(egressGb.value * 0.12).toFixed(2)} ${l('/ mo', '/ mois')}`)
+const awsCost = computed(() => `${formatCurrency(egressGb.value * 0.09, 2)} ${l('/ mo', '/ mois')}`)
+const firebaseCost = computed(() => `${formatCurrency(egressGb.value * 0.12, 2)} ${l('/ mo', '/ mois')}`)
 const trafficDisplay = computed(() =>
   egressGb.value >= 1000
     ? `${(egressGb.value / 1000).toFixed(1)} ${l('TB / month', 'To / mois')}`
@@ -345,8 +346,8 @@ async function copySnippet() {
             <p class="mt-space-xs min-h-[36px] font-body-sm text-body-sm text-text-muted">{{ p.desc }}</p>
 
             <div class="mt-space-lg pb-space-md">
-              <div class="flex items-baseline gap-1">
-                <span class="font-display text-display text-text-primary">{{ planPrice(p) }}</span>
+              <div class="flex flex-wrap items-baseline gap-1.5">
+                <span class="font-headline-lg text-[28px] font-extrabold leading-tight tracking-tight text-text-primary">{{ planPrice(p) }}</span>
                 <span v-if="p.period" class="font-body-md text-body-md text-text-muted">{{ p.period }}</span>
               </div>
               <p v-if="planSub(p) ?? p.priceNote" class="mt-1 font-body-sm text-[11px]" :class="planSub(p) ? 'text-amber-spark' : p.priceNoteClass">
@@ -505,7 +506,7 @@ docker run -d \
             </div>
             <h3 class="font-headline-lg text-headline-lg text-text-primary">{{ l('Egress Cost Comparison', 'Comparaison des coûts d’egress') }}</h3>
             <p class="mt-1 max-w-xl font-body-md text-body-md text-text-muted">
-              {{ l('Hyperscalers charge $0.09 - $0.15 per gigabyte of outbound egress. Corten bundles generous bandwidth with zero surprise overage penalties.', 'Les hyperscalers facturent 0,09 $ à 0,15 $ par gigaoctet de trafic sortant. Corten inclut une bande passante généreuse sans frais de dépassement imprévus.') }}
+              {{ l('Hyperscalers charge $0.09 - $0.15 per gigabyte of outbound egress. Corten bundles generous bandwidth with zero surprise overage penalties.', 'Les hyperscalers facturent 54 à 90 XAF par gigaoctet de trafic sortant. Corten inclut une bande passante généreuse sans frais de dépassement imprévus.') }}
             </p>
           </div>
           <div class="flex items-center gap-space-md rounded bg-code-surface p-space-md shadow-inner">
@@ -538,7 +539,7 @@ docker run -d \
           <div class="rounded bg-code-surface p-space-md shadow-sm">
             <div class="flex items-center justify-between">
               <span class="font-label-caps text-label-caps uppercase text-text-muted">AWS S3 / CloudFront</span>
-              <span class="font-code-inline text-[12px] font-semibold text-error">~$0.09/{{ l('GB', 'Go') }}</span>
+              <span class="font-code-inline text-[12px] font-semibold text-error">{{ l('~$0.09/GB', '~54 XAF/Go') }}</span>
             </div>
             <div class="mt-space-sm font-headline-md text-headline-md text-text-primary">{{ awsCost }}</div>
             <p class="mt-1 font-body-sm text-[12px] text-text-muted">{{ l('Egress alone, excluding database compute operations.', 'Trafic sortant seul, hors opérations compute de base de données.') }}</p>
@@ -546,7 +547,7 @@ docker run -d \
           <div class="rounded bg-code-surface p-space-md shadow-sm">
             <div class="flex items-center justify-between">
               <span class="font-label-caps text-label-caps uppercase text-text-muted">Firebase Firestore / RTDB</span>
-              <span class="font-code-inline text-[12px] font-semibold text-error">~$0.12/{{ l('GB', 'Go') }}</span>
+              <span class="font-code-inline text-[12px] font-semibold text-error">{{ l('~$0.12/GB', '~72 XAF/Go') }}</span>
             </div>
             <div class="mt-space-sm font-headline-md text-headline-md text-text-primary">{{ firebaseCost }}</div>
             <p class="mt-1 font-body-sm text-[12px] text-text-muted">{{ l('Plus per-document read/write charge cascades.', 'Plus les frais en cascade par lecture/écriture de document.') }}</p>
@@ -556,7 +557,7 @@ docker run -d \
               <span class="font-label-caps text-label-caps font-bold uppercase text-amber-spark">Corten Cloud</span>
               <span class="rounded bg-rust-core px-1.5 py-0.5 font-code-inline text-[11px] font-bold text-on-primary-container">{{ l('INCLUDED', 'INCLUS') }}</span>
             </div>
-            <div class="mt-space-sm font-headline-md text-headline-md text-amber-spark">{{ l('$0.00 Overage', '0,00 $ de dépassement') }}</div>
+            <div class="mt-space-sm font-headline-md text-headline-md text-amber-spark">{{ l('$0.00 Overage', '0 XAF de dépassement') }}</div>
             <p class="mt-1 font-body-sm text-[12px] font-medium text-text-primary">{{ l('Bundled into Pro & Business quotas with no cliffs.', 'Inclus dans les quotas Pro & Business sans mauvaise surprise.') }}</p>
           </div>
         </div>

@@ -277,7 +277,7 @@ function requestSecurityPack() {
               </div>
               <div class="flex items-center justify-between">
                 <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('BOUNTY RANGE', 'MONTANT DES BOUNTIES') }}</span>
-                <span class="font-code-inline text-code-inline text-text-primary">$500 – $25,000</span>
+                <span class="font-code-inline text-code-inline text-text-primary">{{ l('$500 – $25,000', '300 000 – 15 000 000 XAF') }}</span>
               </div>
             </div>
 

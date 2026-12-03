@@ -112,24 +112,6 @@ function submitLogin() {
           <p class="font-body-sm text-body-sm text-text-muted">{{ l('Distributed Mesh Keystore & Node Orchestrator', 'Keystore maillé distribué & orchestrateur de nœuds') }}</p>
         </div>
 
-        <!-- Passkey -->
-        <button
-          type="button"
-          class="group relative flex w-full items-center justify-between rounded-lg bg-surface-container-high px-space-md py-space-sm shadow-sm transition-all hover:bg-surface-container-highest"
-          @click="passkeyLogin"
-        >
-          <div class="flex items-center gap-space-md">
-            <div class="flex h-8 w-8 items-center justify-center rounded bg-code-surface font-code-inline text-[20px] text-amber-spark transition-transform group-hover:scale-105">
-              ⚿
-            </div>
-            <div class="flex flex-col text-left">
-              <span class="font-label-md text-label-md text-text-primary transition-colors group-hover:text-amber-spark">{{ l('Sign in with Passkey', 'Connexion avec Passkey') }}</span>
-              <span class="font-label-caps text-label-caps uppercase text-text-muted">Yubikey / TouchID / TPM</span>
-            </div>
-          </div>
-          <span class="font-label-caps rounded bg-surface-container-lowest px-space-xs py-0.5 text-label-caps uppercase text-amber-spark">FIDO2 L3</span>
-        </button>
-
         <!-- Divider: identity provider -->
         <div class="my-space-md flex items-center gap-space-sm">
           <div class="h-px flex-1 bg-steel-accent/40" />
@@ -168,7 +150,7 @@ function submitLogin() {
           <div class="flex flex-col gap-1.5">
             <label for="work-email" class="font-label-caps text-label-caps flex justify-between uppercase text-on-surface-variant">
               <span>{{ l('Email Address', 'Adresse e-mail') }}</span>
-              <span class="font-code-inline text-[11px] lowercase text-text-muted">user@domain.com</span>
+              <!-- <span class="font-code-inline text-[11px] lowercase text-text-muted">user@domain.com</span> -->
             </label>
             <div class="relative">
               <input
@@ -251,7 +233,7 @@ function submitLogin() {
               <input id="keep-auth" v-model="keepSignedIn" type="checkbox" class="h-4 w-4 cursor-pointer rounded bg-surface-container-lowest accent-rust-core focus:ring-0">
             </div>
             <label for="keep-auth" class="font-body-sm text-body-sm cursor-pointer select-none leading-snug text-text-muted">
-              {{ l('Keep signed in for 30 days', 'Rester connecté 30 jours') }} <span class="font-code-inline text-code-inline text-rust-light/90">({{ l('Hardware Enclave Bound', 'Lié à l’enclave matérielle') }})</span>
+              {{ l('Keep signed in for 30 days', 'Rester connecté 30 jours') }}
             </label>
           </div>
 
@@ -278,39 +260,6 @@ function submitLogin() {
         </div>
       </div>
 
-      <!-- CLI hint -->
-      <div class="flex items-center justify-between rounded-lg bg-surface-container-lowest p-space-sm px-space-md shadow-md">
-        <div class="flex min-w-0 items-center gap-space-sm">
-          <span class="font-code-inline text-code-inline select-none text-rust-light">$</span>
-          <span class="font-code-inline text-code-inline truncate text-text-muted">corten auth login --device</span>
-        </div>
-        <button
-          type="button"
-          :title="l('Copy CLI login command', 'Copier la commande de connexion CLI')"
-          class="flex shrink-0 items-center justify-center p-1 text-text-muted transition-colors hover:text-amber-spark"
-          @click="copyCli"
-        >
-          <span class="font-code-inline text-[18px]">{{ copied ? '✓' : '⧉' }}</span>
-        </button>
-      </div>
-
-      <!-- Security badges -->
-      <div class="flex flex-col items-center justify-center gap-space-xs text-center">
-        <div class="font-label-caps text-label-caps flex items-center gap-space-md uppercase text-text-muted">
-          <div class="flex items-center gap-1">
-            <span class="h-1.5 w-1.5 rounded-full bg-rust-light" />
-            <span>{{ l('AMD SEV-SNP Enclave', 'Enclave AMD SEV-SNP') }}</span>
-          </div>
-          <span>•</span>
-          <div class="flex items-center gap-1">
-            <span class="h-1.5 w-1.5 rounded-full bg-amber-spark" />
-            <span>{{ l('Zero-Knowledge Proofs', 'Preuves à divulgation nulle') }}</span>
-          </div>
-        </div>
-        <p class="font-body-sm text-body-sm text-[11px] text-text-muted/70">
-          {{ l('Protected by hardware root-of-trust with ephemeral HSM ephemeral key-pairs.', 'Protégé par une racine de confiance matérielle avec des paires de clés HSM éphémères.') }}
-        </p>
-      </div>
     </div>
 
     <!-- Toast -->

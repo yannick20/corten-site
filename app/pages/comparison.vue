@@ -62,34 +62,34 @@ const scoreboard = computed(() => [
   },
 ])
 
-// TCO Simulator
+// TCO Simulator (USD in EN, XAF in FR · 1 USD = 600 XAF)
 const workloadData = computed(() => ({
   '10k': {
-    cortenPrice: '$180', cortenAnnual: l('$2,160/yr', '2 160 $/an'),
+    cortenPrice: l('$180', '108 000 XAF'), cortenAnnual: l('$2,160/yr', '1 296 000 XAF/an'),
     cortenEgress: l('Unlimited sync egress included', 'Egress de sync illimité inclus'),
-    supabasePrice: '$1,450', supabaseAnnual: l('$17,400/yr', '17 400 $/an'),
+    supabasePrice: l('$1,450', '870 000 XAF'), supabaseAnnual: l('$17,400/yr', '10 440 000 XAF/an'),
     supabaseCompute: l('Compute: 2x Large Compute instance', 'Compute : 2x instances Large Compute'),
     supabaseSocketCost: l('Realtime message quota charges applied', 'Frais de quota de messages Realtime appliqués'),
-    firebasePrice: '$4,200', firebaseAnnual: l('$50,400/yr', '50 400 $/an'),
+    firebasePrice: l('$4,200', '2 520 000 XAF'), firebaseAnnual: l('$50,400/yr', '30 240 000 XAF/an'),
     firebaseReads: l('145M Snapshot Document Reads/mo', '145 M lectures de documents Snapshot/mois'),
   },
   '50k': {
-    cortenPrice: '$360', cortenAnnual: l('$4,320/yr', '4 320 $/an'),
+    cortenPrice: l('$360', '216 000 XAF'), cortenAnnual: l('$4,320/yr', '2 592 000 XAF/an'),
     cortenEgress: l('Unlimited sync egress included (50k conns)', 'Egress de sync illimité inclus (50k conn.)'),
-    supabasePrice: '$4,800', supabaseAnnual: l('$57,600/yr', '57 600 $/an'),
+    supabasePrice: l('$4,800', '2 880 000 XAF'), supabaseAnnual: l('$57,600/yr', '34 560 000 XAF/an'),
     supabaseCompute: l('Compute: 4x 4XL Instance + IOPS scaling', 'Compute : 4x instances 4XL + scaling IOPS'),
-    supabaseSocketCost: l('Realtime socket connection surcharge: $1,200/mo', 'Surcoût connexions socket Realtime : 1 200 $/mois'),
-    firebasePrice: '$16,500', firebaseAnnual: l('$198,000/yr', '198 000 $/an'),
+    supabaseSocketCost: l('Realtime socket connection surcharge: $1,200/mo', 'Surcoût connexions socket Realtime : 720 000 XAF/mois'),
+    firebasePrice: l('$16,500', '9 900 000 XAF'), firebaseAnnual: l('$198,000/yr', '118 800 000 XAF/an'),
     firebaseReads: l('680M Snapshot Document Reads/mo + egress', '680 M lectures de documents Snapshot/mois + egress'),
   },
   '250k': {
-    cortenPrice: '$1,120', cortenAnnual: l('$13,440/yr', '13 440 $/an'),
+    cortenPrice: l('$1,120', '672 000 XAF'), cortenAnnual: l('$13,440/yr', '8 064 000 XAF/an'),
     cortenEgress: l('Dedicated dual-switch 10Gbps cluster (250k conns)', 'Cluster dédié double-switch 10 Gbps (250k conn.)'),
-    supabasePrice: '$19,200', supabaseAnnual: l('$230,400/yr', '230 400 $/an'),
+    supabasePrice: l('$19,200', '11 520 000 XAF'), supabaseAnnual: l('$230,400/yr', '138 240 000 XAF/an'),
     supabaseCompute: l('Custom Dedicated Enterprise Cluster', 'Cluster Entreprise dédié sur mesure'),
     supabaseSocketCost: l('Multi-node Elixir cluster coordination surcharge', 'Surcoût de coordination cluster Elixir multi-nœuds'),
-    firebasePrice: '$78,000', firebaseAnnual: l('$936,000/yr', '936 000 $/an'),
-    firebaseReads: l('3.4 Billion Document Reads + $0.12/GB high band egress', '3,4 milliards de lectures + 0,12 $/Go d’egress haut débit'),
+    firebasePrice: l('$78,000', '46 800 000 XAF'), firebaseAnnual: l('$936,000/yr', '561 600 000 XAF/an'),
+    firebaseReads: l('3.4 Billion Document Reads + $0.12/GB high band egress', '3,4 milliards de lectures + 72 XAF/Go d’egress haut débit'),
   },
 }))
 
@@ -377,7 +377,7 @@ const activeCodeTab = ref('query')
                 <span class="font-label-caps text-[11px] font-semibold tracking-wide text-emerald-400">{{ l('0.00 EGRESS BILLING • 0 PER-READ PRICING', '0,00 FACTURATION EGRESS • 0 PRIX PAR LECTURE') }}</span>
               </div>
               <ul class="space-y-space-sm border-t border-steel-accent/60 pt-space-md font-body-sm text-body-sm">
-                <li class="flex items-center gap-2 text-text-primary"><span class="text-emerald-400">✓</span><span>{{ l('Dual AMD EPYC 8-core instances ($90/mo ea)', 'Double instance AMD EPYC 8 cœurs (90 $/mois unité)') }}</span></li>
+                <li class="flex items-center gap-2 text-text-primary"><span class="text-emerald-400">✓</span><span>{{ l('Dual AMD EPYC 8-core instances ($90/mo ea)', 'Double instance AMD EPYC 8 cœurs (54 000 XAF/mois unité)') }}</span></li>
                 <li class="flex items-center gap-2 text-text-primary"><span class="text-emerald-400">✓</span><span>{{ tco.cortenEgress }}</span></li>
                 <li class="flex items-center gap-2 text-text-primary"><span class="text-emerald-400">✓</span><span>{{ l('Zero vendor markup on database storage', 'Zéro marge fournisseur sur le stockage base de données') }}</span></li>
                 <li class="flex items-center gap-2 text-text-primary"><span class="text-emerald-400">✓</span><span>{{ l('Air-gapped deployment, local zero-audit telemetry', 'Déploiement air-gapped, zéro télémétrie sortante') }}</span></li>
@@ -400,16 +400,16 @@ const activeCodeTab = ref('query')
               </div>
               <p class="font-body-sm text-body-sm text-text-muted">{{ l('Team tier with compute add-ons required for Elixir realtime socket memory ceilings.', 'Offre Team avec add-ons compute requis pour les limites mémoire des sockets Elixir.') }}</p>
               <div class="my-space-xl">
-                <div class="flex items-baseline gap-1">
-                  <span class="font-display text-[44px] leading-tight text-text-primary">{{ tco.supabasePrice }}</span>
+                <div class="flex flex-wrap items-baseline gap-1">
+                  <span class="font-display text-[30px] leading-tight text-text-primary">{{ tco.supabasePrice }}</span>
                   <span class="font-body-sm text-text-muted">{{ l('/ month', '/ mois') }}</span>
                 </div>
-                <span class="font-label-caps text-[11px] text-text-muted">{{ l('INCLUDES $0.09/GB NETWORK EGRESS', 'INCLUT 0,09 $/GO D’EGRESS RÉSEAU') }}</span>
+                <span class="font-label-caps text-[11px] text-text-muted">{{ l('INCLUDES $0.09/GB NETWORK EGRESS', 'INCLUT 54 XAF/GO D’EGRESS RÉSEAU') }}</span>
               </div>
               <ul class="space-y-space-sm border-t border-steel-accent/60 pt-space-md font-body-sm text-body-sm">
                 <li class="flex items-center gap-2 text-text-muted"><span class="text-steel-accent">◍</span><span class="text-on-surface">{{ tco.supabaseCompute }}</span></li>
                 <li class="flex items-center gap-2 text-text-muted"><span class="text-amber-spark">⚠</span><span class="text-on-surface">{{ tco.supabaseSocketCost }}</span></li>
-                <li class="flex items-center gap-2 text-text-muted"><span class="text-steel-accent">◍</span><span class="text-on-surface">{{ l('$0.09 per GB transferred out after free allowance', '0,09 $ par Go transféré au-delà du quota gratuit') }}</span></li>
+                <li class="flex items-center gap-2 text-text-muted"><span class="text-steel-accent">◍</span><span class="text-on-surface">{{ l('$0.09 per GB transferred out after free allowance', '54 XAF par Go transféré au-delà du quota gratuit') }}</span></li>
                 <li class="flex items-center gap-2 text-text-muted"><span class="text-steel-accent">◍</span><span class="text-on-surface">{{ l('Postgres WAL logical replication buffer overhead', 'Surcharge mémoire du buffer de réplication logique WAL Postgres') }}</span></li>
               </ul>
             </div>
@@ -430,15 +430,15 @@ const activeCodeTab = ref('query')
               </div>
               <p class="font-body-sm text-body-sm text-text-muted">{{ l('Fully managed proprietary serverless. Heavy vulnerability to compound query snapshot costs.', 'Serverless propriétaire entièrement managé. Forte exposition aux coûts cumulés des snapshots.') }}</p>
               <div class="my-space-xl">
-                <div class="flex items-baseline gap-1">
-                  <span class="font-display text-[44px] leading-tight text-rose-400">{{ tco.firebasePrice }}</span>
+                <div class="flex flex-wrap items-baseline gap-1">
+                  <span class="font-display text-[30px] leading-tight text-rose-400">{{ tco.firebasePrice }}</span>
                   <span class="font-body-sm text-text-muted">{{ l('/ month', '/ mois') }}</span>
                 </div>
                 <span class="font-label-caps text-[11px] font-semibold text-rose-400">{{ l('HIGH VARIANCE EGRESS & READ BOMB RISK', 'FORTE VARIABILITÉ EGRESS & RISQUE DE READ BOMB') }}</span>
               </div>
               <ul class="space-y-space-sm border-t border-steel-accent/60 pt-space-md font-body-sm text-body-sm">
                 <li class="flex items-center gap-2 text-text-muted"><span class="text-rose-400">↗</span><span class="text-on-surface">{{ tco.firebaseReads }}</span></li>
-                <li class="flex items-center gap-2 text-text-muted"><span class="text-rose-400">$</span><span class="text-on-surface">{{ l('$0.12/GB outbound egress network toll', '0,12 $/Go de péage réseau sortant (egress)') }}</span></li>
+                <li class="flex items-center gap-2 text-text-muted"><span class="text-rose-400">{{ l('$', '¤') }}</span><span class="text-on-surface">{{ l('$0.12/GB outbound egress network toll', '72 XAF/Go de péage réseau sortant (egress)') }}</span></li>
                 <li class="flex items-center gap-2 text-text-muted"><span class="text-rose-400">⊘</span><span class="text-on-surface">{{ l('No self-hosting fallback or local binary rescue', 'Aucune option d’auto-hébergement ni binaire local') }}</span></li>
                 <li class="flex items-center gap-2 text-text-muted"><span class="text-steel-accent">◍</span><span class="text-on-surface">{{ l('Cloud Functions cold-start execution billing', 'Facturation des démarrages à froid Cloud Functions') }}</span></li>
               </ul>

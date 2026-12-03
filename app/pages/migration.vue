@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { l } = useI18n()
+const { l, formatCurrency } = useI18n()
 
 useHead({ title: computed(() => l('Migration Tool — Corten', 'Outil de migration — Corten')) })
 
@@ -45,7 +45,7 @@ function formatTime(seconds: number) {
   return `${mins}m ${secs}s`
 }
 
-// Computed simulation
+// Computed simulation (USD in EN, XAF in FR via formatCurrency)
 const pipeNum = computed(() => parseFloat(pipe.value))
 
 const throughput = computed(() => {
@@ -252,7 +252,7 @@ const faqs = computed(() => [
             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-charcoal-surface font-code-inline text-[18px]">⊘</div>
             <div class="flex min-w-0 flex-col">
               <span class="font-label-caps text-label-caps truncate uppercase text-text-muted">{{ l('Network Egress', 'Egress réseau') }}</span>
-              <span class="font-code-inline text-code-inline truncate font-semibold text-text-primary">{{ l('$0.00 / Zero Cost', '0,00 $ / Sans frais') }}</span>
+              <span class="font-code-inline text-code-inline truncate font-semibold text-text-primary">{{ l('$0.00 / Zero Cost', '0 XAF / Sans frais') }}</span>
             </div>
           </div>
           <div class="flex items-center gap-space-sm rounded bg-surface-container-low p-space-sm shadow-sm">
@@ -363,15 +363,15 @@ const faqs = computed(() => [
             <div class="flex flex-col gap-space-xs rounded bg-surface-container p-space-sm">
               <div class="flex items-center justify-between">
                 <span class="font-label-md text-label-md flex items-center gap-1.5 text-text-primary">
-                  <span class="font-code-inline text-[18px] text-rust-light">$</span> {{ l('Current Firebase Spend ($/mo)', 'Dépense Firebase actuelle ($/mois)') }}
+                  <span class="font-code-inline text-[18px] text-rust-light">{{ l('$', '¤') }}</span> {{ l('Current Firebase Spend ($/mo)', 'Dépense Firebase actuelle (XAF/mois)') }}
                 </span>
-                <span class="font-code-inline text-code-inline font-bold text-amber-spark">${{ bill.toLocaleString('en-US') }} {{ l('/ mo', '/ mois') }}</span>
+                <span class="font-code-inline text-code-inline font-bold text-amber-spark">{{ formatCurrency(bill) }} {{ l('/ mo', '/ mois') }}</span>
               </div>
               <input v-model.number="bill" type="range" min="200" max="50000" step="50" class="h-1.5 w-full cursor-pointer appearance-none rounded bg-charcoal-surface accent-rust-core">
               <div class="font-label-caps text-label-caps flex justify-between text-text-muted">
-                <span>{{ l('$200/mo', '200 $/mois') }}</span>
-                <span>{{ l('$25,000/mo', '25 000 $/mois') }}</span>
-                <span>{{ l('$50,000/mo', '50 000 $/mois') }}</span>
+                <span>{{ l('$200/mo', '120 000 XAF/mois') }}</span>
+                <span>{{ l('$25,000/mo', '15 000 000 XAF/mois') }}</span>
+                <span>{{ l('$50,000/mo', '30 000 000 XAF/mois') }}</span>
               </div>
             </div>
 
@@ -463,7 +463,7 @@ const faqs = computed(() => [
               </div>
               <div class="flex flex-col rounded bg-surface-container p-space-sm">
                 <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Egress Surcharge', 'Surcoût egress') }}</span>
-                <span class="font-code-inline text-code-inline font-bold text-amber-spark">$0.00</span>
+                <span class="font-code-inline text-code-inline font-bold text-amber-spark">{{ l('$0.00', '0 XAF') }}</span>
                 <span class="font-body-sm text-body-sm text-text-muted">{{ l('Zero-tax Corten engine', 'Moteur Corten sans taxe') }}</span>
               </div>
               <div class="col-span-2 flex flex-col rounded bg-surface-container p-space-sm md:col-span-1">
@@ -478,7 +478,7 @@ const faqs = computed(() => [
           <div class="flex flex-col gap-space-md rounded bg-surface-container-low p-space-lg shadow-md">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-space-sm">
-                <span class="font-code-inline text-amber-spark">$</span>
+                <span class="font-code-inline text-amber-spark">{{ l('$', '¤') }}</span>
                 <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Instant TCO & Cost Reduction', 'Réduction TCO & coûts immédiate') }}</h3>
               </div>
               <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('ANNUALIZED RUN-RATE', 'PROJECTION ANNUELLE') }}</span>
@@ -491,9 +491,9 @@ const faqs = computed(() => [
                   <span class="font-code-inline text-[18px] text-rust-deep">↗</span>
                 </div>
                 <span class="font-headline-lg text-headline-lg mt-1 font-bold text-text-primary">
-                  ${{ bill.toLocaleString('en-US') }} <span class="font-body-sm text-body-sm font-normal text-text-muted">{{ l('/ mo', '/ mois') }}</span>
+                  {{ formatCurrency(bill) }} <span class="font-body-sm text-body-sm font-normal text-text-muted">{{ l('/ mo', '/ mois') }}</span>
                 </span>
-                <span class="font-code-inline text-code-inline text-text-muted">${{ firebaseAnnual.toLocaleString('en-US') }} {{ l('/ year cumulative', '/ an cumulé') }}</span>
+                <span class="font-code-inline text-code-inline text-text-muted">{{ formatCurrency(firebaseAnnual) }} {{ l('/ year cumulative', '/ an cumulé') }}</span>
               </div>
               <div class="flex flex-col rounded bg-surface-container-high p-space-md shadow-sm">
                 <div class="flex items-center justify-between">
@@ -501,16 +501,16 @@ const faqs = computed(() => [
                   <span class="font-code-inline text-[18px] text-amber-spark">✓</span>
                 </div>
                 <span class="font-headline-lg text-headline-lg mt-1 font-bold text-amber-spark">
-                  ${{ cortenMonthly.toLocaleString('en-US') }} <span class="font-body-sm text-body-sm font-normal text-text-muted">{{ l('/ mo', '/ mois') }}</span>
+                  {{ formatCurrency(cortenMonthly) }} <span class="font-body-sm text-body-sm font-normal text-text-muted">{{ l('/ mo', '/ mois') }}</span>
                 </span>
-                <span class="font-code-inline text-code-inline text-text-muted">${{ cortenAnnual.toLocaleString('en-US') }} {{ l('/ year infrastructure', '/ an d’infrastructure') }}</span>
+                <span class="font-code-inline text-code-inline text-text-muted">{{ formatCurrency(cortenAnnual) }} {{ l('/ year infrastructure', '/ an d’infrastructure') }}</span>
               </div>
             </div>
 
             <div class="flex flex-col items-start justify-between gap-space-sm rounded bg-charcoal-surface p-space-md md:flex-row md:items-center">
               <div class="flex flex-col">
                 <span class="font-label-caps text-label-caps uppercase text-on-surface-variant">{{ l('Net Projected Annual Savings', 'Économies annuelles nettes estimées') }}</span>
-                <span class="font-headline-md text-headline-md font-extrabold text-primary">${{ savingsAnnual.toLocaleString('en-US') }} {{ l(`/ year (${reductionPercent}% reduction)`, `/ an (${reductionPercent} % de réduction)`) }}</span>
+                <span class="font-headline-md text-headline-md font-extrabold text-primary">{{ formatCurrency(savingsAnnual) }} {{ l(`/ year (${reductionPercent}% reduction)`, `/ an (${reductionPercent} % de réduction)`) }}</span>
               </div>
               <div class="flex flex-col items-start md:items-end">
                 <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Payback Timeline', 'Retour sur investissement') }}</span>
