@@ -59,6 +59,27 @@ export interface ServerHealth {
   checkedAt: string | null
 }
 
+export interface ConsoleKyc {
+  id: string
+  status: 'pending' | 'in_review' | 'verified' | 'rejected'
+  account_type: 'individual' | 'company'
+  rejection_reason?: string | null
+  submitted_at: string
+  reviewed_at?: string | null
+  company_name?: string | null
+}
+
+export interface SubmitKycInput {
+  account_type: 'individual' | 'company'
+  document_type: 'passport' | 'id_card' | 'driver_license'
+  company_name?: string
+  company_reg_number?: string
+  address_line1: string
+  city: string
+  postal_code?: string
+  country: string
+}
+
 export function useConsole() {
   const config = useRuntimeConfig()
   const apiBase = computed(() => String(config.public.apiUrl || 'http://localhost:8080').replace(/\/$/, ''))
@@ -87,9 +108,16 @@ export function useConsole() {
     latencyMs: null,
     checkedAt: null,
   }))
+  const kyc = useState<ConsoleKyc | null>('console-kyc', () => null)
+  const kycLoaded = useState<boolean>('console-kyc-loaded', () => false)
+  const kycModalOpen = useState<boolean>('console-kyc-modal', () => false)
   const dashboardLoading = useState<boolean>('console-dashboard-loading', () => false)
 
   const isAuthenticated = computed(() => Boolean(token.value))
+  const kycStatus = computed<'not_submitted' | 'pending' | 'in_review' | 'verified' | 'rejected'>(
+    () => kyc.value?.status ?? 'not_submitted',
+  )
+  const isKycVerified = computed(() => kyc.value?.status === 'verified')
 
   const activeProject = computed<ConsoleProject | null>(() => {
     if (!projects.value.length) return null
@@ -130,6 +158,9 @@ export function useConsole() {
     cronJobs.value = []
     rulesList.value = []
     sessions.value = []
+    kyc.value = null
+    kycLoaded.value = false
+    kycModalOpen.value = false
     revealedKeys.value = {}
     projectsError.value = null
   }
@@ -221,12 +252,53 @@ export function useConsole() {
     }
   }
 
+  async function fetchKyc() {
+    if (!token.value) {
+      kyc.value = null
+      kycLoaded.value = false
+      return
+    }
+    try {
+      const res = await authedFetch(`${apiBase.value}/console/kyc`)
+      if (res.status === 404) {
+        kyc.value = null
+      } else if (res.ok) {
+        const body = await res.json()
+        kyc.value = body?.data ?? null
+      }
+    } catch {
+      // keep previous state on network error
+    } finally {
+      kycLoaded.value = true
+    }
+  }
+
+  async function submitKyc(input: SubmitKycInput): Promise<void> {
+    if (!token.value) throw new Error('Not authenticated')
+    const res = await authedFetch(`${apiBase.value}/console/kyc`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    })
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`
+      try {
+        const b = await res.json()
+        msg = b?.message || b?.error || msg
+      } catch {
+        // ignore
+      }
+      throw new Error(msg)
+    }
+    await fetchKyc()
+  }
+
   async function fetchProjectTelemetry(projectId?: string) {
     const pid = projectId ?? activeProject.value?.id
     if (!token.value) return
     dashboardLoading.value = true
 
-    const tasks: Promise<void>[] = [checkHealth()]
+    const tasks: Promise<void>[] = [checkHealth(), fetchKyc()]
 
     // Active developer sessions
     tasks.push(
@@ -444,9 +516,16 @@ export function useConsole() {
     rulesList,
     sessions,
     health,
+    kyc,
+    kycLoaded,
+    kycStatus,
+    isKycVerified,
+    kycModalOpen,
     dashboardLoading,
     selectProject,
     checkHealth,
+    fetchKyc,
+    submitKyc,
     fetchProjects,
     fetchProjectTelemetry,
     createProject,

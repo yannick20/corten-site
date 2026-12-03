@@ -9,10 +9,55 @@ const {
   activeProject,
   usageRequestsPercent,
   health,
+  kyc,
+  kycLoaded,
+  kycStatus,
+  isKycVerified,
+  kycModalOpen,
   selectProject,
   fetchProjects,
+  fetchKyc,
+  submitKyc,
   logout,
 } = useConsole()
+
+// KYC submission modal state
+const kycAccountType = ref<'individual' | 'company'>('individual')
+const kycDocType = ref<'id_card' | 'passport' | 'driver_license'>('id_card')
+const kycCompanyName = ref('')
+const kycCompanyReg = ref('')
+const kycAddress = ref('')
+const kycCity = ref('')
+const kycPostal = ref('')
+const kycCountry = ref('CM')
+const kycSubmitting = ref(false)
+const kycError = ref<string | null>(null)
+
+async function handleSubmitKyc() {
+  kycError.value = null
+  if (kycAccountType.value === 'company' && !kycCompanyName.value.trim()) {
+    kycError.value = l('Company name is required.', 'La raison sociale est requise.')
+    return
+  }
+  kycSubmitting.value = true
+  try {
+    await submitKyc({
+      account_type: kycAccountType.value,
+      document_type: kycDocType.value,
+      company_name: kycAccountType.value === 'company' ? kycCompanyName.value.trim() : undefined,
+      company_reg_number: kycAccountType.value === 'company' && kycCompanyReg.value.trim() ? kycCompanyReg.value.trim() : undefined,
+      address_line1: kycAddress.value.trim(),
+      city: kycCity.value.trim(),
+      postal_code: kycPostal.value.trim() || undefined,
+      country: kycCountry.value.trim(),
+    })
+    kycModalOpen.value = false
+  } catch (e: any) {
+    kycError.value = e?.message || l('Failed to submit KYC.', 'Échec de l’envoi du dossier KYC.')
+  } finally {
+    kycSubmitting.value = false
+  }
+}
 
 const switcherOpen = ref(false)
 const mobileSidebarOpen = ref(false)
@@ -73,6 +118,7 @@ onMounted(() => {
   window.addEventListener('keydown', onKeydown)
   if (isAuthenticated.value) {
     fetchProjects()
+    fetchKyc()
   }
 })
 
@@ -346,10 +392,219 @@ watch(
       <!-- Main Content Canvas -->
       <main class="console-grid-bg flex-1 p-4 sm:p-6 lg:p-8">
         <div class="mx-auto flex max-w-[1440px] flex-col gap-6">
+          <!-- KYC Verification Notification Banner -->
+          <div
+            v-if="isAuthenticated && kycLoaded && !isKycVerified"
+            class="flex flex-col items-start justify-between gap-4 rounded-xl border p-4 shadow-md sm:flex-row sm:items-center"
+            :class="kycStatus === 'rejected'
+              ? 'border-error/60 bg-error-container/30'
+              : 'border-amber-spark/50 bg-amber-spark/10'"
+            role="alert"
+          >
+            <div class="flex items-start gap-3">
+              <span
+                class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-code-inline text-[16px]"
+                :class="kycStatus === 'rejected'
+                  ? 'bg-error/15 text-error'
+                  : 'bg-amber-spark/20 text-amber-spark'"
+              >
+                {{ kycStatus === 'rejected' ? '✕' : kycStatus === 'pending' || kycStatus === 'in_review' ? '⏳' : '⚠' }}
+              </span>
+              <div class="flex flex-col gap-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-label-md text-label-md font-semibold text-text-primary">
+                    <template v-if="kycStatus === 'rejected'">
+                      {{ l('Identity verification (KYC) rejected', 'Vérification d’identité (KYC) refusée') }}
+                    </template>
+                    <template v-else-if="kycStatus === 'pending' || kycStatus === 'in_review'">
+                      {{ l('Identity verification (KYC) under review', 'Vérification d’identité (KYC) en cours d’examen') }}
+                    </template>
+                    <template v-else>
+                      {{ l('Identity verification (KYC) required', 'Vérification d’identité (KYC) requise') }}
+                    </template>
+                  </span>
+                  <span
+                    class="rounded px-1.5 py-0.5 font-label-caps text-[10px] uppercase"
+                    :class="kycStatus === 'rejected'
+                      ? 'bg-error/20 text-error'
+                      : 'bg-charcoal-surface text-amber-spark'"
+                  >
+                    {{ kycStatus === 'not_submitted' ? l('Unverified', 'Non vérifié') : kycStatus }}
+                  </span>
+                </div>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">
+                  <template v-if="kycStatus === 'rejected' && kyc?.rejection_reason">
+                    {{ l('Reason:', 'Motif :') }} <strong class="text-text-primary">{{ kyc.rejection_reason }}</strong> —
+                  </template>
+                  <template v-if="kycStatus === 'pending' || kycStatus === 'in_review'">
+                    {{ l('Your submission is being reviewed by our team. Functional actions (project creation, key rotation, deletions) remain locked until verified.', 'Votre dossier est en cours de validation par notre équipe. Les actions fonctionnelles (création de projet, rotation de clé, suppression) restent verrouillées jusqu’à validation.') }}
+                  </template>
+                  <template v-else>
+                    {{ l('Complete your KYC verification to unlock project creation, API key rotation, deployments, and management actions.', 'Complétez votre vérification KYC pour débloquer la création de projet, la rotation de clés API, les déploiements et les actions de gestion.') }}
+                  </template>
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="shrink-0 cursor-pointer rounded-lg px-4 py-2 font-label-md text-label-md font-semibold transition-colors"
+              :class="kycStatus === 'rejected'
+                ? 'bg-error text-on-error hover:brightness-110'
+                : 'bg-rust-core text-on-primary-container hover:bg-rust-light'"
+              @click="kycModalOpen = true"
+            >
+              {{ kycStatus === 'pending' || kycStatus === 'in_review'
+                ? l('Update KYC Dossier', 'Modifier mon dossier')
+                : l('Verify Identity (KYC) →', 'Vérifier mon identité (KYC) →') }}
+            </button>
+          </div>
+
           <slot />
         </div>
       </main>
     </div>
+
+    <!-- KYC Submission Modal -->
+    <Teleport to="body">
+      <div
+        v-if="kycModalOpen"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+        @click.self="kycModalOpen = false"
+      >
+        <div class="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl border border-steel-accent bg-charcoal-surface p-6 shadow-2xl">
+          <div class="mb-4 flex items-center justify-between">
+            <div>
+              <span class="font-label-caps text-[10px] uppercase text-amber-spark">KYC · POST /console/kyc</span>
+              <h3 class="font-headline-sm text-headline-sm text-text-primary">
+                {{ l('Identity Verification', 'Vérification d’identité') }}
+              </h3>
+            </div>
+            <button type="button" class="cursor-pointer text-text-muted hover:text-text-primary" @click="kycModalOpen = false">✕</button>
+          </div>
+
+          <div v-if="kycError" class="mb-3 rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">
+            {{ kycError }}
+          </div>
+
+          <form class="flex flex-col gap-4" @submit.prevent="handleSubmitKyc">
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                class="cursor-pointer rounded-lg border px-3 py-2 font-label-md text-label-md transition-colors"
+                :class="kycAccountType === 'individual'
+                  ? 'border-rust-core bg-rust-core/20 font-semibold text-text-primary'
+                  : 'border-steel-accent bg-code-surface text-text-muted hover:text-text-primary'"
+                @click="kycAccountType = 'individual'"
+              >{{ l('Individual', 'Particulier') }}</button>
+              <button
+                type="button"
+                class="cursor-pointer rounded-lg border px-3 py-2 font-label-md text-label-md transition-colors"
+                :class="kycAccountType === 'company'
+                  ? 'border-rust-core bg-rust-core/20 font-semibold text-text-primary'
+                  : 'border-steel-accent bg-code-surface text-text-muted hover:text-text-primary'"
+                @click="kycAccountType = 'company'"
+              >{{ l('Company', 'Entreprise') }}</button>
+            </div>
+
+            <div v-if="kycAccountType === 'company'" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div class="flex flex-col gap-1">
+                <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Company Name *', 'Raison sociale *') }}</label>
+                <input
+                  v-model="kycCompanyName"
+                  type="text"
+                  required
+                  placeholder="Acme SARL"
+                  class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
+                >
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Registration Number', 'N° RCCM / SIRET') }}</label>
+                <input
+                  v-model="kycCompanyReg"
+                  type="text"
+                  placeholder="RC/DLA/2026/..."
+                  class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
+                >
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('ID Document Type', 'Type de pièce d’identité') }}</label>
+              <select
+                v-model="kycDocType"
+                class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
+              >
+                <option value="id_card">{{ l('National ID Card', 'Carte nationale d’identité (CNI)') }}</option>
+                <option value="passport">{{ l('Passport', 'Passeport') }}</option>
+                <option value="driver_license">{{ l('Driver License', 'Permis de conduire') }}</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Street Address *', 'Adresse *') }}</label>
+              <input
+                v-model="kycAddress"
+                type="text"
+                required
+                :placeholder="l('14 Main Street', '14 Rue Principale')"
+                class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
+              >
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div class="flex flex-col gap-1">
+                <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('City *', 'Ville *') }}</label>
+                <input
+                  v-model="kycCity"
+                  type="text"
+                  required
+                  placeholder="Douala"
+                  class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
+                >
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Postal Code', 'Code postal') }}</label>
+                <input
+                  v-model="kycPostal"
+                  type="text"
+                  placeholder="00237"
+                  class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
+                >
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Country (ISO) *', 'Pays (ISO) *') }}</label>
+                <input
+                  v-model="kycCountry"
+                  type="text"
+                  required
+                  maxlength="2"
+                  placeholder="CM"
+                  class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-code-inline text-body-sm uppercase text-text-primary focus:border-rust-core focus:outline-none"
+                >
+              </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                class="cursor-pointer rounded-lg border border-steel-accent px-4 py-2 font-label-md text-label-md text-text-muted hover:text-text-primary"
+                @click="kycModalOpen = false"
+              >
+                {{ l('Cancel', 'Annuler') }}
+              </button>
+              <button
+                type="submit"
+                :disabled="kycSubmitting"
+                class="cursor-pointer rounded-lg bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container hover:bg-rust-light disabled:opacity-50"
+              >
+                {{ kycSubmitting ? l('Submitting…', 'Envoi en cours…') : l('Submit KYC Dossier', 'Soumettre le dossier KYC') }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 

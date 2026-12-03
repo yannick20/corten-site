@@ -19,6 +19,8 @@ const {
   rulesList,
   sessions,
   health,
+  isKycVerified,
+  kycModalOpen,
   dashboardLoading,
   selectProject,
   fetchProjects,
@@ -159,14 +161,26 @@ const liveActivity = computed<ActivityItem[]>(() => {
   return items.slice(0, 5)
 })
 
-// New Project Modal
+// New Project Modal (gated behind KYC verified)
 const showNewProjectModal = ref(false)
 const newProjectName = ref('')
 const creatingProject = ref(false)
 const createError = ref<string | null>(null)
 
+function openNewProject() {
+  if (!isAuthenticated.value) {
+    navigateTo('/login')
+    return
+  }
+  if (!isKycVerified.value) {
+    kycModalOpen.value = true
+    return
+  }
+  showNewProjectModal.value = true
+}
+
 async function handleCreateProject() {
-  if (!newProjectName.value.trim()) return
+  if (!isKycVerified.value || !newProjectName.value.trim()) return
   creatingProject.value = true
   createError.value = null
   try {
@@ -180,18 +194,19 @@ async function handleCreateProject() {
   }
 }
 
-// Delete Project Modal
+// Delete Project Modal (gated behind KYC verified)
 const deleteTarget = ref<ConsoleProject | null>(null)
 const deleting = ref(false)
 const deleteError = ref<string | null>(null)
 
 function openDeleteModal(p: ConsoleProject) {
+  if (!isKycVerified.value) return
   deleteTarget.value = p
   deleteError.value = null
 }
 
 async function confirmDeleteProject() {
-  if (!deleteTarget.value) return
+  if (!isKycVerified.value || !deleteTarget.value) return
   deleting.value = true
   deleteError.value = null
   try {
@@ -217,7 +232,7 @@ async function copyApiKey() {
 }
 
 async function handleRotateKey() {
-  if (!activeProject.value) return
+  if (!isKycVerified.value || !activeProject.value) return
   rotatingKey.value = true
   try {
     await rotateKey(activeProject.value.id)
@@ -318,10 +333,12 @@ onMounted(() => {
         </button>
         <button
           type="button"
-          class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container transition-colors duration-150 hover:bg-rust-light"
-          @click="isAuthenticated ? (showNewProjectModal = true) : navigateTo('/login')"
+          :disabled="isAuthenticated && !isKycVerified"
+          :title="isAuthenticated && !isKycVerified ? l('Complete KYC verification to unlock', 'Complétez votre vérification KYC pour débloquer') : ''"
+          class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container transition-colors duration-150 hover:bg-rust-light disabled:cursor-not-allowed disabled:opacity-45"
+          @click="openNewProject"
         >
-          <span>+</span>
+          <span>{{ isAuthenticated && !isKycVerified ? '🔒' : '+' }}</span>
           <span>{{ l('New Project', 'Nouveau projet') }}</span>
         </button>
       </div>
@@ -517,10 +534,12 @@ onMounted(() => {
           <button
             v-if="isAuthenticated"
             type="button"
-            class="cursor-pointer font-label-md text-label-md text-rust-light transition-colors hover:text-amber-spark"
-            @click="showNewProjectModal = true"
+            :disabled="!isKycVerified"
+            :title="!isKycVerified ? l('Complete KYC verification to unlock', 'Complétez votre vérification KYC pour débloquer') : ''"
+            class="cursor-pointer font-label-md text-label-md text-rust-light transition-colors hover:text-amber-spark disabled:cursor-not-allowed disabled:opacity-45"
+            @click="openNewProject"
           >
-            + {{ l('New', 'Nouveau') }}
+            {{ !isKycVerified ? '🔒' : '+' }} {{ l('New', 'Nouveau') }}
           </button>
         </div>
 
@@ -560,7 +579,9 @@ onMounted(() => {
                     </button>
                     <button
                       type="button"
-                      class="cursor-pointer font-body-sm text-body-sm text-text-muted transition-colors hover:text-error"
+                      :disabled="!isKycVerified"
+                      :title="!isKycVerified ? l('Complete KYC verification to unlock', 'Complétez votre vérification KYC pour débloquer') : ''"
+                      class="cursor-pointer font-body-sm text-body-sm text-text-muted transition-colors hover:text-error disabled:cursor-not-allowed disabled:opacity-40"
                       @click="openDeleteModal(proj)"
                     >
                       {{ l('Delete', 'Supprimer') }}
@@ -629,11 +650,12 @@ onMounted(() => {
               <button
                 v-if="activeProject"
                 type="button"
-                :disabled="rotatingKey"
-                class="cursor-pointer rounded border border-rust-core/60 bg-rust-core/15 px-2 py-1 font-body-sm text-[12px] text-rust-light transition-colors hover:bg-rust-core hover:text-on-primary-container disabled:opacity-50"
+                :disabled="rotatingKey || !isKycVerified"
+                :title="!isKycVerified ? l('Complete KYC verification to unlock', 'Complétez votre vérification KYC pour débloquer') : ''"
+                class="cursor-pointer rounded border border-rust-core/60 bg-rust-core/15 px-2 py-1 font-body-sm text-[12px] text-rust-light transition-colors hover:bg-rust-core hover:text-on-primary-container disabled:cursor-not-allowed disabled:opacity-45"
                 @click="handleRotateKey"
               >
-                {{ rotatingKey ? '…' : l('Rotate', 'Rotation') }}
+                {{ rotatingKey ? '…' : (!isKycVerified ? '🔒 ' : '') + l('Rotate', 'Rotation') }}
               </button>
             </div>
           </div>
