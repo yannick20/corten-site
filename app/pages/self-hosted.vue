@@ -383,21 +383,29 @@ function handleInquirySubmit() {
           </p>
         </div>
 
-        <!-- Tab switcher -->
-        <div class="mb-space-lg flex max-w-fit flex-wrap items-center gap-space-xs rounded-lg bg-charcoal-base p-1 shadow-sm">
-          <button
-            v-for="t in deployTabs"
-            :key="t.id"
-            class="cursor-pointer rounded px-space-md py-2 font-label-md text-label-md transition-all"
-            :class="activeTab === t.id
-              ? 'bg-primary-container font-semibold text-on-primary-container shadow-sm'
-              : 'text-text-muted hover:text-text-primary'"
-            @click="activeTab = t.id"
-          >{{ t.label }}</button>
-        </div>
-
         <!-- Tab content -->
         <div class="relative overflow-hidden rounded-xl bg-code-surface shadow-2xl">
+          <!-- File-style tab bar (Stitch design: tabs inside the code box header) -->
+          <div class="flex flex-wrap items-center gap-space-xs overflow-x-auto bg-charcoal-base px-space-md py-space-sm">
+            <button
+              v-for="t in deployTabs"
+              :key="t.id"
+              type="button"
+              class="flex cursor-pointer items-center gap-space-xs rounded px-space-sm py-1 font-code-inline text-code-inline transition-colors"
+              :class="activeTab === t.id
+                ? 'bg-surface-container text-text-primary'
+                : 'text-text-muted hover:text-text-primary'"
+              @click="activeTab = t.id"
+            >
+              <span class="text-rust-light">▤</span>
+              <span>{{ t.label }}</span>
+            </button>
+            <span class="ml-auto hidden items-center gap-1 font-label-caps text-label-caps text-text-muted sm:inline-flex">
+              <span class="h-1.5 w-1.5 animate-ping rounded-full bg-amber-spark" />
+              YAML / BASH / INI
+            </span>
+          </div>
+
           <div class="flex items-center justify-between bg-charcoal-surface px-space-md py-space-sm">
             <div class="flex items-center gap-space-sm">
               <div class="flex gap-1.5">
@@ -405,7 +413,7 @@ function handleInquirySubmit() {
                 <span class="inline-block h-3 w-3 rounded-full bg-surface-container-high" />
                 <span class="inline-block h-3 w-3 rounded-full bg-surface-container-high" />
               </div>
-              <span class="font-code-inline text-code-inline text-text-muted">{{ activeFilename }}</span>
+              <span class="truncate font-code-inline text-code-inline text-text-muted">{{ activeFilename }}</span>
             </div>
             <div class="flex items-center gap-space-md">
               <span class="inline-flex items-center gap-1 font-label-caps text-[10px] text-amber-spark">
@@ -421,33 +429,56 @@ function handleInquirySubmit() {
 
           <!-- DOCKER -->
           <div v-show="activeTab === 'docker'" class="overflow-x-auto p-space-lg font-code-inline text-code-inline leading-relaxed">
-            <pre class="text-on-surface-variant"><code><span class="text-text-muted"># Édition Community : 1 binaire Rust + PostgreSQL 16 + MinIO</span>
+            <pre class="text-on-surface-variant"><code><span class="text-text-muted"># corten-backend/docker-compose.yml — exact production stack from the repo:
+# PostgreSQL 16 (docs JSONB + LISTEN/NOTIFY) + MinIO (encrypted blobs)
+# + Redis (cloud quotas) + corten-server + Caddy (TLS 1.3 + wss upgrades)</span>
 <span class="text-rust-light">services:</span>
   <span class="text-rust-light">postgres:</span>
     <span class="text-rust-light">image:</span> postgres:16-alpine
-    <span class="text-rust-light">environment:</span> { <span class="text-amber-spark">POSTGRES_USER:</span> corten, <span class="text-amber-spark">POSTGRES_PASSWORD:</span> corten }
-    <span class="text-rust-light">volumes:</span> [ pgdata:/var/lib/postgresql/data ]
+    <span class="text-rust-light">container_name:</span> corten-postgres
+    <span class="text-rust-light">environment:</span>
+      <span class="text-rust-light">POSTGRES_USER:</span> <span class="text-amber-spark">corten</span>
+      <span class="text-rust-light">POSTGRES_PASSWORD:</span> <span class="text-amber-spark">corten</span>
+      <span class="text-rust-light">POSTGRES_DB:</span> <span class="text-amber-spark">corten</span>
+    <span class="text-rust-light">volumes:</span>
+      - <span class="text-amber-spark">pgdata:/var/lib/postgresql/data</span>
+    <span class="text-rust-light">healthcheck:</span> { <span class="text-rust-light">test:</span> [<span class="text-amber-spark">"CMD-SHELL"</span>, <span class="text-amber-spark">"pg_isready -U corten"</span>], <span class="text-rust-light">interval:</span> <span class="text-amber-spark">5s</span> }
 
   <span class="text-rust-light">minio:</span>
     <span class="text-rust-light">image:</span> quay.io/minio/minio
-    <span class="text-rust-light">command:</span> server /data --console-address ":9001"
-    <span class="text-rust-light">volumes:</span> [ miniodata:/data ]
+    <span class="text-rust-light">container_name:</span> corten-minio
+    <span class="text-rust-light">command:</span> server /data --console-address <span class="text-amber-spark">":9001"</span>
+    <span class="text-rust-light">volumes:</span>
+      - <span class="text-amber-spark">miniodata:/data</span>
+
+  <span class="text-rust-light">redis:</span>
+    <span class="text-rust-light">image:</span> redis:7-alpine   <span class="text-text-muted"># optional in self-hosted (no quotas)</span>
 
   <span class="text-rust-light">corten-server:</span>
-    <span class="text-rust-light">build:</span> .   <span class="text-text-muted"># --features self-hosted : aucun quota</span>
+    <span class="text-rust-light">build:</span> .   <span class="text-text-muted"># single Rust binary — Community edition: no quotas</span>
     <span class="text-rust-light">environment:</span>
       - <span class="text-amber-spark">CORTEN_BIND=0.0.0.0:8080</span>
       - <span class="text-amber-spark">CORTEN_DATABASE_URL=postgres://corten:corten@postgres:5432/corten</span>
-      - <span class="text-amber-spark">CORTEN_JWT_SECRET=change-me</span>
-      - <span class="text-amber-spark">CORTEN_ENCRYPTION_MASTER_KEY=change-me</span>
+      - <span class="text-amber-spark">CORTEN_REDIS_URL=redis://redis:6379</span>
+      - <span class="text-amber-spark">CORTEN_JWT_SECRET=${CORTEN_JWT_SECRET:?set in .env}</span>
+      - <span class="text-amber-spark">CORTEN_ENCRYPTION_MASTER_KEY=${CORTEN_MASTER_KEY:?set in .env}</span>
+    <span class="text-rust-light">depends_on:</span>
+      <span class="text-rust-light">postgres:</span> { <span class="text-rust-light">condition:</span> service_healthy }
     <span class="text-rust-light">ports:</span>
-      - <span class="text-amber-spark">"8080:8080"</span>   <span class="text-text-muted"># API REST + WebSocket temps réel</span>
+      - <span class="text-amber-spark">"8080:8080"</span>   <span class="text-text-muted"># REST API + realtime WebSocket</span>
 
-<span class="text-rust-light">volumes:</span> { <span class="text-rust-light">pgdata:</span> {}, <span class="text-rust-light">miniodata:</span> {} }</code></pre>
+  <span class="text-rust-light">caddy:</span>
+    <span class="text-rust-light">image:</span> caddy:2-alpine   <span class="text-text-muted"># automatic TLS 1.3 + wss:// upgrades</span>
+    <span class="text-rust-light">command:</span> caddy reverse-proxy --from <span class="text-amber-spark">${CORTEN_DOMAIN:-localhost}</span> --to <span class="text-amber-spark">corten-server:8080</span>
+    <span class="text-rust-light">ports:</span> [<span class="text-amber-spark">"80:80"</span>, <span class="text-amber-spark">"443:443"</span>]
+
+<span class="text-rust-light">volumes:</span>
+  <span class="text-rust-light">pgdata:</span>
+  <span class="text-rust-light">miniodata:</span></code></pre>
             <div class="mt-space-lg flex flex-col items-center justify-between gap-space-md border-t border-steel-accent/40 pt-space-md md:flex-row">
-              <span class="font-body-sm text-body-sm text-text-muted">Ou directement depuis le dépôt :</span>
+              <span class="font-body-sm text-body-sm text-text-muted">Or directly from the repository (automatic migrations on boot):</span>
               <div class="flex w-full items-center gap-space-xs rounded border border-steel-accent/60 bg-charcoal-base px-space-md py-2 font-code-inline text-code-inline text-amber-spark md:w-auto">
-                <code>git clone https://github.com/yannick20/corten-backend &amp;&amp; docker compose up</code>
+                <code>git clone https://github.com/yannick20/corten-backend &amp;&amp; cd corten-backend &amp;&amp; docker compose up -d &amp;&amp; curl http://localhost:8080/healthz</code>
               </div>
             </div>
           </div>
