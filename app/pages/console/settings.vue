@@ -18,6 +18,8 @@ const {
   projects,
   fetchProjects,
   initials,
+  avatarUrl,
+  refreshAvatar,
 } = useConsole()
 const { formatCurrency } = useI18n()
 
@@ -91,7 +93,9 @@ async function loadProfile() {
       for (const key of Object.keys(profile.value)) {
         if (d[key]) (profile.value as any)[key] = d[key]
       }
-      if (d.avatar_url) avatarUrl.value = `${apiBase.value}/console/profile/avatar?t=${Date.now()}`
+      if (d.avatar_url) {
+        avatarUrl.value = `${apiBase.value}/console/profile/avatar?t=${Date.now()}`
+      }
     }
   } finally {
     profileLoading.value = false
@@ -99,7 +103,7 @@ async function loadProfile() {
 }
 
 // Photo de profil : upload chiffré (documents console) puis PUT profile.
-const avatarUrl = ref<string | null>(null)
+// avatarUrl vient du composable (partagé avec la topbar / le header).
 const avatarBusy = ref(false)
 const avatarError = ref<string | null>(null)
 const avatarInput = ref<HTMLInputElement | null>(null)
@@ -162,9 +166,9 @@ async function onAvatarChange(e: Event) {
       avatarError.value = msg
       return
     }
-    // 3. Rafraîchir la photo (cache-busting)
+    // 3. Rafraîchir la photo partout (paramètres, topbar, header public)
     await loadProfile()
-    avatarUrl.value = `${apiBase.value}/console/profile/avatar?t=${Date.now()}`
+    await refreshAvatar()
   } catch {
     avatarError.value = l(`Cannot reach Corten server at ${apiBase.value}.`, `Impossible de joindre le serveur Corten à ${apiBase.value}.`)
   } finally {
@@ -754,6 +758,7 @@ onMounted(() => {
     loadSessions()
     loadTeam()
     loadMyRole()
+    refreshAvatar()
   }
 })
 
@@ -763,6 +768,7 @@ watch(isAuthenticated, (v) => {
     loadSessions()
     loadTeam()
     loadMyRole()
+    refreshAvatar()
   }
 })
 </script>
