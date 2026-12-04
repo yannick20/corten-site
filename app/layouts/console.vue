@@ -21,6 +21,7 @@ const {
   fetchKyc,
   submitKyc,
   logout,
+  upgradeModalOpen,
 } = useConsole()
 
 // Photo de profil dans la topbar — rafraîchie à l'init et à chaque reconnexion.
@@ -237,12 +238,13 @@ watch(
           <div class="h-full rounded-full bg-rust-core transition-all duration-300" :style="{ width: `${usageRequestsPercent}%` }" />
         </div>
         <p class="font-body-sm text-body-sm text-text-muted">{{ l('Resets at midnight UTC', 'Réinitialisé à minuit UTC') }}</p>
-        <NuxtLink
-          to="/pricing"
-          class="w-full rounded-lg bg-rust-core px-3 py-1.5 text-center font-label-md text-label-md font-semibold text-on-primary-container transition-colors duration-150 hover:bg-rust-light"
+        <button
+          type="button"
+          class="w-full cursor-pointer rounded-lg bg-rust-core px-3 py-1.5 text-center font-label-md text-label-md font-semibold text-on-primary-container transition-colors duration-150 hover:bg-rust-light"
+          @click="upgradeModalOpen = true"
         >
           {{ l('Upgrade', 'Passer en Pro') }}
-        </NuxtLink>
+        </button>
       </div>
     </aside>
 
@@ -467,6 +469,9 @@ watch(
         </div>
       </div>
     </Teleport>
+
+    <!-- Modal partagé : Choisissez votre plan (ouvert via « Passer en Pro ») -->
+    <UpgradePlansModal />
   </div>
 </template>
 

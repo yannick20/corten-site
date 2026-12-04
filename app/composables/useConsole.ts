@@ -136,6 +136,9 @@ export function useConsole() {
     return Math.min(Math.round((reqs / 100_000) * 1000) / 10, 100)
   })
 
+  // Modal « Choisissez votre plan » partagé (Paramètres + sidebar console)
+  const upgradeModalOpen = useState<boolean>('console-upgrade-modal', () => false)
+
   // Photo de profil partagée (topbar, header, paramètres) — cache-bust
   // à chaque refresh pour forcer le rechargement après un changement.
   const avatarUrl = useState<string | null>('console-avatar-url', () => null)
@@ -541,6 +544,7 @@ export function useConsole() {
     health,
     avatarUrl,
     refreshAvatar,
+    upgradeModalOpen,
     kyc,
     kycLoaded,
     kycStatus,
