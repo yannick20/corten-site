@@ -2,13 +2,244 @@
 definePageMeta({ layout: 'console' })
 
 const { l } = useI18n()
+const {
+  apiBase,
+  authedFetch,
+  isAuthenticated,
+  developerEmail,
+  sessions,
+  kyc,
+  kycLoaded,
+  isKycVerified,
+  kycModalOpen,
+} = useConsole()
 
 useHead({ title: computed(() => l('Settings — Corten Console', 'Paramètres — Console Corten')) })
 
-const features = computed(() => [
-  { icon: '▸', label: l('Coming in v1.2 — interactive management UI', 'Arrive en v1.2 — interface de gestion interactive') },
-  { icon: '▸', label: l('Full API coverage available now via the Dashboard and corten-cli', 'Couverture API complète dès maintenant via le Dashboard et corten-cli') },
-])
+// ---------------------------------------------------------------------------
+// Profil (GET/PUT /console/profile)
+// ---------------------------------------------------------------------------
+const profile = ref({
+  full_name: '',
+  company: '',
+  country: '',
+  city: '',
+  phone: '',
+  website: '',
+  timezone: '',
+  bio: '',
+})
+const profileLoading = ref(false)
+const profileSaved = ref(false)
+const profileError = ref<string | null>(null)
+const profileSaving = ref(false)
+
+async function loadProfile() {
+  profileLoading.value = true
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/profile`)
+    if (res.ok) {
+      const body = await res.json()
+      const d = body?.data ?? {}
+      for (const key of Object.keys(profile.value)) {
+        if (d[key]) (profile.value as any)[key] = d[key]
+      }
+    }
+  } finally {
+    profileLoading.value = false
+  }
+}
+
+async function saveProfile() {
+  profileSaving.value = true
+  profileError.value = null
+  profileSaved.value = false
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(profile.value),
+    })
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`
+      try {
+        const b = await res.json()
+        msg = b?.message || b?.error || msg
+      } catch { /* ignore */ }
+      profileError.value = msg
+      return
+    }
+    profileSaved.value = true
+    setTimeout(() => (profileSaved.value = false), 3000)
+  } catch {
+    profileError.value = l(
+      `Cannot reach Corten server at ${apiBase.value}.`,
+      `Impossible de joindre le serveur Corten à ${apiBase.value}.`,
+    )
+  } finally {
+    profileSaving.value = false
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Mot de passe (POST /console/auth/password)
+// ---------------------------------------------------------------------------
+const currentPassword = ref('')
+const newPassword = ref('')
+const confirmPassword = ref('')
+const passwordError = ref<string | null>(null)
+const passwordSaved = ref(false)
+const passwordSaving = ref(false)
+
+const hasMinLength = computed(() => newPassword.value.length >= 12)
+const hasSymbols = computed(() => /[^a-zA-Z0-9]/.test(newPassword.value))
+const hasNumbers = computed(() => /\d/.test(newPassword.value))
+const hasMixedCase = computed(() => /[a-z]/.test(newPassword.value) && /[A-Z]/.test(newPassword.value))
+const passwordsMatch = computed(() => !confirmPassword.value || newPassword.value === confirmPassword.value)
+
+const poolSize = computed(() => {
+  let pool = 0
+  if (/[a-z]/.test(newPassword.value)) pool += 26
+  if (/[A-Z]/.test(newPassword.value)) pool += 26
+  if (/\d/.test(newPassword.value)) pool += 10
+  if (/[^a-zA-Z0-9]/.test(newPassword.value)) pool += 33
+  return pool
+})
+const entropyBits = computed(() => {
+  if (!newPassword.value) return 0
+  return Math.round(newPassword.value.length * Math.log2(Math.max(poolSize.value, 1)))
+})
+
+const barClasses = [
+  'bg-gradient-to-r from-rust-deep to-rust-core',
+  'bg-gradient-to-r from-rust-core to-rust-light',
+  'bg-gradient-to-r from-rust-light to-amber-spark',
+  'bg-gradient-to-r from-amber-spark to-emerald-400',
+]
+const strengthLabel = computed(() => {
+  const bits = entropyBits.value
+  if (bits === 0) return l('Empty', 'Vide')
+  if (bits < 28) return l('Weak', 'Faible')
+  if (bits < 60) return l('Fair', 'Correct')
+  if (bits < 90) return l('Strong', 'Fort')
+  return l('Fortress', 'Forteresse')
+})
+const strengthBars = computed(() => {
+  const bits = entropyBits.value
+  if (bits >= 90) return 4
+  if (bits >= 60) return 3
+  if (bits >= 28) return 2
+  if (bits >= 1) return 1
+  return 0
+})
+
+async function savePassword() {
+  passwordError.value = null
+  passwordSaved.value = false
+  if (!currentPassword.value || !newPassword.value) {
+    passwordError.value = l('Both fields are required.', 'Les deux champs sont requis.')
+    return
+  }
+  if (newPassword.value.length < 8) {
+    passwordError.value = l('New password must be at least 8 characters.', 'Le nouveau mot de passe doit contenir au moins 8 caractères.')
+    return
+  }
+  if (newPassword.value !== confirmPassword.value) {
+    passwordError.value = l('Passwords do not match.', 'Les mots de passe ne correspondent pas.')
+    return
+  }
+
+  passwordSaving.value = true
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/auth/password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        current_password: currentPassword.value,
+        new_password: newPassword.value,
+      }),
+    })
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`
+      try {
+        const b = await res.json()
+        msg = b?.message || b?.error || msg
+      } catch { /* ignore */ }
+      passwordError.value = msg
+      return
+    }
+    passwordSaved.value = true
+    currentPassword.value = ''
+    newPassword.value = ''
+    confirmPassword.value = ''
+  } catch {
+    passwordError.value = l(
+      `Cannot reach Corten server at ${apiBase.value}.`,
+      `Impossible de joindre le serveur Corten à ${apiBase.value}.`,
+    )
+  } finally {
+    passwordSaving.value = false
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Sessions (GET /console/auth/sessions · DELETE /console/auth/sessions/{id})
+// ---------------------------------------------------------------------------
+const revoking = ref<string | null>(null)
+const revokeAllArmed = ref(false)
+
+async function loadSessions() {
+  if (!isAuthenticated.value) return
+  const res = await authedFetch(`${apiBase.value}/console/auth/sessions`)
+  if (res.ok) {
+    const body = await res.json()
+    sessions.value = Array.isArray(body?.data) ? body.data : []
+  }
+}
+
+async function revokeSession(id: string) {
+  revoking.value = id
+  try {
+    await authedFetch(`${apiBase.value}/console/auth/sessions/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+    sessions.value = sessions.value.filter((s) => s.id !== id)
+  } finally {
+    revoking.value = null
+  }
+}
+
+async function revokeAllSessions() {
+  await authedFetch(`${apiBase.value}/console/auth/logout-all`, { method: 'POST' })
+  sessions.value = []
+  revokeAllArmed.value = false
+}
+
+function formatDate(iso?: string | null) {
+  if (!iso) return '—'
+  try {
+    return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  } catch {
+    return iso.slice(0, 10)
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Init
+// ---------------------------------------------------------------------------
+onMounted(() => {
+  if (isAuthenticated.value) {
+    loadProfile()
+    loadSessions()
+  }
+})
+
+watch(isAuthenticated, (v) => {
+  if (v) {
+    loadProfile()
+    loadSessions()
+  }
+})
 </script>
 
 <template>
@@ -18,27 +249,233 @@ const features = computed(() => [
       <div class="flex flex-wrap items-center gap-3">
         <span class="font-code-inline text-[22px] text-amber-spark">⚙</span>
         <h1 class="font-headline-lg text-headline-lg text-text-primary">{{ l('Settings', 'Paramètres') }}</h1>
+        <span
+          v-if="developerEmail"
+          class="rounded border border-steel-accent bg-code-surface px-2 py-0.5 font-code-inline text-[11px] text-text-muted"
+        >{{ developerEmail }}</span>
       </div>
       <p class="max-w-2xl font-body-md text-body-md text-text-muted">
-        {{ l('Manage this module for your active project. The interactive management UI ships in v1.2 — every operation is already available via the REST API and corten-cli today.', 'Gérez ce module pour votre projet actif. L’interface de gestion interactive arrive en v1.2 — chaque opération est déjà disponible via l’API REST et corten-cli.') }}
+        {{ l('Manage your developer profile, password, and active console sessions.', 'Gérez votre profil développeur, votre mot de passe et vos sessions Console actives.') }}
       </p>
     </section>
 
-    <!-- Placeholder Panel -->
-    <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-xl shadow-md">
-      <div class="flex flex-col gap-3">
-        <div
-          v-for="f in features"
-          :key="f.label"
-          class="flex items-start gap-2.5 font-body-sm text-body-sm text-text-muted"
-        >
-          <span class="text-amber-spark">{{ f.icon }}</span>
-          <span>{{ f.label }}</span>
+    <template v-if="isAuthenticated">
+      <!-- 1. Profile -->
+      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+        <div class="mb-4 flex items-center gap-2.5">
+          <span class="font-code-inline text-[16px] text-rust-light">◍</span>
+          <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Developer Profile', 'Profil développeur') }}</h2>
         </div>
-      </div>
-      <div class="mt-5 rounded-lg border border-steel-accent bg-code-surface p-space-md font-code-inline text-code-inline text-text-primary">
-        <span class="text-text-muted">$ </span>{{ l('corten --help', 'corten --help') }}
-      </div>
+
+        <div v-if="profileError" class="mb-3 rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">
+          {{ profileError }}
+        </div>
+
+        <form class="grid grid-cols-1 gap-3 sm:grid-cols-2" @submit.prevent="saveProfile">
+          <div class="flex flex-col gap-1">
+            <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Full Name', 'Nom complet') }}</label>
+            <input v-model="profile.full_name" type="text" :placeholder="l('Alex Moreau', 'Alex Moreau')" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Company', 'Société') }}</label>
+            <input v-model="profile.company" type="text" placeholder="Acme SAS" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Phone', 'Téléphone') }}</label>
+            <input v-model="profile.phone" type="tel" placeholder="+237 6XX XX XX XX" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-code-inline text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Website', 'Site web') }}</label>
+            <input v-model="profile.website" type="url" placeholder="https://example.com" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('City', 'Ville') }}</label>
+            <input v-model="profile.city" type="text" placeholder="Douala" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Country (ISO)', 'Pays (ISO)') }}</label>
+            <input v-model="profile.country" type="text" maxlength="2" placeholder="CM" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-code-inline text-body-sm uppercase text-text-primary focus:border-rust-core focus:outline-none">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Timezone', 'Fuseau horaire') }}</label>
+            <input v-model="profile.timezone" type="text" placeholder="Africa/Douala" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-code-inline text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Bio', 'Bio') }}</label>
+            <input v-model="profile.bio" type="text" :placeholder="l('Short bio', 'Bio courte')" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+          </div>
+          <div class="flex items-center justify-end gap-3 pt-2 sm:col-span-2">
+            <span v-if="profileSaved" class="font-body-sm text-body-sm text-amber-spark">✓ {{ l('Profile saved', 'Profil enregistré') }}</span>
+            <button
+              type="submit"
+              :disabled="profileSaving"
+              class="cursor-pointer rounded-lg bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light disabled:opacity-50"
+            >
+              {{ profileSaving ? l('Saving…', 'Enregistrement…') : l('Save Profile', 'Enregistrer le profil') }}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 2. Password -->
+      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+        <div class="mb-4 flex items-center gap-2.5">
+          <span class="font-code-inline text-[16px] text-amber-spark">🔒</span>
+          <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Change Password', 'Changer le mot de passe') }}</h2>
+          <span class="rounded border border-steel-accent bg-code-surface px-1.5 py-0.5 font-code-inline text-[10px] text-rust-light">Argon2id</span>
+        </div>
+
+        <div v-if="passwordError" class="mb-3 rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">
+          {{ passwordError }}
+        </div>
+
+        <form class="grid grid-cols-1 gap-3 sm:grid-cols-2" @submit.prevent="savePassword">
+          <div class="flex flex-col gap-1">
+            <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Current Password', 'Mot de passe actuel') }}</label>
+            <input v-model="currentPassword" type="password" required autocomplete="current-password" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('New Password', 'Nouveau mot de passe') }}</label>
+            <input v-model="newPassword" type="password" required autocomplete="new-password" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Confirm New Password', 'Confirmer le nouveau') }}</label>
+            <input v-model="confirmPassword" type="password" required autocomplete="new-password" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+          </div>
+          <div class="flex items-end">
+            <span
+              v-if="newPassword && !passwordsMatch"
+              class="rounded bg-error-container/50 px-2 py-1 font-code-inline text-[11px] text-error"
+            >{{ l('Passwords do not match', 'Mots de passe différents') }}</span>
+            <div v-else-if="newPassword" class="flex w-full flex-col gap-1">
+              <div class="grid h-1 grid-cols-4 gap-1">
+                <div
+                  v-for="(bar, i) in barClasses"
+                  :key="i"
+                  class="h-full rounded-full transition-all duration-300"
+                  :class="i < strengthBars ? `${bar} shadow-sm` : 'bg-steel-accent/40'"
+                />
+              </div>
+              <span class="font-code-inline text-[10px] text-text-muted">{{ entropyBits }}-{{ l('bit entropy', 'bits d’entropie') }} · {{ strengthLabel }}</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-3 pt-1 sm:col-span-2">
+            <span v-if="passwordSaved" class="font-body-sm text-body-sm text-amber-spark">✓ {{ l('Password updated', 'Mot de passe mis à jour') }}</span>
+            <button
+              type="submit"
+              :disabled="passwordSaving"
+              class="cursor-pointer rounded-lg bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light disabled:opacity-50"
+            >
+              {{ passwordSaving ? l('Updating…', 'Mise à jour…') : l('Update Password', 'Mettre à jour') }}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 3. KYC Status -->
+      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+        <div class="mb-3 flex items-center gap-2.5">
+          <span class="font-code-inline text-[16px] text-rust-light">🛡</span>
+          <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Identity Verification (KYC)', 'Vérification d’identité (KYC)') }}</h2>
+          <span
+            v-if="kycLoaded"
+            class="rounded px-2 py-0.5 font-label-caps text-[10px] uppercase"
+            :class="isKycVerified ? 'bg-emerald-400/15 text-emerald-400' : 'bg-amber-spark/15 text-amber-spark'"
+          >
+            {{ isKycVerified ? l('Verified', 'Vérifié') : kyc?.status ?? l('Not submitted', 'Non soumis') }}
+          </span>
+        </div>
+        <p class="mb-3 font-body-sm text-body-sm text-text-muted">
+          {{ isKycVerified
+            ? l('Your identity is verified — all platform features are unlocked.', 'Votre identité est vérifiée — toutes les fonctionnalités sont débloquées.')
+            : l('Complete your KYC verification to unlock project creation, key rotation and management actions.', 'Complétez votre vérification KYC pour débloquer la création de projet, la rotation de clés et les actions de gestion.') }}
+        </p>
+        <button
+          v-if="!isKycVerified"
+          type="button"
+          class="cursor-pointer rounded-lg bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light"
+          @click="kycModalOpen = true"
+        >
+          {{ l('Verify Identity (KYC) →', 'Vérifier mon identité (KYC) →') }}
+        </button>
+      </section>
+
+      <!-- 4. Active Sessions -->
+      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+        <div class="mb-4 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="font-code-inline text-[16px] text-rust-light">▤</span>
+            <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Active Console Sessions', 'Sessions Console actives') }}</h2>
+          </div>
+          <button
+            v-if="sessions.length > 1"
+            type="button"
+            class="cursor-pointer rounded border border-error/50 bg-error-container/30 px-2.5 py-1 font-label-caps text-[10px] uppercase text-error transition-colors hover:bg-error-container/60"
+            @click="revokeAllArmed = !revokeAllArmed"
+          >
+            {{ revokeAllArmed ? l('Confirm revoke?', 'Confirmer ?') : l('Revoke All Others', 'Révoquer les autres') }}
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <div
+            v-for="s in sessions"
+            :key="s.id"
+            class="flex items-center justify-between rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
+          >
+            <div class="flex min-w-0 items-center gap-2.5">
+              <span class="font-code-inline text-[14px] text-amber-spark">▤</span>
+              <div class="min-w-0">
+                <div class="truncate font-body-sm text-body-sm font-medium text-text-primary">
+                  {{ s.device_name || l('Unknown device', 'Appareil inconnu') }}
+                </div>
+                <span class="font-code-inline text-[11px] text-text-muted">
+                  {{ s.platform || 'web' }} · {{ formatDate(s.created_at) }}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              :disabled="revoking === s.id"
+              class="shrink-0 cursor-pointer font-body-sm text-[12px] text-text-muted transition-colors hover:text-error disabled:opacity-50"
+              @click="revokeSession(s.id)"
+            >
+              {{ revoking === s.id ? '…' : l('Revoke', 'Révoquer') }}
+            </button>
+          </div>
+          <div v-if="!sessions.length" class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
+            {{ l('No active sessions loaded.', 'Aucune session active chargée.') }}
+          </div>
+        </div>
+
+        <div
+          v-if="revokeAllArmed"
+          class="mt-3 flex items-center justify-between gap-2 rounded border border-error/50 bg-error-container/30 px-3 py-2"
+        >
+          <span class="font-body-sm text-body-sm text-error">{{ l('Revoke all other sessions?', 'Révoquer toutes les autres sessions ?') }}</span>
+          <div class="flex gap-2">
+            <button type="button" class="cursor-pointer font-label-caps text-[10px] uppercase text-text-muted hover:text-text-primary" @click="revokeAllArmed = false">
+              {{ l('Cancel', 'Annuler') }}
+            </button>
+            <button type="button" class="cursor-pointer rounded bg-error-container px-2.5 py-1 font-label-caps text-[10px] font-semibold uppercase text-error" @click="revokeAllSessions">
+              {{ l('Revoke All', 'Tout révoquer') }}
+            </button>
+          </div>
+        </div>
+      </section>
+    </template>
+
+    <!-- Not authenticated -->
+    <section
+      v-else
+      class="flex flex-col items-start justify-between gap-3 rounded-xl border border-rust-core/60 bg-rust-core/10 p-4 sm:flex-row sm:items-center"
+    >
+      <p class="font-body-md text-body-md text-text-primary">
+        {{ l('Sign in to manage your developer profile and settings.', 'Connectez-vous pour gérer votre profil et vos paramètres.') }}
+      </p>
+      <NuxtLink to="/login" class="shrink-0 rounded-lg bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container hover:bg-rust-light">
+        {{ l('Sign in', 'Connexion') }}
+      </NuxtLink>
     </section>
   </div>
 </template>
