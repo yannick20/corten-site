@@ -606,6 +606,7 @@ watch(
             </div>
 
             <button
+              v-if="kycStatus !== 'pending' && kycStatus !== 'in_review'"
               type="button"
               class="shrink-0 cursor-pointer rounded-lg px-4 py-2 font-label-md text-label-md font-semibold transition-colors"
               :class="kycStatus === 'rejected'
@@ -613,7 +614,7 @@ watch(
                 : 'bg-rust-core text-on-primary-container hover:bg-rust-light'"
               @click="kycModalOpen = true"
             >
-              {{ kycStatus === 'pending' || kycStatus === 'in_review'
+              {{ kycStatus === 'rejected'
                 ? l('Update KYC Dossier', 'Modifier mon dossier')
                 : l('Verify Identity (KYC) →', 'Vérifier mon identité (KYC) →') }}
             </button>
