@@ -15,6 +15,8 @@ const {
   usage,
   usageRequestsPercent,
   activeProject,
+  projects,
+  fetchProjects,
 } = useConsole()
 const { formatCurrency } = useI18n()
 
@@ -375,6 +377,66 @@ async function removeMember(m: TeamMember) {
     teamError.value = l(`Cannot reach Corten server at ${apiBase.value}.`, `Impossible de joindre le serveur Corten à ${apiBase.value}.`)
   } finally {
     removingId.value = null
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Assignation de projets à un membre confirmé
+// (le propriétaire, lui, a accès à tous les projets par défaut)
+// ---------------------------------------------------------------------------
+interface ConsoleProjectLite { id: string, name: string }
+
+const assignTarget = ref<TeamMember | null>(null)
+const assignLoading = ref(false)
+const assignSaving = ref(false)
+const assignIds = ref<string[]>([])
+const assignProjects = ref<ConsoleProjectLite[]>([])
+
+async function openAssign(m: TeamMember) {
+  assignTarget.value = m
+  assignLoading.value = true
+  try {
+    // liste des projets du compte + affectation actuelle du membre
+    if (!projects.value.length) await fetchProjects()
+    assignProjects.value = projects.value.map(p => ({ id: p.id, name: p.name || p.id }))
+    const res = await authedFetch(`${apiBase.value}/console/team/members/${encodeURIComponent(m.id)}/projects`)
+    assignIds.value = res.ok ? ((await res.json())?.data ?? []) : []
+  } finally {
+    assignLoading.value = false
+  }
+}
+
+function toggleAssign(pid: string) {
+  assignIds.value = assignIds.value.includes(pid)
+    ? assignIds.value.filter(x => x !== pid)
+    : [...assignIds.value, pid]
+}
+
+async function saveAssign() {
+  if (!assignTarget.value) return
+  assignSaving.value = true
+  teamError.value = null
+  try {
+    const res = await authedFetch(
+      `${apiBase.value}/console/team/members/${encodeURIComponent(assignTarget.value.id)}/projects`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ project_ids: assignIds.value }),
+      },
+    )
+    if (!res.ok && res.status !== 204) {
+      let msg = `HTTP ${res.status}`
+      try {
+        const b = await res.json()
+        msg = b?.message || b?.error || msg
+      } catch { /* ignore */ }
+      teamError.value = msg
+      return
+    }
+    assignTarget.value = null
+  } finally {
+    assignSaving.value = false
   }
 }
 
@@ -964,6 +1026,18 @@ watch(isAuthenticated, (v) => {
               class="mr-2 rounded px-1.5 py-0.5 font-label-caps text-[10px] uppercase"
               :class="m.status === 'active' ? 'bg-emerald-400/15 text-emerald-400' : 'bg-amber-spark/15 text-amber-spark'"
             >{{ m.status === 'active' ? l('Confirmed', 'Confirmé') : l('Pending', 'En attente') }}</span>
+            <span
+              v-if="m.role === 'owner'"
+              class="mr-2 font-body-sm text-[11px] italic text-text-muted"
+            >{{ l('Access to all projects by default', 'Accès à tous les projets par défaut') }}</span>
+            <button
+              v-else-if="m.status === 'active'"
+              type="button"
+              class="mr-2 shrink-0 cursor-pointer rounded border border-rust-core/50 bg-rust-core/10 px-2.5 py-1 font-label-caps text-[10px] uppercase text-rust-light transition-colors hover:bg-rust-core/20"
+              @click="openAssign(m)"
+            >
+              {{ l('Assign Projects', 'Assigner des projets') }}
+            </button>
             <button
               v-if="isOwner && m.role !== 'owner' && m.email !== developerEmail"
               type="button"
@@ -1101,6 +1175,70 @@ watch(isAuthenticated, (v) => {
             {{ removingId !== null ? l('Removing…', 'Retrait…') : l('Remove Member', 'Retirer le membre') }}
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- Modal : assigner des projets à un membre confirmé -->
+    <div
+      v-if="assignTarget"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      @click.self="assignTarget = null"
+    >
+      <div class="w-full max-w-md rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-xl">
+        <div class="mb-1 flex items-center gap-2.5">
+          <span class="font-code-inline text-[16px] text-amber-spark">▦</span>
+          <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Assign Projects', 'Assigner des projets') }}</h2>
+        </div>
+        <p class="mb-4 font-body-sm text-body-sm text-text-muted">
+          {{ l(`Choose which projects ${assignTarget.email} can access.`, `Choisissez les projets auxquels ${assignTarget.email} a accès.`) }}
+        </p>
+
+        <div v-if="assignLoading" class="rounded bg-code-surface p-4 text-center font-body-sm text-body-sm text-text-muted">
+          {{ l('Loading…', 'Chargement…') }}
+        </div>
+        <template v-else>
+          <div v-if="assignProjects.length" class="flex max-h-64 flex-col gap-1.5 overflow-y-auto">
+            <label
+              v-for="p in assignProjects"
+              :key="p.id"
+              class="flex cursor-pointer items-center gap-2.5 rounded-lg border border-steel-accent/60 bg-code-surface px-3 py-2 transition-colors hover:border-rust-core/50"
+              :class="assignIds.includes(p.id) ? 'border-rust-core bg-rust-core/10' : ''"
+            >
+              <input
+                type="checkbox"
+                class="h-4 w-4 accent-[#C0512F]"
+                :checked="assignIds.includes(p.id)"
+                @change="toggleAssign(p.id)"
+              >
+              <span class="truncate font-body-sm text-body-sm text-text-primary">{{ p.name }}</span>
+            </label>
+          </div>
+          <div v-else class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
+            {{ l('No projects in this account yet — create one first.', 'Aucun projet dans ce compte — créez-en un d’abord.') }}
+          </div>
+
+          <div v-if="teamError" class="mt-3 rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">
+            {{ teamError }}
+          </div>
+
+          <div class="mt-5 flex items-center justify-end gap-3">
+            <button
+              type="button"
+              class="cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-4 py-2 font-label-md text-label-md text-text-primary transition-colors hover:bg-surface-container"
+              @click="assignTarget = null"
+            >
+              {{ l('Cancel', 'Annuler') }}
+            </button>
+            <button
+              type="button"
+              :disabled="assignSaving"
+              class="cursor-pointer rounded-lg bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light disabled:opacity-50"
+              @click="saveAssign"
+            >
+              {{ assignSaving ? l('Saving…', 'Enregistrement…') : l('Save Access', 'Enregistrer l’accès') }}
+            </button>
+          </div>
+        </template>
       </div>
     </div>
 
