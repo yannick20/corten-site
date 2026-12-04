@@ -1,7 +1,11 @@
 <script setup lang="ts">
 const route = useRoute()
 const { t } = useI18n()
-const { isAuthenticated, initials } = useConsole()
+const { isAuthenticated, initials, avatarUrl, refreshAvatar } = useConsole()
+
+watch(() => isAuthenticated.value, (v) => {
+  if (v) refreshAvatar()
+}, { immediate: true })
 
 const navLinks = [
   { key: 'nav.product' as const, to: '/#features', match: () => route.path === '/' },
@@ -72,7 +76,10 @@ watch(
           to="/console"
           class="hidden items-center justify-center gap-space-xs rounded bg-rust-core px-space-md py-2 font-label-md text-label-md font-semibold tracking-wide text-on-primary-container shadow-[0_0_0_1px_#C0512F,0_4px_16px_-2px_rgba(192,81,47,0.3)] transition-all hover:bg-rust-light hover:shadow-[0_0_0_1px_#F2A65A,0_6px_20px_-2px_rgba(242,166,90,0.4)] sm:inline-flex"
         >
-          <span class="flex h-5 w-5 items-center justify-center rounded bg-black/20 font-code-inline text-[11px] font-bold">{{ initials }}</span>
+          <span class="flex h-5 w-5 items-center justify-center overflow-hidden rounded bg-black/20 font-code-inline text-[11px] font-bold">
+            <img v-if="avatarUrl" :src="avatarUrl" alt="" class="h-full w-full object-cover">
+            <template v-else>{{ initials }}</template>
+          </span>
           <span>{{ t('nav.myWorkspace') }}</span>
         </NuxtLink>
         <template v-else>
@@ -152,7 +159,10 @@ watch(
             class="flex flex-1 items-center justify-center gap-space-xs rounded bg-rust-core px-space-md py-2 text-center font-label-md text-label-md font-semibold tracking-wide text-on-primary-container shadow-[0_0_0_1px_#C0512F] transition-all hover:bg-rust-light"
             @click="closeMobile"
           >
-            <span class="flex h-5 w-5 items-center justify-center rounded bg-black/20 font-code-inline text-[11px] font-bold">{{ initials }}</span>
+            <span class="flex h-5 w-5 items-center justify-center overflow-hidden rounded bg-black/20 font-code-inline text-[11px] font-bold">
+            <img v-if="avatarUrl" :src="avatarUrl" alt="" class="h-full w-full object-cover">
+            <template v-else>{{ initials }}</template>
+          </span>
             <span>{{ t('nav.myWorkspace') }}</span>
           </NuxtLink>
           <template v-else>

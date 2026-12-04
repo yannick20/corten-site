@@ -5,6 +5,8 @@ const {
   isAuthenticated,
   developerEmail,
   initials,
+  avatarUrl,
+  refreshAvatar,
   projects,
   activeProject,
   usageRequestsPercent,
@@ -20,6 +22,11 @@ const {
   submitKyc,
   logout,
 } = useConsole()
+
+// Photo de profil dans la topbar — rafraîchie à l'init et à chaque reconnexion.
+watch(() => isAuthenticated.value, (v) => {
+  if (v) refreshAvatar()
+}, { immediate: true })
 
 const switcherOpen = ref(false)
 const mobileSidebarOpen = ref(false)
@@ -305,8 +312,14 @@ watch(
               class="flex cursor-pointer items-center gap-2.5 rounded-lg p-1 text-left transition-colors hover:bg-charcoal-surface"
               @click="userMenuOpen = !userMenuOpen"
             >
-              <div class="flex h-7 w-7 items-center justify-center rounded-lg border border-rust-core/60 bg-rust-deep/40 font-code-inline text-body-sm font-semibold text-rust-light">
-                {{ initials }}
+              <div class="flex h-7 w-7 items-center justify-center overflow-hidden rounded-lg border border-rust-core/60 bg-rust-deep/40 font-code-inline text-body-sm font-semibold text-rust-light">
+                <img
+                  v-if="avatarUrl"
+                  :src="avatarUrl"
+                  :alt="l('Profile photo', 'Photo de profil')"
+                  class="h-full w-full object-cover"
+                >
+                <template v-else>{{ initials }}</template>
               </div>
               <div class="hidden flex-col lg:flex">
                 <span class="max-w-[140px] truncate font-body-sm text-body-sm font-medium leading-tight text-text-primary">{{ developerEmail }}</span>
