@@ -805,8 +805,8 @@ watch(isAuthenticated, (v) => {
           class="rounded border border-steel-accent bg-code-surface px-2 py-0.5 font-code-inline text-[11px] text-text-muted"
         >{{ developerEmail }}</span>
       </div>
-      <div class="flex items-center gap-3">
-        <p class="max-w-2xl flex-1 font-body-md text-body-md text-text-muted">
+      <div class="flex w-full items-center justify-between gap-3">
+        <p class="max-w-2xl font-body-md text-body-md text-text-muted">
           {{ l('Manage your developer profile, password, and active console sessions.', 'Gérez votre profil développeur, votre mot de passe et vos sessions Console actives.') }}
         </p>
         <button
