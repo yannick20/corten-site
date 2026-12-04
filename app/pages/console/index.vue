@@ -36,6 +36,10 @@ useHead({ title: computed(() => l('Dashboard — Corten Console', 'Tableau de bo
 
 // Real KPI computed values
 const requestsCount = computed(() => usage.value?.requests ?? 0)
+const requestsLimit = computed(() => {
+  const max = usage.value?.max_requests ?? 100_000
+  return max >= 1_000_000 ? `${Math.round(max / 1_000_000)}M` : `${Math.round(max / 1000)}k`
+})
 const documentsCount = computed(() => usage.value?.documents ?? 0)
 const usersCount = computed(() => usage.value?.users ?? 0)
 const wsPeak = computed(() => usage.value?.ws_peak ?? 0)
@@ -387,7 +391,7 @@ onMounted(() => {
         </div>
         <div class="flex items-baseline gap-2">
           <span class="font-code-inline text-headline-md font-bold text-text-primary">{{ requestsCount.toLocaleString() }}</span>
-          <span class="font-body-sm text-body-sm text-text-muted">{{ l('/ 100k limit', '/ 100k limite') }}</span>
+          <span class="font-body-sm text-body-sm text-text-muted">{{ l(`/ ${requestsLimit} limit`, `/ ${requestsLimit} limite`) }}</span>
         </div>
         <div class="flex flex-col gap-1.5">
           <div class="h-1.5 w-full overflow-hidden rounded-full bg-code-surface">

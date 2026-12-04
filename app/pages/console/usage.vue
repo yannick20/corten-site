@@ -62,6 +62,13 @@ const quotaCards = computed<QuotaCard[]>(() => {
   const documents = u?.documents ?? 0
   const pushes = u?.pushes ?? 0
   const users = u?.users ?? 0
+  // Limites du plan actif du projet (renvoyées par l'API depuis la table plans)
+  const maxRequests = u?.max_requests ?? 100_000
+  const maxStorage = u?.max_storage_bytes ?? 1_073_741_824
+  const maxWs = u?.max_ws_connections ?? 200
+  const maxPushes = u?.max_pushes ?? 1_000
+  const maxUsers = u?.max_users ?? 5_000
+  const maxDocs = u?.max_documents ?? 10_000
 
   return [
     {
@@ -69,9 +76,9 @@ const quotaCards = computed<QuotaCard[]>(() => {
       label: `${l('API Requests', 'Requêtes API')} ${rangeSuffix.value}`,
       footer: l('REST & GraphQL gateway', 'Passerelle REST & GraphQL'),
       value: requests.toLocaleString(),
-      cap: '/ 100,000',
-      percent: Math.min((requests / 100_000) * 100, 100),
-      remaining: `${Math.max(100_000 - requests, 0).toLocaleString()} ${l('remaining', 'restantes')}`,
+      cap: `/ ${maxRequests.toLocaleString()}`,
+      percent: Math.min((requests / maxRequests) * 100, 100),
+      remaining: `${Math.max(maxRequests - requests, 0).toLocaleString()} ${l('remaining', 'restantes')}`,
       color: 'bg-rust-core',
     },
     {
@@ -79,10 +86,9 @@ const quotaCards = computed<QuotaCard[]>(() => {
       label: l('Database & Storage', 'Base de données & Stockage'),
       footer: l('Postgres + Object Buckets', 'Postgres + Buckets d’objets'),
       value: fmtBytes(storage),
-      // Table plans : free = 1 GiB (1073741824)
-      cap: '/ 1 GB',
-      percent: Math.min((storage / 1_073_741_824) * 100, 100),
-      remaining: `${fmtBytes(Math.max(1_073_741_824 - storage, 0))} ${l('available', 'disponibles')}`,
+      cap: `/ ${fmtBytes(maxStorage)}`,
+      percent: Math.min((storage / maxStorage) * 100, 100),
+      remaining: `${fmtBytes(Math.max(maxStorage - storage, 0))} ${l('available', 'disponibles')}`,
       color: 'bg-rust-light',
     },
     {
@@ -90,9 +96,9 @@ const quotaCards = computed<QuotaCard[]>(() => {
       label: l('Realtime Connections', 'Connexions Temps Réel'),
       footer: l('WebSocket concurrent', 'WebSockets simultanés'),
       value: wsPeak.toLocaleString(),
-      cap: `/ 2,000 ${l('peak', 'pic')}`,
-      percent: Math.min((wsPeak / 2_000) * 100, 100),
-      remaining: `${Math.max(2_000 - wsPeak, 0).toLocaleString()} ${l('headroom', 'de marge')}`,
+      cap: `/ ${maxWs.toLocaleString()} ${l('peak', 'pic')}`,
+      percent: Math.min((wsPeak / maxWs) * 100, 100),
+      remaining: `${Math.max(maxWs - wsPeak, 0).toLocaleString()} ${l('headroom', 'de marge')}`,
       color: 'bg-amber-spark',
     },
     {
@@ -100,9 +106,9 @@ const quotaCards = computed<QuotaCard[]>(() => {
       label: `${l('Documents', 'Documents')} ${rangeSuffix.value}`,
       footer: l('Collections & records', 'Collections & enregistrements'),
       value: documents.toLocaleString(),
-      cap: l('total synced', 'total synchronisé'),
-      percent: documents > 0 ? 100 : 0,
-      remaining: `${documents.toLocaleString()} ${l('tracked', 'suivis')}`,
+      cap: `/ ${maxDocs.toLocaleString()}`,
+      percent: Math.min((documents / maxDocs) * 100, 100),
+      remaining: `${Math.max(maxDocs - documents, 0).toLocaleString()} ${l('remaining', 'restants')}`,
       color: 'bg-rust-core',
     },
     {
@@ -110,9 +116,9 @@ const quotaCards = computed<QuotaCard[]>(() => {
       label: `${l('Push Notifications', 'Notifications Push')} ${rangeSuffix.value}`,
       footer: l('APNs & FCM relay', 'Relais APNs & FCM'),
       value: pushes.toLocaleString(),
-      cap: '/ 50,000',
-      percent: Math.min((pushes / 50_000) * 100, 100),
-      remaining: `${Math.max(50_000 - pushes, 0).toLocaleString()} ${l('remaining', 'restantes')}`,
+      cap: `/ ${maxPushes.toLocaleString()}`,
+      percent: Math.min((pushes / maxPushes) * 100, 100),
+      remaining: `${Math.max(maxPushes - pushes, 0).toLocaleString()} ${l('remaining', 'restantes')}`,
       color: 'bg-rust-light',
     },
     {
@@ -120,9 +126,9 @@ const quotaCards = computed<QuotaCard[]>(() => {
       label: l('Auth Users', 'Utilisateurs Auth'),
       footer: l('Console & project identities', 'Identités console & projet'),
       value: users.toLocaleString(),
-      cap: l('registered', 'enregistrés'),
-      percent: users > 0 ? 100 : 0,
-      remaining: `${users.toLocaleString()} ${l('accounts', 'comptes')}`,
+      cap: `/ ${maxUsers.toLocaleString()}`,
+      percent: Math.min((users / maxUsers) * 100, 100),
+      remaining: `${Math.max(maxUsers - users, 0).toLocaleString()} ${l('remaining', 'restants')}`,
       color: 'bg-amber-spark',
     },
   ]
@@ -267,7 +273,9 @@ onMounted(async () => {
         <div>
           <div class="font-headline-sm text-headline-sm text-text-primary">
             {{
-              l('Free Tier — Daily Reset at 00:00 UTC', 'Plan Gratuit — Réinitialisation quotidienne à 00:00 UTC')
+              usage?.plan_code && usage?.plan_code !== 'free'
+              ? l(`${usage?.plan_code.toUpperCase()} Plan — Daily Reset at 00:00 UTC`, `Plan ${usage?.plan_code.toUpperCase()} — Réinitialisation quotidienne à 00:00 UTC`)
+              : l('Free Tier — Daily Reset at 00:00 UTC', 'Plan Gratuit — Réinitialisation quotidienne à 00:00 UTC')
             }}
             <span class="font-code-inline text-amber-spark">({{ l('resets in', 'réinitialisation dans') }} {{ resetCountdown }})</span>
           </div>
