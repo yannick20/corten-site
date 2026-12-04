@@ -282,8 +282,8 @@ watch(isAuthenticated, (v) => {
             : 'text-text-muted hover:bg-charcoal-base hover:text-text-primary'"
           @click="activeTab = tab.key"
         >
-          <span class="font-code-inline text-[14px]">{ tab.icon }</span>
-          <span>{ tab.label }</span>
+          <span class="font-code-inline text-[14px]">{{ tab.icon }}</span>
+          <span>{{ tab.label }}</span>
           <span
             v-if="tab.key === 'sessions' && sessions.length"
             class="rounded bg-charcoal-base px-1.5 py-0.5 font-code-inline text-[10px] text-amber-spark"
