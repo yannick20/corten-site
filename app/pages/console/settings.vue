@@ -377,6 +377,63 @@ const roleLabels: Record<TeamMember['role'], [string, string]> = {
 }
 
 // ---------------------------------------------------------------------------
+// Modal d'upgrade (3 plans payants — le plan gratuit n'y figure pas)
+// ---------------------------------------------------------------------------
+const upgradeModalOpen = ref(false)
+
+const upgradePlans = computed(() => [
+  {
+    key: 'pro',
+    name: 'Pro',
+    label: l('Independent Devs', 'Développeurs indépendants'),
+    monthly: 25,
+    yearly: 20,
+    features: [
+      { strong: '2,000,000', rest: l(' req / day', ' req / jour') },
+      { strong: l('50 GB', '50 Go'), rest: l(' encrypted NVMe', ' NVMe chiffré') },
+      { strong: '10,000', rest: l(' concurrent sockets', ' sockets simultanés') },
+      { strong: '', rest: l('Custom domain with auto-TLS', 'Domaine personnalisé avec TLS automatique') },
+      { strong: '', rest: l('24h support SLA via email', 'SLA de support 24h par e-mail') },
+    ],
+    featured: false,
+  },
+  {
+    key: 'business',
+    name: 'Business',
+    label: l('Fast-Growing Teams', 'Équipes en forte croissance'),
+    monthly: 99,
+    yearly: 79,
+    features: [
+      { strong: '10,000,000', rest: l(' req / day', ' req / jour') },
+      { strong: l('250 GB', '250 Go'), rest: l(' redundant NVMe', ' NVMe redondant') },
+      { strong: l('Unlimited', 'Illimité'), rest: l(' concurrent sockets', ' de sockets simultanés') },
+      { strong: '', rest: l('5 Team seats & RBAC privileges', '5 sièges d’équipe & privilèges RBAC') },
+      { strong: l('1-hour', '1 heure'), rest: l(' urgent SLA response', ' de réponse SLA urgente') },
+    ],
+    featured: true,
+  },
+  {
+    key: 'enterprise',
+    name: 'Enterprise',
+    label: l('Mission Critical', 'Critique'),
+    monthly: null,
+    yearly: null,
+    features: [
+      { strong: l('Unlimited', 'Illimité'), rest: l(' requests & bandwidth', ' en requêtes & bande passante') },
+      { strong: '', rest: l('Dedicated isolated Rust clusters', 'Clusters Rust dédiés et isolés') },
+      { strong: '', rest: 'SOC2 Type II & HIPAA BAA' },
+      { strong: '99.99%', rest: l(' financial uptime SLA', ' SLA de disponibilité financier') },
+    ],
+    featured: false,
+  },
+])
+
+function planPriceTag(p: typeof upgradePlans.value[number]) {
+  if (p.key === 'enterprise') return l('Custom', 'Sur mesure')
+  return formatCurrency(p.monthly!)
+}
+
+// ---------------------------------------------------------------------------
 // Billing & Plan
 // ---------------------------------------------------------------------------
 const planUsageRows = computed(() => [
@@ -812,12 +869,13 @@ watch(isAuthenticated, (v) => {
               {{ l('0 € / month — 100,000 API requests, 5 GB storage, community support.', '0 € / mois — 100 000 requêtes API, 5 Go de stockage, support communautaire.') }}
             </p>
           </div>
-          <NuxtLink
-            to="/pricing"
-            class="shrink-0 rounded-lg bg-rust-core px-4 py-2 text-center font-label-md text-label-md font-semibold text-on-primary-container hover:bg-rust-light"
+          <button
+            type="button"
+            class="shrink-0 cursor-pointer rounded-lg bg-rust-core px-4 py-2 text-center font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light"
+            @click="upgradeModalOpen = true"
           >
             {{ l('Upgrade Plan', 'Changer de plan') }}
-          </NuxtLink>
+          </button>
         </div>
 
         <!-- Usage vs quotas -->
@@ -865,5 +923,89 @@ watch(isAuthenticated, (v) => {
         {{ l('Sign in', 'Connexion') }}
       </NuxtLink>
     </section>
+
+    <!-- Modal : changer de plan (3 plans payants) -->
+    <div
+      v-if="upgradeModalOpen"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      @click.self="upgradeModalOpen = false"
+    >
+      <div class="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-xl">
+        <div class="mb-4 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="font-code-inline text-[16px] text-amber-spark">💳</span>
+            <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Choose Your Plan', 'Choisissez votre plan') }}</h2>
+          </div>
+          <button
+            type="button"
+            class="cursor-pointer rounded p-1 font-code-inline text-[18px] text-text-muted transition-colors hover:bg-charcoal-base hover:text-text-primary"
+            :aria-label="l('Close', 'Fermer')"
+            @click="upgradeModalOpen = false"
+          >✕</button>
+        </div>
+        <p class="mb-4 font-body-sm text-body-sm text-text-muted">
+          {{ l('Upgrade unlocks higher quotas, custom domains, team seats and priority support — billed in USD or XAF according to your language.', 'L’upgrade débloque des quotas supérieurs, domaines personnalisés, sièges d’équipe et support prioritaire — facturé en USD ou XAF selon votre langue.') }}
+        </p>
+        <div class="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <div
+            v-for="p in upgradePlans"
+            :key="p.key"
+            class="flex flex-col rounded-xl border p-4"
+            :class="p.featured ? 'border-rust-core bg-rust-core/10 shadow-[0_0_0_1px_#C0512F,0_4px_16px_-2px_rgba(192,81,47,0.4)]' : 'border-steel-accent bg-code-surface'"
+          >
+            <div class="flex items-center justify-between">
+              <span class="font-headline-sm text-headline-sm text-text-primary">{{ p.name }}</span>
+              <span
+                v-if="p.featured"
+                class="rounded bg-rust-core/30 px-2 py-0.5 font-label-caps text-[10px] uppercase text-amber-spark"
+              >{{ l('Popular', 'Populaire') }}</span>
+            </div>
+            <span class="mt-0.5 font-label-caps text-[10px] uppercase text-text-muted">{{ p.label }}</span>
+            <div class="mt-3 flex items-baseline gap-1">
+              <span class="font-headline-sm text-[24px] font-extrabold text-text-primary">{{ planPriceTag(p) }}</span>
+              <span
+                v-if="p.monthly"
+                class="font-body-sm text-[11px] text-text-muted"
+              >{{ l('/ month', '/ mois') }}</span>
+            </div>
+            <span v-if="p.yearly" class="font-code-inline text-[10px] text-amber-spark">
+              {{ l(`or ${formatCurrency(p.yearly)}/mo billed annually`, `ou ${formatCurrency(p.yearly)}/mois facturé annuellement`) }}
+            </span>
+            <ul class="mt-3 flex flex-1 flex-col gap-1.5">
+              <li
+                v-for="(f, i) in p.features"
+                :key="i"
+                class="flex items-start gap-1.5 font-body-sm text-[12px] text-text-primary"
+              >
+                <span class="text-amber-spark">✓</span>
+                <span><b v-if="f.strong">{{ f.strong }}</b>{{ f.rest }}</span>
+              </li>
+            </ul>
+            <NuxtLink
+              v-if="p.key === 'enterprise'"
+              to="/contact"
+              class="mt-4 rounded-lg bg-surface-container px-4 py-2 text-center font-label-md text-label-md font-semibold text-text-primary transition-colors hover:bg-surface-bright"
+              @click="upgradeModalOpen = false"
+            >
+              {{ l('Contact Sales', 'Contacter les ventes') }}
+            </NuxtLink>
+            <NuxtLink
+              v-else
+              to="/pricing"
+              class="mt-4 rounded-lg px-4 py-2 text-center font-label-md text-label-md font-semibold transition-colors"
+              :class="p.featured
+                ? 'bg-rust-core text-on-primary-container hover:bg-rust-light'
+                : 'bg-surface-bright text-text-primary hover:bg-steel-accent'"
+              @click="upgradeModalOpen = false"
+            >
+              {{ p.key === 'pro' ? l('Deploy Pro', 'Déployer Pro') : l('Get Business', 'Choisir Business') }}
+            </NuxtLink>
+          </div>
+        </div>
+        <p class="mt-4 text-center font-body-sm text-[11px] text-text-muted">
+          {{ l('All plans include unlimited bandwidth, edge functions, cron jobs and the full realtime engine.', 'Tous les plans incluent la bande passante illimitée, les Edge Functions, les Cron Jobs et le moteur realtime complet.') }}
+        </p>
+      </div>
+    </div>
   </div>
 </template>
