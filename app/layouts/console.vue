@@ -59,6 +59,15 @@ function onKycFilePick(e: Event, target: { value: File | null }) {
   target.value = input.files?.[0] ?? null
 }
 
+// Closures par champ — dans le template les refs sont dépliés, il faut
+// donc passer la Ref via une closure et non directement en argument.
+const pickDocFront = (e: Event) => onKycFilePick(e, kycDocFrontFile)
+const pickDocBack = (e: Event) => onKycFilePick(e, kycDocBackFile)
+const pickSelfie = (e: Event) => onKycFilePick(e, kycSelfieFile)
+const pickRccmDoc = (e: Event) => onKycFilePick(e, kycRccmDocFile)
+const pickNuiDoc = (e: Event) => onKycFilePick(e, kycNuiDocFile)
+const pickScienDoc = (e: Event) => onKycFilePick(e, kycScienDocFile)
+
 /** Upload un document via le STORAGE du projet actif → retourne le file_id. */
 async function uploadKycDocument(file: File, label: string): Promise<string> {
   const apiKey = consoleActiveApiKey.value
@@ -699,15 +708,15 @@ watch(
               <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div class="flex flex-col gap-1">
                   <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('ID Front *', 'Document de la pièce (Recto) *') }}</label>
-                  <input type="file" accept="image/*,.pdf" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-rust-core file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-on-primary-container" @change="onKycFilePick($event, kycDocFrontFile)">
+                  <input type="file" accept="image/*,.pdf" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-rust-core file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-on-primary-container" @change="pickDocFront($event)">
                 </div>
                 <div class="flex flex-col gap-1">
                   <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('ID Back *', 'Document de la pièce (Verso) *') }}</label>
-                  <input type="file" accept="image/*,.pdf" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-rust-core file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-on-primary-container" @change="onKycFilePick($event, kycDocBackFile)">
+                  <input type="file" accept="image/*,.pdf" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-rust-core file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-on-primary-container" @change="pickDocBack($event)">
                 </div>
                 <div class="flex flex-col gap-1 sm:col-span-2">
                   <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Selfie holding your ID *', 'Photo selfie tenant votre pièce d’identité *') }}</label>
-                  <input type="file" accept="image/*" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-amber-spark file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-charcoal-base" @change="onKycFilePick($event, kycSelfieFile)">
+                  <input type="file" accept="image/*" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-amber-spark file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-charcoal-base" @change="pickSelfie($event)">
                 </div>
               </div>
             </template>
@@ -760,15 +769,15 @@ watch(
               <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div class="flex flex-col gap-1">
                   <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('RCCM Document *', 'Document RCCM *') }}</label>
-                  <input type="file" accept="image/*,.pdf" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-rust-core file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-on-primary-container" @change="onKycFilePick($event, kycRccmDocFile)">
+                  <input type="file" accept="image/*,.pdf" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-rust-core file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-on-primary-container" @change="pickRccmDoc($event)">
                 </div>
                 <div class="flex flex-col gap-1">
                   <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('NUI Document *', 'Document NUI *') }}</label>
-                  <input type="file" accept="image/*,.pdf" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-rust-core file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-on-primary-container" @change="onKycFilePick($event, kycNuiDocFile)">
+                  <input type="file" accept="image/*,.pdf" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-rust-core file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-on-primary-container" @change="pickNuiDoc($event)">
                 </div>
                 <div class="flex flex-col gap-1">
                   <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('SCIEN/SCIET Document *', 'Document SCIEN/SCIET *') }}</label>
-                  <input type="file" accept="image/*,.pdf" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-rust-core file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-on-primary-container" @change="onKycFilePick($event, kycScienDocFile)">
+                  <input type="file" accept="image/*,.pdf" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-rust-core file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-on-primary-container" @change="pickScienDoc($event)">
                 </div>
               </div>
             </template>
