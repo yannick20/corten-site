@@ -21,41 +21,194 @@ const {
   logout,
 } = useConsole()
 
-// KYC submission modal state
+// KYC submission modal state (Particulier / Entreprise)
 const kycAccountType = ref<'individual' | 'company'>('individual')
 const kycDocType = ref<'id_card' | 'passport' | 'driver_license'>('id_card')
+// Particulier
+const kycFullName = ref('')
+const kycPhone = ref('')
+const kycEmail = ref('')
+const kycIdNumber = ref('')
+const kycDocFrontFile = ref<File | null>(null)
+const kycDocBackFile = ref<File | null>(null)
+const kycSelfieFile = ref<File | null>(null)
+// Entreprise
 const kycCompanyName = ref('')
-const kycCompanyReg = ref('')
+const kycRccmNumber = ref('')
+const kycNuiNumber = ref('')
+const kycScienScietNumber = ref('')
+const kycResponsibleName = ref('')
+const kycResponsiblePhone = ref('')
+const kycCompanyEmail = ref('')
+const kycRccmDocFile = ref<File | null>(null)
+const kycNuiDocFile = ref<File | null>(null)
+const kycScienDocFile = ref<File | null>(null)
+// Adresse commune
 const kycAddress = ref('')
 const kycCity = ref('')
 const kycPostal = ref('')
-const kycCountry = ref('CM')
+const kycCountry = ref('CG')
 const kycSubmitting = ref(false)
 const kycError = ref<string | null>(null)
+const kycUploadProgress = ref('')
+
+const { apiBase: consoleApiBase, activeApiKey: consoleActiveApiKey } = useConsole()
+
+function onKycFilePick(e: Event, target: { value: File | null }) {
+  const input = e.target as HTMLInputElement
+  target.value = input.files?.[0] ?? null
+}
+
+/** Upload un document via le STORAGE du projet actif → retourne le file_id. */
+async function uploadKycDocument(file: File, label: string): Promise<string> {
+  const apiKey = consoleActiveApiKey.value
+  if (!apiKey) {
+    throw new Error(
+      l(
+        'A project api_key is required to upload KYC documents — create and select a project first.',
+        'Une api_key de projet est requise pour envoyer les documents KYC — créez et sélectionnez d’abord un projet.',
+      ),
+    )
+  }
+  const form = new FormData()
+  form.append('file', file, file.name || label)
+  const res = await fetch(`${consoleApiBase.value}/v1/storage/upload`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}` },
+    body: form,
+  })
+  if (!res.ok) {
+    throw new Error(`Upload failed for ${label} (HTTP ${res.status})`)
+  }
+  const body = await res.json()
+  const data = body?.data ?? body
+  if (!data?.file_id) {
+    throw new Error(`Upload response missing file_id for ${label}`)
+  }
+  return data.file_id as string
+}
 
 async function handleSubmitKyc() {
   kycError.value = null
-  if (kycAccountType.value === 'company' && !kycCompanyName.value.trim()) {
-    kycError.value = l('Company name is required.', 'La raison sociale est requise.')
+  const isCompany = kycAccountType.value === 'company'
+
+  // Validations communes
+  if (!kycFullName.value.trim() && (!isCompany || !kycResponsibleName.value.trim())) {
+    kycError.value = isCompany
+      ? l('Responsible full name is required.', 'Le nom et prénom du responsable sont requis.')
+      : l('Full name is required.', 'Le nom et prénom complets sont requis.')
     return
   }
+  if (!kycEmail.value.trim() && (!isCompany || !kycCompanyEmail.value.trim())) {
+    kycError.value = isCompany
+      ? l('Company email is required.', 'L’e-mail de l’entreprise est requis.')
+      : l('Email address is required.', 'L’adresse e-mail est requise.')
+    return
+  }
+  if (!kycDocFrontFile.value || !kycDocBackFile.value) {
+    kycError.value = l(
+      'Please upload both sides of your ID document.',
+      'Veuillez envoyer le recto et le verso de votre pièce d’identité.',
+    )
+    return
+  }
+  if (!isCompany && !kycSelfieFile.value) {
+    kycError.value = l(
+      'A selfie holding your ID document is required.',
+      'Une photo selfie tenant votre pièce d’identité est requise.',
+    )
+    return
+  }
+  if (isCompany) {
+    if (!kycCompanyName.value.trim()) {
+      kycError.value = l('Company name is required.', 'La raison sociale est requise.')
+      return
+    }
+    if (!kycRccmDocFile.value || !kycNuiDocFile.value || !kycScienDocFile.value) {
+      kycError.value = l(
+        'Please upload RCCM, NUI and SCIEN/SCIET documents.',
+        'Veuillez envoyer les documents RCCM, NUI et SCIEN/SCIET.',
+      )
+      return
+    }
+  }
+
   kycSubmitting.value = true
   try {
+    // Upload des documents via le STORAGE (api_key du projet sélectionné)
+    const upload = async (file: File | null, label: string) =>
+      file ? await uploadKycDocument(file, label) : undefined
+
+    kycUploadProgress.value = l('Uploading ID documents…', 'Envoi des pièces d’identité…')
+    const documentFrontId = await upload(kycDocFrontFile.value, 'ID front')
+    const documentBackId = await upload(kycDocBackFile.value, 'ID back')
+    kycUploadProgress.value = l('Uploading selfie…', 'Envoi du selfie…')
+    const selfieFileId = await upload(kycSelfieFile.value, 'Selfie')
+
+    let companyRccmDocId: string | undefined
+    let companyNuiDocId: string | undefined
+    let companyScienScietDocId: string | undefined
+    if (isCompany) {
+      kycUploadProgress.value = l('Uploading company documents…', 'Envoi des documents entreprise…')
+      companyRccmDocId = await upload(kycRccmDocFile.value, 'RCCM')
+      companyNuiDocId = await upload(kycNuiDocFile.value, 'NUI')
+      companyScienScietDocId = await upload(kycScienDocFile.value, 'SCIEN/SCIET')
+    }
+
+    kycUploadProgress.value = l('Submitting dossier…', 'Soumission du dossier…')
     await submitKyc({
       account_type: kycAccountType.value,
       document_type: kycDocType.value,
-      company_name: kycAccountType.value === 'company' ? kycCompanyName.value.trim() : undefined,
-      company_reg_number: kycAccountType.value === 'company' && kycCompanyReg.value.trim() ? kycCompanyReg.value.trim() : undefined,
+      document_front_id: documentFrontId,
+      document_back_id: documentBackId,
+      // Particulier
+      full_name: kycFullName.value.trim() || kycResponsibleName.value.trim() || undefined,
+      phone: (kycPhone.value.trim() || kycResponsiblePhone.value.trim()) || undefined,
+      id_number: kycIdNumber.value.trim() || undefined,
+      selfie_file_id: selfieFileId,
+      // Entreprise
+      company_name: isCompany ? kycCompanyName.value.trim() : undefined,
+      company_reg_number: isCompany && kycRccmNumber.value.trim() ? kycRccmNumber.value.trim() : undefined,
+      company_nui_number: isCompany && kycNuiNumber.value.trim() ? kycNuiNumber.value.trim() : undefined,
+      company_scien_sciet_number: isCompany && kycScienScietNumber.value.trim() ? kycScienScietNumber.value.trim() : undefined,
+      company_email: isCompany && kycCompanyEmail.value.trim() ? kycCompanyEmail.value.trim() : undefined,
+      responsible_name: isCompany && kycResponsibleName.value.trim() ? kycResponsibleName.value.trim() : undefined,
+      responsible_phone: isCompany && kycResponsiblePhone.value.trim() ? kycResponsiblePhone.value.trim() : undefined,
+      company_rccm_doc_id: companyRccmDocId,
+      company_nui_doc_id: companyNuiDocId,
+      company_scien_sciet_doc_id: companyScienScietDocId,
+      // Adresse
       address_line1: kycAddress.value.trim(),
       city: kycCity.value.trim(),
       postal_code: kycPostal.value.trim() || undefined,
       country: kycCountry.value.trim(),
     })
+
+    // Reset
+    kycFullName.value = ''
+    kycPhone.value = ''
+    kycEmail.value = ''
+    kycIdNumber.value = ''
+    kycDocFrontFile.value = null
+    kycDocBackFile.value = null
+    kycSelfieFile.value = null
+    kycCompanyName.value = ''
+    kycRccmNumber.value = ''
+    kycNuiNumber.value = ''
+    kycScienScietNumber.value = ''
+    kycResponsibleName.value = ''
+    kycResponsiblePhone.value = ''
+    kycCompanyEmail.value = ''
+    kycRccmDocFile.value = null
+    kycNuiDocFile.value = null
+    kycScienDocFile.value = null
+    kycUploadProgress.value = ''
     kycModalOpen.value = false
   } catch (e: any) {
     kycError.value = e?.message || l('Failed to submit KYC.', 'Échec de l’envoi du dossier KYC.')
   } finally {
     kycSubmitting.value = false
+    kycUploadProgress.value = ''
   }
 }
 
@@ -507,85 +660,148 @@ watch(
               >{{ l('Company', 'Entreprise') }}</button>
             </div>
 
-            <div v-if="kycAccountType === 'company'" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div class="flex flex-col gap-1">
-                <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Company Name *', 'Raison sociale *') }}</label>
-                <input
-                  v-model="kycCompanyName"
-                  type="text"
-                  required
-                  placeholder="Acme SARL"
-                  class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
-                >
+            <!-- ============ PARTIE PARTICULIER ============ -->
+            <template v-if="kycAccountType === 'individual'">
+              <div class="rounded bg-surface-container-low px-3 py-1.5 font-label-caps text-[10px] uppercase text-rust-light">
+                {{ l('Individual — Identity Details', 'Particulier — Détails d’identité') }}
+              </div>
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="flex flex-col gap-1">
+                  <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Full Name *', 'Nom et Prénom complets *') }}</label>
+                  <input v-model="kycFullName" type="text" required :placeholder="l('Alex Moreau', 'Alex Moreau')" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Phone *', 'Téléphone *') }}</label>
+                  <input v-model="kycPhone" type="tel" required placeholder="+237 6XX XX XX XX" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-code-inline text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+                </div>
               </div>
               <div class="flex flex-col gap-1">
-                <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Registration Number', 'N° RCCM / SIRET') }}</label>
-                <input
-                  v-model="kycCompanyReg"
-                  type="text"
-                  placeholder="RC/DLA/2026/..."
-                  class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
-                >
+                <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Email Address *', 'Adresse email *') }}</label>
+                <input v-model="kycEmail" type="email" required placeholder="alex@acme.dev" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
               </div>
-            </div>
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="flex flex-col gap-1">
+                  <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('ID Document Type *', 'Type de pièce d’identité *') }}</label>
+                  <select v-model="kycDocType" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+                    <option value="id_card">{{ l('National ID Card', 'Carte nationale d’identité (CNI)') }}</option>
+                    <option value="passport">{{ l('Passport', 'Passeport') }}</option>
+                    <option value="driver_license">{{ l('Driver License', 'Permis de conduire') }}</option>
+                  </select>
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('ID Number *', 'Numéro de la pièce *') }}</label>
+                  <input v-model="kycIdNumber" type="text" required :placeholder="l('ID document number', 'Numéro de la pièce')" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-code-inline text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+                </div>
+              </div>
+              <div class="rounded bg-surface-container-low px-3 py-1.5 font-label-caps text-[10px] uppercase text-rust-light">
+                {{ l('ID Documents & Selfie (encrypted upload)', 'Documents de la pièce & selfie (envoi chiffré)') }}
+              </div>
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="flex flex-col gap-1">
+                  <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('ID Front *', 'Document de la pièce (Recto) *') }}</label>
+                  <input type="file" accept="image/*,.pdf" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-rust-core file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-on-primary-container" @change="onKycFilePick($event, kycDocFrontFile)">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('ID Back *', 'Document de la pièce (Verso) *') }}</label>
+                  <input type="file" accept="image/*,.pdf" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-rust-core file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-on-primary-container" @change="onKycFilePick($event, kycDocBackFile)">
+                </div>
+                <div class="flex flex-col gap-1 sm:col-span-2">
+                  <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Selfie holding your ID *', 'Photo selfie tenant votre pièce d’identité *') }}</label>
+                  <input type="file" accept="image/*" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-amber-spark file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-charcoal-base" @change="onKycFilePick($event, kycSelfieFile)">
+                </div>
+              </div>
+            </template>
 
-            <div class="flex flex-col gap-1">
-              <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('ID Document Type', 'Type de pièce d’identité') }}</label>
-              <select
-                v-model="kycDocType"
-                class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
-              >
-                <option value="id_card">{{ l('National ID Card', 'Carte nationale d’identité (CNI)') }}</option>
-                <option value="passport">{{ l('Passport', 'Passeport') }}</option>
-                <option value="driver_license">{{ l('Driver License', 'Permis de conduire') }}</option>
-              </select>
-            </div>
+            <!-- ============ PARTIE ENTREPRISE ============ -->
+            <template v-else>
+              <div class="rounded bg-surface-container-low px-3 py-1.5 font-label-caps text-[10px] uppercase text-rust-light">
+                {{ l('Company — Registration Details', 'Entreprise — Détails d’enregistrement') }}
+              </div>
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="flex flex-col gap-1">
+                  <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Company Name *', 'Raison sociale *') }}</label>
+                  <input v-model="kycCompanyName" type="text" required placeholder="Acme SARL" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('RCCM Number *', 'Numéro RCCM *') }}</label>
+                  <input v-model="kycRccmNumber" type="text" required placeholder="RC/DLA/2026/..." class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-code-inline text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('NUI Number *', 'Numéro NUI *') }}</label>
+                  <input v-model="kycNuiNumber" type="text" required :placeholder="l('NUI number', 'Numéro NUI')" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-code-inline text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('SCIEN/SCIET Number *', 'Numéro SCIEN/SCIET *') }}</label>
+                  <input v-model="kycScienScietNumber" type="text" required :placeholder="l('SCIEN/SCIET number', 'Numéro SCIEN/SCIET')" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-code-inline text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+                </div>
+              </div>
 
+              <div class="rounded bg-surface-container-low px-3 py-1.5 font-label-caps text-[10px] uppercase text-rust-light">
+                {{ l('Legal Representative', 'Représentant légal') }}
+              </div>
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="flex flex-col gap-1">
+                  <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Responsible Full Name *', 'Nom et Prénom du responsable *') }}</label>
+                  <input v-model="kycFullName" type="text" required :placeholder="l('Alex Moreau', 'Alex Moreau')" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Responsible Phone *', 'Téléphone du responsable *') }}</label>
+                  <input v-model="kycResponsiblePhone" type="tel" required placeholder="+237 6XX XX XX XX" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-code-inline text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+                </div>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Company Email *', 'Adresse email de l’entreprise *') }}</label>
+                <input v-model="kycCompanyEmail" type="email" required placeholder="contact@acme.com" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+              </div>
+
+              <div class="rounded bg-surface-container-low px-3 py-1.5 font-label-caps text-[10px] uppercase text-rust-light">
+                {{ l('Company Documents (encrypted upload)', 'Documents entreprise (envoi chiffré)') }}
+              </div>
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div class="flex flex-col gap-1">
+                  <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('RCCM Document *', 'Document RCCM *') }}</label>
+                  <input type="file" accept="image/*,.pdf" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-rust-core file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-on-primary-container" @change="onKycFilePick($event, kycRccmDocFile)">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('NUI Document *', 'Document NUI *') }}</label>
+                  <input type="file" accept="image/*,.pdf" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-rust-core file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-on-primary-container" @change="onKycFilePick($event, kycNuiDocFile)">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('SCIEN/SCIET Document *', 'Document SCIEN/SCIET *') }}</label>
+                  <input type="file" accept="image/*,.pdf" required class="w-full cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2 py-1.5 font-body-sm text-[12px] text-text-muted file:mr-2 file:cursor-pointer file:rounded file:border-0 file:bg-rust-core file:px-2 file:py-1 file:font-label-caps file:text-[10px] file:text-on-primary-container" @change="onKycFilePick($event, kycScienDocFile)">
+                </div>
+              </div>
+            </template>
+
+            <!-- ============ ADRESSE COMMUNE ============ -->
+            <div class="rounded bg-surface-container-low px-3 py-1.5 font-label-caps text-[10px] uppercase text-rust-light">
+              {{ l('Address', 'Adresse') }}
+            </div>
             <div class="flex flex-col gap-1">
               <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Street Address *', 'Adresse *') }}</label>
-              <input
-                v-model="kycAddress"
-                type="text"
-                required
-                :placeholder="l('14 Main Street', '14 Rue Principale')"
-                class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
-              >
+              <input v-model="kycAddress" type="text" required :placeholder="l('14 Main Street', '14 Rue Principale')" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
             </div>
-
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div class="flex flex-col gap-1">
                 <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('City *', 'Ville *') }}</label>
-                <input
-                  v-model="kycCity"
-                  type="text"
-                  required
-                  placeholder="Douala"
-                  class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
-                >
+                <input v-model="kycCity" type="text" required placeholder="Douala" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
               </div>
               <div class="flex flex-col gap-1">
                 <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Postal Code', 'Code postal') }}</label>
-                <input
-                  v-model="kycPostal"
-                  type="text"
-                  placeholder="00237"
-                  class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
-                >
+                <input v-model="kycPostal" type="text" placeholder="00237" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-code-inline text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
               </div>
               <div class="flex flex-col gap-1">
                 <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Country (ISO) *', 'Pays (ISO) *') }}</label>
-                <input
-                  v-model="kycCountry"
-                  type="text"
-                  required
-                  maxlength="2"
-                  placeholder="CM"
-                  class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-code-inline text-body-sm uppercase text-text-primary focus:border-rust-core focus:outline-none"
-                >
+                <input v-model="kycCountry" type="text" required maxlength="2" placeholder="CG" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-code-inline text-body-sm uppercase text-text-primary focus:border-rust-core focus:outline-none">
               </div>
             </div>
 
-            <div class="flex justify-end gap-2 pt-2">
+            <div v-if="kycUploadProgress" class="flex items-center gap-2 rounded bg-surface-container-low px-3 py-2 font-body-sm text-body-sm text-amber-spark">
+              <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-spark" />
+              {{ kycUploadProgress }}
+            </div>
+
+                        <div class="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 class="cursor-pointer rounded-lg border border-steel-accent px-4 py-2 font-label-md text-label-md text-text-muted hover:text-text-primary"
