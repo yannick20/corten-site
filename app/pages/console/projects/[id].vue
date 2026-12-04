@@ -122,7 +122,7 @@ async function doRestore() {
       } catch { /* ignore */ }
       actionError.value = msg
     }
-    await fetchProjects()
+    await reloadAll()
   } finally {
     busy.value = null
   }
@@ -139,6 +139,11 @@ async function doRotate() {
   } finally {
     busy.value = null
   }
+}
+
+async function reloadAll() {
+  await fetchProjects()
+  await reloadProjectData()
 }
 
 async function copyKey() {
@@ -164,9 +169,107 @@ async function doDelete() {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Membres du projet (ceux qui ont ce projet dans leurs accès assignés)
+// ---------------------------------------------------------------------------
+interface TeamMemberLite {
+  id: string
+  email: string
+  role: string
+  status: string
+}
+
+const projectMembers = ref<TeamMemberLite[]>([])
+const membersLoading = ref(false)
+
+async function loadProjectMembers() {
+  if (!isAuthenticated.value) return
+  membersLoading.value = true
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/team`)
+    const members: TeamMemberLite[] = res.ok ? ((await res.json())?.data ?? []) : []
+    // Pour chaque membre confirmé : ses projets assignés → garde ce projet
+    const confirmed = members.filter(m => m.status === 'active')
+    const withAccess: TeamMemberLite[] = []
+    await Promise.all(confirmed.map(async (m) => {
+      try {
+        const r = await authedFetch(`${apiBase.value}/console/team/members/${encodeURIComponent(m.id)}/projects`)
+        if (!r.ok) return
+        const assigned: string[] = (await r.json())?.data ?? []
+        if (assigned.includes(projectId.value)) withAccess.push(m)
+      } catch { /* ignore */ }
+    }))
+    // Le propriétaire a accès à tous les projets par défaut
+    const owner = members.find(m => m.role === 'owner' && m.status === 'active')
+    if (owner) withAccess.unshift(owner)
+    projectMembers.value = withAccess
+  } finally {
+    membersLoading.value = false
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Collections du projet (via les règles de sécurité par collection)
+// ---------------------------------------------------------------------------
+interface CollectionLite {
+  collection: string
+  encrypted: boolean
+  updated_at: string
+}
+
+const collections = ref<CollectionLite[]>([])
+const collectionsLoading = ref(false)
+
+async function loadCollections() {
+  if (!isAuthenticated.value) return
+  collectionsLoading.value = true
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/rules?project=${encodeURIComponent(projectId.value)}`)
+    collections.value = res.ok ? ((await res.json())?.data ?? []) : []
+  } finally {
+    collectionsLoading.value = false
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Tâches cron du projet
+// ---------------------------------------------------------------------------
+interface CronLite {
+  id: string
+  name: string
+  schedule: string
+  enabled: boolean
+  last_status: string | null
+}
+
+const cronJobs = ref<CronLite[]>([])
+const cronLoading = ref(false)
+
+async function loadCron() {
+  if (!isAuthenticated.value) return
+  cronLoading.value = true
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/cron?project=${encodeURIComponent(projectId.value)}`)
+    cronJobs.value = res.ok ? ((await res.json())?.data ?? []) : []
+  } finally {
+    cronLoading.value = false
+  }
+}
+
+const roleLabels: Record<string, [string, string]> = {
+  owner: ['Owner', 'Propriétaire'],
+  admin: ['Admin', 'Admin'],
+  developer: ['Developer', 'Développeur'],
+  viewer: ['Viewer', 'Observateur'],
+}
+
+async function reloadProjectData() {
+  await Promise.all([loadUsage(), loadProjectMembers(), loadCollections(), loadCron()])
+}
+
 onMounted(async () => {
   if (!projects.value.length) await fetchProjects()
-  await loadUsage()
+  await reloadProjectData()
 })
 watch(isAuthenticated, (v) => {
   if (v) {
@@ -335,6 +438,136 @@ watch(isAuthenticated, (v) => {
               />
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- Membres du projet -->
+      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Project Members', 'Membres du projet') }}</h2>
+          <span
+            v-if="projectMembers.length"
+            class="rounded bg-charcoal-base px-1.5 py-0.5 font-code-inline text-[10px] text-amber-spark"
+          >{{ projectMembers.length }}</span>
+        </div>
+        <div v-if="membersLoading" class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
+          {{ l('Loading…', 'Chargement…') }}
+        </div>
+        <div v-else-if="projectMembers.length" class="flex flex-col gap-2">
+          <div
+            v-for="m in projectMembers"
+            :key="m.id"
+            class="flex items-center justify-between rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
+          >
+            <div class="flex items-center gap-2.5">
+              <span class="flex h-8 w-8 items-center justify-center rounded-full bg-rust-core/20 font-code-inline text-[11px] font-semibold text-rust-light">
+                {{ m.email.slice(0, 2).toUpperCase() }}
+              </span>
+              <span class="font-body-sm text-body-sm text-text-primary">{{ m.email }}</span>
+            </div>
+            <span
+              class="rounded px-1.5 py-0.5 font-label-caps text-[10px] uppercase"
+              :class="m.role === 'owner' ? 'bg-amber-spark/15 text-amber-spark' : 'bg-charcoal-base text-text-muted'"
+            >{{ l(roleLabels[m.role]?.[0] ?? m.role, roleLabels[m.role]?.[1] ?? m.role) }}</span>
+          </div>
+          <p class="mt-1 font-body-sm text-[11px] text-text-muted">
+            {{ l('The owner has access to all projects by default.', 'Le propriétaire a accès à tous les projets par défaut.') }}
+          </p>
+        </div>
+        <div v-else class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
+          {{ l('No member is assigned to this project — assign one from Settings → Team & Access.', 'Aucun membre n’est assigné à ce projet — assignez-en un depuis Paramètres → Équipe & Accès.') }}
+        </div>
+      </section>
+
+      <!-- Collections -->
+      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+        <div class="mb-4 flex items-center justify-between">
+          <div>
+            <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Collections', 'Collections') }}</h2>
+            <p class="font-body-sm text-body-sm text-text-muted">
+              {{ l('Collections with security rules configured', 'Collections avec règles de sécurité configurées') }}
+            </p>
+          </div>
+          <span
+            v-if="collections.length"
+            class="rounded bg-charcoal-base px-1.5 py-0.5 font-code-inline text-[10px] text-amber-spark"
+          >{{ collections.length }}</span>
+        </div>
+        <div v-if="collectionsLoading" class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
+          {{ l('Loading…', 'Chargement…') }}
+        </div>
+        <div v-else-if="collections.length" class="flex flex-col gap-2">
+          <div
+            v-for="c in collections"
+            :key="c.collection"
+            class="flex items-center justify-between rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
+          >
+            <div class="flex items-center gap-2.5">
+              <span class="font-code-inline text-[14px] text-amber-spark">▦</span>
+              <code class="font-code-inline text-body-sm text-text-primary">{{ c.collection }}</code>
+              <span
+                v-if="c.encrypted"
+                class="rounded bg-rust-core/15 px-1.5 py-0.5 font-label-caps text-[10px] uppercase text-rust-light"
+              >🔒 {{ l('Encrypted', 'Chiffrée') }}</span>
+            </div>
+            <NuxtLink
+              :to="`/console/rules?project=${projectId}`"
+              class="font-body-sm text-[12px] text-text-muted transition-colors hover:text-rust-light"
+            >
+              {{ l('Manage rules', 'Gérer les règles') }} →
+            </NuxtLink>
+          </div>
+        </div>
+        <div v-else class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
+          {{ l('No collection with security rules yet — create documents or add rules in Security Rules.', 'Aucune collection avec règles de sécurité — créez des documents ou ajoutez des règles dans Sécurité.') }}
+        </div>
+      </section>
+
+      <!-- Tâches cron -->
+      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+        <div class="mb-4 flex items-center justify-between">
+          <div>
+            <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Cron Jobs', 'Tâches Cron') }}</h2>
+            <p class="font-body-sm text-body-sm text-text-muted">
+              {{ l('Scheduled tasks attached to this project', 'Tâches planifiées rattachées à ce projet') }}
+            </p>
+          </div>
+          <span
+            v-if="cronJobs.length"
+            class="rounded bg-charcoal-base px-1.5 py-0.5 font-code-inline text-[10px] text-amber-spark"
+          >{{ cronJobs.length }}</span>
+        </div>
+        <div v-if="cronLoading" class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
+          {{ l('Loading…', 'Chargement…') }}
+        </div>
+        <div v-else-if="cronJobs.length" class="flex flex-col gap-2">
+          <div
+            v-for="job in cronJobs"
+            :key="job.id"
+            class="flex items-center justify-between rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
+          >
+            <div class="flex items-center gap-2.5">
+              <span class="font-code-inline text-[14px] text-amber-spark">⏱</span>
+              <div>
+                <div class="font-code-inline text-body-sm font-medium text-text-primary">{{ job.name }}</div>
+                <code class="font-code-inline text-[11px] text-text-muted">{{ job.schedule }}</code>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span
+                v-if="job.last_status"
+                class="rounded px-1.5 py-0.5 font-code-inline text-[10px]"
+                :class="job.last_status === 'success' ? 'bg-emerald-400/15 text-emerald-400' : 'bg-error-container/50 text-error'"
+              >{{ job.last_status }}</span>
+              <span
+                class="rounded px-1.5 py-0.5 font-label-caps text-[10px] uppercase"
+                :class="job.enabled ? 'bg-emerald-400/15 text-emerald-400' : 'bg-charcoal-base text-text-muted'"
+              >{{ job.enabled ? l('Enabled', 'Active') : l('Disabled', 'Inactive') }}</span>
+            </div>
+          </div>
+        </div>
+        <div v-else class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
+          {{ l('No cron job attached to this project — create one in Cron Jobs.', 'Aucune tâche cron rattachée à ce projet — créez-en une dans Tâches Cron.') }}
         </div>
       </section>
 
