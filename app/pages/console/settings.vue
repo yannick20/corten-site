@@ -19,6 +19,34 @@ useHead({ title: computed(() => l('Settings — Corten Console', 'Paramètres �
 type SettingsTab = 'profile' | 'password' | 'kyc' | 'sessions'
 const activeTab = ref<SettingsTab>('profile')
 
+// Résumé en lecture seule du dossier KYC soumis (pending / in_review).
+const kycSummaryRows = computed(() => {
+  const k = kyc.value
+  if (!k) return []
+  const isCompany = k.account_type === 'company'
+  const rows: { label: string, value: string }[] = [
+    { label: l('Account type', 'Type de compte'), value: isCompany ? l('Company', 'Entreprise') : l('Individual', 'Particulier') },
+    { label: l('Submitted on', 'Soumis le'), value: new Date(k.submitted_at).toLocaleString() },
+  ]
+  if (isCompany) {
+    if (k.company_name) rows.push({ label: l('Company name', 'Raison sociale'), value: k.company_name })
+    if (k.company_nui_number) rows.push({ label: l('NUI number', 'Numéro NUI'), value: k.company_nui_number })
+    if (k.company_scien_sciet_number) rows.push({ label: l('SCIEN/SCIET number', 'Numéro SCIEN/SCIET'), value: k.company_scien_sciet_number })
+    if (k.company_email) rows.push({ label: l('Company email', 'Email entreprise'), value: k.company_email })
+    if (k.responsible_name) rows.push({ label: l('Responsible', 'Responsable'), value: k.responsible_name })
+    if (k.responsible_phone) rows.push({ label: l('Responsible phone', 'Téléphone responsable'), value: k.responsible_phone })
+  }
+  else {
+    if (k.full_name) rows.push({ label: l('Full name', 'Nom complet'), value: k.full_name })
+    if (k.phone) rows.push({ label: l('Phone', 'Téléphone'), value: k.phone })
+  }
+  if (k.address_line1) rows.push({ label: l('Address', 'Adresse'), value: k.address_line1 })
+  if (k.city) rows.push({ label: l('City', 'Ville'), value: k.city })
+  if (k.postal_code) rows.push({ label: l('Postal code', 'Code postal'), value: k.postal_code })
+  if (k.country) rows.push({ label: l('Country', 'Pays'), value: k.country })
+  return rows
+})
+
 const tabs = computed(() => [
   { key: 'profile' as const, icon: '◍', label: l('Profile', 'Profil') },
   { key: 'password' as const, icon: '🔒', label: l('Password', 'Mot de passe') },
@@ -435,7 +463,25 @@ watch(isAuthenticated, (v) => {
           {{ l('Previous dossier rejected:', 'Dossier précédent refusé :') }} {{ kyc.rejection_reason }} — {{ l('please resubmit below.', 'veuillez soumettre à nouveau ci-dessous.') }}
         </div>
 
-        <KycForm v-if="!isKycVerified" class="mt-2" @submitted="loadSessions" />
+        <!-- Dossier soumis et en cours d'examen : résumé en lecture seule -->
+        <template v-if="kyc?.status === 'pending' || kyc?.status === 'in_review'">
+          <div class="mt-2 flex items-center gap-2 rounded bg-amber-spark/10 px-3 py-2 font-body-sm text-body-sm text-amber-spark">
+            <span>⏳</span>
+            {{ l('Your dossier has been submitted and is under review. It cannot be modified until validation.', 'Votre dossier a été soumis et est en cours d’examen. Il ne peut pas être modifié avant validation.') }}
+          </div>
+          <dl class="mt-4 grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
+            <div v-for="row in kycSummaryRows" :key="row.label">
+              <dt class="font-label-caps text-[10px] uppercase text-text-muted">{{ row.label }}</dt>
+              <dd class="font-body-md text-body-md text-text-primary">{{ row.value }}</dd>
+            </div>
+          </dl>
+          <p class="mt-4 font-body-sm text-body-sm text-text-muted">
+            {{ l('Documents submitted: ID recto/verso and selfie are stored encrypted; they are not displayed for security reasons.', 'Documents soumis : recto/verso de la pièce et selfie sont stockés chiffrés ; ils ne sont pas affichés pour des raisons de sécurité.') }}
+          </p>
+        </template>
+
+        <!-- Formulaire éditable uniquement si non soumis ou refusé -->
+        <KycForm v-else-if="!isKycVerified" class="mt-2" @submitted="loadSessions" />
       </section>
 
       <!-- Tab: Sessions -->
