@@ -421,20 +421,21 @@ watch(isAuthenticated, (v) => {
             {{ isKycVerified ? l('Verified', 'Vérifié') : kyc?.status ?? l('Not submitted', 'Non soumis') }}
           </span>
         </div>
-        <p class="mb-3 font-body-sm text-body-sm text-text-muted">
-          {{ isKycVerified
-            ? l('Your identity is verified — all platform features are unlocked.', 'Votre identité est vérifiée — toutes les fonctionnalités sont débloquées.')
-            : l('Complete your KYC verification to unlock project creation, key rotation and management actions.', 'Complétez votre vérification KYC pour débloquer la création de projet, la rotation de clés et les actions de gestion.') }}
-        </p>
-        <button
-          v-if="!isKycVerified"
-          type="button"
-          class="cursor-pointer rounded-lg bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light"
-          @click="kycModalOpen = true"
+        <div
+          v-if="isKycVerified"
+          class="flex items-center gap-2 rounded bg-surface-container-low px-3 py-2 font-body-sm text-body-sm text-amber-spark"
         >
-          {{ l('Verify Identity (KYC) →', 'Vérifier mon identité (KYC) →') }}
-        </button>
-     
+          <span>✓</span>
+          {{ l('Your identity is verified — all platform features are unlocked.', 'Votre identité est vérifiée — toutes les fonctionnalités sont débloquées.') }}
+        </div>
+        <div
+          v-else-if="kyc?.status === 'rejected' && kyc?.rejection_reason"
+          class="mb-2 rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error"
+        >
+          {{ l('Previous dossier rejected:', 'Dossier précédent refusé :') }} {{ kyc.rejection_reason }} — {{ l('please resubmit below.', 'veuillez soumettre à nouveau ci-dessous.') }}
+        </div>
+
+        <KycForm v-if="!isKycVerified" class="mt-2" @submitted="loadSessions" />
       </section>
 
       <!-- Tab: Sessions -->
