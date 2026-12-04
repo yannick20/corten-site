@@ -1075,7 +1075,7 @@ watch(isAuthenticated, (v) => {
               </span>
             </div>
             <p class="mt-1 font-body-sm text-body-sm text-text-muted">
-              {{ l('0 € / month — 100,000 API requests, 5 GB storage, community support.', '0 € / mois — 100 000 requêtes API, 5 Go de stockage, support communautaire.') }}
+              {{ l('0 € / month — 100,000 API requests, 1 GB storage, community support.', '0 € / mois — 100 000 requêtes API, 1 Go de stockage, support communautaire.') }}
             </p>
           </div>
           <button

@@ -79,9 +79,10 @@ const quotaCards = computed<QuotaCard[]>(() => {
       label: l('Database & Storage', 'Base de données & Stockage'),
       footer: l('Postgres + Object Buckets', 'Postgres + Buckets d’objets'),
       value: fmtBytes(storage),
-      cap: '/ 5 GB',
-      percent: Math.min((storage / 5_368_709_120) * 100, 100),
-      remaining: `${fmtBytes(Math.max(5_368_709_120 - storage, 0))} ${l('available', 'disponibles')}`,
+      // Table plans : free = 1 GiB (1073741824)
+      cap: '/ 1 GB',
+      percent: Math.min((storage / 1_073_741_824) * 100, 100),
+      remaining: `${fmtBytes(Math.max(1_073_741_824 - storage, 0))} ${l('available', 'disponibles')}`,
       color: 'bg-rust-light',
     },
     {
