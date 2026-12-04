@@ -4,6 +4,10 @@ definePageMeta({ layout: 'console' })
 const { l } = useI18n()
 const { usage, activeProject, fetchProjects, upgradeModalOpen } = useConsole()
 
+// Un projet actif est requis : les quotas/usage sont mesurés PAR projet.
+// Sans projet sélectionné → état vide avec appel à l'action.
+const hasProject = computed(() => !!activeProject.value)
+
 useHead({ title: computed(() => l('Usage & Quotas — Corten Console', 'Usage & Quotas — Console Corten')) })
 
 // ---------------------------------------------------------------------------
@@ -292,6 +296,30 @@ onMounted(async () => {
       </span>
     </section>
 
+    <!-- État vide : aucun projet sélectionné -->
+    <section
+      v-if="!hasProject"
+      class="flex flex-col items-center gap-3 rounded-xl border border-steel-accent bg-charcoal-surface p-space-xl text-center shadow-md"
+    >
+      <span class="font-code-inline text-[28px] text-amber-spark">◔</span>
+      <h2 class="font-headline-sm text-headline-sm text-text-primary">
+        {{ l('No project selected', 'Aucun projet sélectionné') }}
+      </h2>
+      <p class="max-w-md font-body-md text-body-md text-text-muted">
+        {{
+          l('Usage and quotas are measured per project. Select an existing project (Dashboard) or create one to see its real-time consumption.',
+            'L’usage et les quotas sont mesurés par projet. Sélectionnez un projet existant (Tableau de bord) ou créez-en un pour voir sa consommation en temps réel.')
+        }}
+      </p>
+      <NuxtLink
+        to="/console"
+        class="rounded-lg bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light"
+      >
+        {{ l('Go to Projects', 'Aller aux projets') }}
+      </NuxtLink>
+    </section>
+
+    <template v-else>
     <!-- 3. Cartes de quotas par ressource -->
     <section class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" :aria-label="l('Per-Resource Quota Cards', 'Cartes de quotas par ressource')">
       <article
@@ -449,5 +477,6 @@ onMounted(async () => {
         <pre class="overflow-x-auto font-code-inline text-code-inline text-text-primary"><span class="text-rust-light">$</span> {{ cliCommand }}</pre>
       </div>
     </section>
+    </template>
   </div>
 </template>
