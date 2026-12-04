@@ -12,11 +12,15 @@ const {
   kycLoaded,
   isKycVerified,
   kycModalOpen,
+  usage,
+  usageRequestsPercent,
+  activeProject,
 } = useConsole()
+const { formatCurrency } = useI18n()
 
 useHead({ title: computed(() => l('Settings — Corten Console', 'Paramètres — Console Corten')) })
 
-type SettingsTab = 'profile' | 'password' | 'kyc' | 'sessions'
+type SettingsTab = 'profile' | 'password' | 'kyc' | 'sessions' | 'team' | 'billing'
 const activeTab = ref<SettingsTab>('profile')
 
 // Résumé en lecture seule du dossier KYC soumis (pending / in_review).
@@ -52,6 +56,8 @@ const tabs = computed(() => [
   { key: 'password' as const, icon: '🔒', label: l('Password', 'Mot de passe') },
   { key: 'kyc' as const, icon: '🛡', label: l('Identity (KYC)', 'Identité (KYC)') },
   { key: 'sessions' as const, icon: '▤', label: l('Sessions', 'Sessions') },
+  { key: 'team' as const, icon: '👥', label: l('Team & Access', 'Équipe & Accès') },
+  { key: 'billing' as const, icon: '💳', label: l('Billing & Plan', 'Facturation & Plan') },
 ])
 
 // ---------------------------------------------------------------------------
@@ -263,12 +269,147 @@ function formatDate(iso?: string | null) {
 }
 
 // ---------------------------------------------------------------------------
+// Team & Access (GET /console/team · POST /console/team/invite ·
+//                DELETE /console/team/members/{id})
+// ---------------------------------------------------------------------------
+interface TeamMember {
+  id: string
+  email: string
+  role: 'owner' | 'admin' | 'developer' | 'viewer'
+  status: 'active' | 'invited'
+  created_at?: string
+}
+
+const teamMembers = ref<TeamMember[]>([])
+const teamLoaded = ref(false)
+const teamError = ref<string | null>(null)
+const inviteEmail = ref('')
+const inviteRole = ref<TeamMember['role']>('developer')
+const inviteBusy = ref(false)
+const inviteNotice = ref<string | null>(null)
+const removingId = ref<string | null>(null)
+
+const isOwner = computed(() =>
+  teamMembers.value.some(m => m.role === 'owner' && m.email === developerEmail.value),
+)
+
+async function loadTeam() {
+  if (!isAuthenticated.value) return
+  teamError.value = null
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/team`)
+    if (res.ok) {
+      const body = await res.json()
+      teamMembers.value = Array.isArray(body?.data) ? body.data : []
+    }
+    else {
+      teamError.value = `HTTP ${res.status}`
+    }
+  } catch {
+    teamError.value = l(`Cannot reach Corten server at ${apiBase.value}.`, `Impossible de joindre le serveur Corten à ${apiBase.value}.`)
+  }
+  teamLoaded.value = true
+}
+
+async function sendInvite() {
+  teamError.value = null
+  inviteNotice.value = null
+  const email = inviteEmail.value.trim()
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    teamError.value = l('Enter a valid email address.', 'Saisissez une adresse email valide.')
+    return
+  }
+  inviteBusy.value = true
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/team/invite`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, role: inviteRole.value }),
+    })
+    if (res.ok || res.status === 201) {
+      inviteNotice.value = l(`Invitation sent to ${email}.`, `Invitation envoyée à ${email}.`)
+      inviteEmail.value = ''
+      await loadTeam()
+    }
+    else {
+      let msg = `HTTP ${res.status}`
+      try {
+        const b = await res.json()
+        msg = b?.message || b?.error || msg
+      } catch { /* ignore */ }
+      teamError.value = msg
+    }
+  } catch {
+    teamError.value = l(`Cannot reach Corten server at ${apiBase.value}.`, `Impossible de joindre le serveur Corten à ${apiBase.value}.`)
+  } finally {
+    inviteBusy.value = false
+  }
+}
+
+async function removeMember(m: TeamMember) {
+  removingId.value = m.id
+  teamError.value = null
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/team/members/${encodeURIComponent(m.id)}`, { method: 'DELETE' })
+    if (res.ok) {
+      teamMembers.value = teamMembers.value.filter(x => x.id !== m.id)
+    }
+    else {
+      let msg = `HTTP ${res.status}`
+      try {
+        const b = await res.json()
+        msg = b?.message || b?.error || msg
+      } catch { /* ignore */ }
+      teamError.value = msg
+    }
+  } catch {
+    teamError.value = l(`Cannot reach Corten server at ${apiBase.value}.`, `Impossible de joindre le serveur Corten à ${apiBase.value}.`)
+  } finally {
+    removingId.value = null
+  }
+}
+
+const roleLabels: Record<TeamMember['role'], [string, string]> = {
+  owner: ['Owner', 'Propriétaire'],
+  admin: ['Admin', 'Admin'],
+  developer: ['Developer', 'Développeur'],
+  viewer: ['Viewer', 'Observateur'],
+}
+
+// ---------------------------------------------------------------------------
+// Billing & Plan
+// ---------------------------------------------------------------------------
+const planUsageRows = computed(() => [
+  {
+    label: l('API Requests', 'Requêtes API'),
+    value: (usage.value?.requests ?? 0).toLocaleString(),
+    percent: usageRequestsPercent.value,
+  },
+  {
+    label: l('Storage', 'Stockage'),
+    value: `${((usage.value?.storage_bytes ?? 0) / 1024 / 1024).toFixed(1)} MB`,
+    percent: Math.min(Math.round(((usage.value?.storage_bytes ?? 0) / (5 * 1024 * 1024)) * 1000) / 10, 100),
+  },
+  {
+    label: l('Documents', 'Documents'),
+    value: (usage.value?.documents ?? 0).toLocaleString(),
+    percent: 0,
+  },
+  {
+    label: l('Push Notifications', 'Notifications Push'),
+    value: (usage.value?.pushes ?? 0).toLocaleString(),
+    percent: 0,
+  },
+])
+
+// ---------------------------------------------------------------------------
 // Init
 // ---------------------------------------------------------------------------
 onMounted(() => {
   if (isAuthenticated.value) {
     loadProfile()
     loadSessions()
+    loadTeam()
   }
 })
 
@@ -276,6 +417,7 @@ watch(isAuthenticated, (v) => {
   if (v) {
     loadProfile()
     loadSessions()
+    loadTeam()
   }
 })
 </script>
@@ -548,6 +690,166 @@ watch(isAuthenticated, (v) => {
           </div>
         </div>
      
+      </section>
+
+      <!-- Tab: Team & Access -->
+      <section v-show="activeTab === 'team'" class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+
+        <div class="mb-4 flex items-center gap-2.5">
+          <span class="font-code-inline text-[16px] text-rust-light">👥</span>
+          <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Team & Access', 'Équipe & Accès') }}</h2>
+          <span
+            v-if="teamLoaded && teamMembers.length"
+            class="rounded bg-charcoal-base px-1.5 py-0.5 font-code-inline text-[10px] text-amber-spark"
+          >{{ teamMembers.length }}</span>
+        </div>
+
+        <div v-if="teamError" class="mb-3 rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">
+          {{ teamError }}
+        </div>
+
+        <!-- Invitation form -->
+        <form
+          v-if="isOwner"
+          class="mb-5 flex flex-col gap-2 rounded-lg border border-steel-accent/60 bg-code-surface p-3 sm:flex-row sm:items-end"
+          @submit.prevent="sendInvite"
+        >
+          <div class="flex flex-1 flex-col gap-1">
+            <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Invite by email', 'Inviter par email') }}</label>
+            <input
+              v-model="inviteEmail"
+              type="email"
+              :placeholder="l('teammate@acme.dev', 'coequipier@acme.dev')"
+              class="rounded-lg border border-steel-accent bg-charcoal-base px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
+            >
+          </div>
+          <div class="flex flex-col gap-1 sm:w-44">
+            <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Role', 'Rôle') }}</label>
+            <select
+              v-model="inviteRole"
+              class="rounded-lg border border-steel-accent bg-charcoal-base px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
+            >
+              <option value="admin">{{ l('Admin', 'Admin') }}</option>
+              <option value="developer">{{ l('Developer', 'Développeur') }}</option>
+              <option value="viewer">{{ l('Viewer', 'Observateur') }}</option>
+            </select>
+          </div>
+          <button
+            type="submit"
+            :disabled="inviteBusy"
+            class="cursor-pointer rounded-lg bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light disabled:opacity-50"
+          >
+            {{ inviteBusy ? l('Sending…', 'Envoi…') : l('Send Invite', 'Envoyer l’invitation') }}
+          </button>
+        </form>
+        <div v-if="inviteNotice" class="mb-4 rounded bg-emerald-400/10 px-3 py-2 font-body-sm text-body-sm text-emerald-400">
+          ✓ {{ inviteNotice }}
+        </div>
+
+        <!-- Members list -->
+        <div class="flex flex-col gap-2">
+          <div
+            v-for="m in teamMembers"
+            :key="m.id"
+            class="flex items-center justify-between rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
+          >
+            <div class="flex min-w-0 items-center gap-2.5">
+              <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rust-core/20 font-code-inline text-[11px] font-semibold text-rust-light">
+                {{ m.email.slice(0, 2).toUpperCase() }}
+              </span>
+              <div class="min-w-0">
+                <div class="truncate font-body-sm text-body-sm font-medium text-text-primary">
+                  {{ m.email }}
+                  <span
+                    v-if="m.email === developerEmail"
+                    class="ml-1.5 rounded bg-steel-accent/40 px-1.5 py-0.5 font-code-inline text-[10px] text-text-muted"
+                  >{{ l('you', 'vous') }}</span>
+                </div>
+                <span
+                  class="rounded px-1.5 py-0.5 font-label-caps text-[10px] uppercase"
+                  :class="m.role === 'owner' ? 'bg-amber-spark/15 text-amber-spark' : 'bg-charcoal-base text-text-muted'"
+                >{{ l(roleLabels[m.role][0], roleLabels[m.role][1]) }}</span>
+              </div>
+            </div>
+            <span
+              class="mr-2 rounded px-1.5 py-0.5 font-label-caps text-[10px] uppercase"
+              :class="m.status === 'active' ? 'bg-emerald-400/15 text-emerald-400' : 'bg-amber-spark/15 text-amber-spark'"
+            >{{ m.status === 'active' ? l('Active', 'Actif') : l('Invited', 'Invité') }}</span>
+            <button
+              v-if="isOwner && m.role !== 'owner' && m.email !== developerEmail"
+              type="button"
+              :disabled="removingId === m.id"
+              class="shrink-0 cursor-pointer font-body-sm text-[12px] text-text-muted transition-colors hover:text-error disabled:opacity-50"
+              @click="removeMember(m)"
+            >
+              {{ removingId === m.id ? '…' : l('Remove', 'Retirer') }}
+            </button>
+          </div>
+          <div v-if="teamLoaded && !teamMembers.length" class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
+            {{ l('No team members returned by the server.', 'Aucun membre d’équipe renvoyé par le serveur.') }}
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: Billing & Plan -->
+      <section v-show="activeTab === 'billing'" class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+
+        <div class="mb-4 flex items-center gap-2.5">
+          <span class="font-code-inline text-[16px] text-amber-spark">💳</span>
+          <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Billing & Plan', 'Facturation & Plan') }}</h2>
+        </div>
+
+        <!-- Current plan card -->
+        <div class="flex flex-col justify-between gap-3 rounded-lg border border-rust-core/50 bg-rust-core/10 p-4 sm:flex-row sm:items-center">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-headline-sm text-headline-sm text-text-primary">{{ l('Free Plan', 'Plan Gratuit') }}</span>
+              <span class="rounded bg-amber-spark/15 px-2 py-0.5 font-label-caps text-[10px] uppercase text-amber-spark">
+                {{ l('Current', 'Actuel') }}
+              </span>
+            </div>
+            <p class="mt-1 font-body-sm text-body-sm text-text-muted">
+              {{ l('0 € / month — 100,000 API requests, 5 GB storage, community support.', '0 € / mois — 100 000 requêtes API, 5 Go de stockage, support communautaire.') }}
+            </p>
+          </div>
+          <NuxtLink
+            to="/pricing"
+            class="shrink-0 rounded-lg bg-rust-core px-4 py-2 text-center font-label-md text-label-md font-semibold text-on-primary-container hover:bg-rust-light"
+          >
+            {{ l('Upgrade Plan', 'Changer de plan') }}
+          </NuxtLink>
+        </div>
+
+        <!-- Usage vs quotas -->
+        <h3 class="mb-3 mt-5 font-label-caps text-[11px] uppercase text-text-muted">
+          {{ l('Usage this period', 'Consommation de la période') }}
+          <span v-if="activeProject" class="ml-1 font-code-inline text-[10px] normal-case">({{ activeProject.name || activeProject.id }})</span>
+        </h3>
+        <div class="flex flex-col gap-3">
+          <div v-for="row in planUsageRows" :key="row.label">
+            <div class="mb-1 flex items-center justify-between">
+              <span class="font-body-sm text-body-sm text-text-primary">{{ row.label }}</span>
+              <span class="font-code-inline text-[11px] text-text-muted">{{ row.value }} / {{ row.percent }}%</span>
+            </div>
+            <div class="h-1.5 overflow-hidden rounded-full bg-steel-accent/30">
+              <div
+                class="h-full rounded-full bg-gradient-to-r from-rust-core to-amber-spark transition-all duration-300"
+                :style="{ width: `${Math.max(row.percent, 1.5)}%` }"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Payment method / invoices -->
+        <h3 class="mb-3 mt-5 font-label-caps text-[11px] uppercase text-text-muted">{{ l('Payment method', 'Moyen de paiement') }}</h3>
+        <div class="rounded-lg border border-steel-accent/60 bg-code-surface p-3 font-body-sm text-body-sm text-text-muted">
+          {{ l('No payment method on file — the Free Plan does not require one. Payment methods unlock with a paid plan.', 'Aucun moyen de paiement enregistré — le Plan Gratuit n’en requiert pas. Les moyens de paiement se débloquent avec un plan payant.') }}
+        </div>
+
+        <h3 class="mb-3 mt-5 font-label-caps text-[11px] uppercase text-text-muted">{{ l('Invoices', 'Factures') }}</h3>
+        <div class="rounded-lg border border-steel-accent/60 bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
+          {{ l('No invoices yet — billing history appears after your first paid cycle.', 'Aucune facture pour le moment — l’historique apparaît après votre premier cycle payant.') }}
+        </div>
       </section>
     </template>
 
