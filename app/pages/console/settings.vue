@@ -963,7 +963,7 @@ watch(isAuthenticated, (v) => {
             <span
               class="mr-2 rounded px-1.5 py-0.5 font-label-caps text-[10px] uppercase"
               :class="m.status === 'active' ? 'bg-emerald-400/15 text-emerald-400' : 'bg-amber-spark/15 text-amber-spark'"
-            >{{ m.status === 'active' ? l('Active', 'Actif') : l('Invited', 'Invité') }}</span>
+            >{{ m.status === 'active' ? l('Confirmed', 'Confirmé') : l('Pending', 'En attente') }}</span>
             <button
               v-if="isOwner && m.role !== 'owner' && m.email !== developerEmail"
               type="button"
