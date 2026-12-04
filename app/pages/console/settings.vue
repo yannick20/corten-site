@@ -750,6 +750,26 @@ const planUsageRows = computed(() => [
 ])
 
 // ---------------------------------------------------------------------------
+// Actualiser : recharge tout (profil, sessions, équipe, rôle, avatar)
+// ---------------------------------------------------------------------------
+const refreshingAll = ref(false)
+
+async function refreshAll() {
+  refreshingAll.value = true
+  try {
+    await Promise.all([
+      loadProfile(),
+      loadSessions(),
+      loadTeam(),
+      loadMyRole(),
+      refreshAvatar(),
+    ])
+  } finally {
+    refreshingAll.value = false
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Init
 // ---------------------------------------------------------------------------
 onMounted(() => {
@@ -785,9 +805,21 @@ watch(isAuthenticated, (v) => {
           class="rounded border border-steel-accent bg-code-surface px-2 py-0.5 font-code-inline text-[11px] text-text-muted"
         >{{ developerEmail }}</span>
       </div>
-      <p class="max-w-2xl font-body-md text-body-md text-text-muted">
-        {{ l('Manage your developer profile, password, and active console sessions.', 'Gérez votre profil développeur, votre mot de passe et vos sessions Console actives.') }}
-      </p>
+      <div class="flex items-center gap-3">
+        <p class="max-w-2xl flex-1 font-body-md text-body-md text-text-muted">
+          {{ l('Manage your developer profile, password, and active console sessions.', 'Gérez votre profil développeur, votre mot de passe et vos sessions Console actives.') }}
+        </p>
+        <button
+          type="button"
+          :disabled="refreshingAll"
+          class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-steel-accent bg-code-surface px-3 py-1.5 font-label-sm text-label-sm text-text-primary transition-colors hover:bg-surface-container disabled:opacity-50"
+          :title="l('Reload profile, sessions, team and photo', 'Recharger profil, sessions, équipe et photo')"
+          @click="refreshAll"
+        >
+          <span class="font-code-inline text-[13px]" :class="refreshingAll ? 'animate-spin' : ''">⟳</span>
+          {{ refreshingAll ? l('Refreshing…', 'Actualisation…') : l('Refresh', 'Actualiser') }}
+        </button>
+      </div>
     </section>
 
     <template v-if="isAuthenticated">
