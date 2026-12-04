@@ -17,6 +17,7 @@ const {
   activeProject,
   projects,
   fetchProjects,
+  initials,
 } = useConsole()
 const { formatCurrency } = useI18n()
 
@@ -90,9 +91,78 @@ async function loadProfile() {
       for (const key of Object.keys(profile.value)) {
         if (d[key]) (profile.value as any)[key] = d[key]
       }
+      if (d.avatar_url) avatarUrl.value = `/console/profile/avatar?t=${Date.now()}`
     }
   } finally {
     profileLoading.value = false
+  }
+}
+
+// Photo de profil : upload chiffré (documents console) puis PUT profile.
+const avatarUrl = ref<string | null>(null)
+const avatarBusy = ref(false)
+const avatarError = ref<string | null>(null)
+const avatarInput = ref<HTMLInputElement | null>(null)
+
+function pickAvatar() {
+  avatarInput.value?.click()
+}
+
+async function onAvatarChange(e: Event) {
+  avatarError.value = null
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  if (!file.type.startsWith('image/')) {
+    avatarError.value = l('Choose an image file.', 'Choisissez un fichier image.')
+    return
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    avatarError.value = l('Image must be under 5 MB.', 'L’image doit faire moins de 5 Mo.')
+    return
+  }
+  avatarBusy.value = true
+  try {
+    // 1. Upload du fichier (chiffré côté serveur, clé HKDF développeur)
+    const form = new FormData()
+    form.append('file', file)
+    const up = await authedFetch(`${apiBase.value}/console/documents/upload`, {
+      method: 'POST',
+      body: form,
+    })
+    if (!up.ok) {
+      let msg = `HTTP ${up.status}`
+      try {
+        const b = await up.json()
+        msg = b?.message || b?.error || msg
+      } catch { /* ignore */ }
+      avatarError.value = msg
+      return
+    }
+    const { file_id } = await up.json()
+    // 2. Attacher au profil (l'upsert conserve les autres champs visibles)
+    const put = await authedFetch(`${apiBase.value}/console/profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ avatar_file_id: file_id }),
+    })
+    if (!put.ok && put.status !== 204) {
+      let msg = `HTTP ${put.status}`
+      try {
+        const b = await put.json()
+        msg = b?.message || b?.error || msg
+      } catch { /* ignore */ }
+      avatarError.value = msg
+      return
+    }
+    // 3. Rafraîchir la photo (cache-busting)
+    await loadProfile()
+    avatarUrl.value = `/console/profile/avatar?t=${Date.now()}`
+  } catch {
+    avatarError.value = l(`Cannot reach Corten server at ${apiBase.value}.`, `Impossible de joindre le serveur Corten à ${apiBase.value}.`)
+  } finally {
+    avatarBusy.value = false
   }
 }
 
@@ -736,6 +806,43 @@ watch(isAuthenticated, (v) => {
         <div class="mb-4 flex items-center gap-2.5">
           <span class="font-code-inline text-[16px] text-rust-light">◍</span>
           <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Developer Profile', 'Profil développeur') }}</h2>
+        </div>
+
+        <!-- Photo de profil -->
+        <div class="mb-5 flex items-center gap-4">
+          <div class="relative">
+            <img
+              v-if="avatarUrl"
+              :src="avatarUrl"
+              :alt="l('Profile photo', 'Photo de profil')"
+              class="h-16 w-16 rounded-full border-2 border-rust-core/50 object-cover"
+            >
+            <span
+              v-else
+              class="flex h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-steel-accent bg-code-surface font-code-inline text-[18px] text-text-muted"
+            >{{ initials }}</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <button
+              type="button"
+              :disabled="avatarBusy"
+              class="cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-3 py-1.5 font-label-sm text-label-sm text-text-primary transition-colors hover:bg-surface-container disabled:opacity-50"
+              @click="pickAvatar"
+            >
+              {{ avatarBusy ? l('Uploading…', 'Envoi…') : l('Change Photo', 'Changer la photo') }}
+            </button>
+            <span class="font-body-sm text-[11px] text-text-muted">JPG / PNG · 5 {{ l('MB max', 'Mo max') }}</span>
+          </div>
+          <input
+            ref="avatarInput"
+            type="file"
+            accept="image/*"
+            class="hidden"
+            @change="onAvatarChange"
+          >
+        </div>
+        <div v-if="avatarError" class="mb-3 rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">
+          {{ avatarError }}
         </div>
 
         <div v-if="profileError" class="mb-3 rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">
