@@ -34,6 +34,10 @@ const mobileSidebarOpen = ref(false)
 const userMenuOpen = ref(false)
 const searchQuery = ref('')
 
+// Le sélecteur de projet ne liste que les projets ACTIFS — les archivés
+// (sans trafic depuis 30 jours, ou manuels) ne sont pas sélectionnables.
+const selectableProjects = computed(() => projects.value.filter((p) => p.status !== 'archived'))
+
 const navItems = computed(() => [
   { to: '/console', icon: '◫', label: l('Dashboard', 'Tableau de bord'), exact: true },
   { to: '/console/auth', icon: '🔒', label: l('Authentication', 'Authentification') },
@@ -182,9 +186,9 @@ watch(
             v-if="switcherOpen"
             class="absolute left-0 right-0 z-50 mt-1.5 rounded-lg border border-steel-accent bg-charcoal-surface py-1 shadow-xl"
           >
-            <template v-if="projects.length">
+            <template v-if="selectableProjects.length">
               <button
-                v-for="proj in projects"
+                v-for="proj in selectableProjects"
                 :key="proj.id"
                 type="button"
                 class="flex w-full cursor-pointer items-center justify-between px-2.5 py-1.5 text-left transition-colors hover:bg-charcoal-base"
