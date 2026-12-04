@@ -437,7 +437,7 @@ function planPriceTag(p: typeof upgradePlans.value[number]) {
 const upgradeStep = ref<1 | 2>(1)
 const selectedPlanKey = ref<string | null>(null)
 const billingCycle = ref<'monthly' | 'yearly'>('yearly')
-const payMethod = ref<'card' | 'mtn_momo' | 'orange_money' | 'paypal'>('card')
+const payMethod = ref<'card' | 'mtn_momo' | 'airtel_momo'>('card')
 const payError = ref<string | null>(null)
 const payNotice = ref<string | null>(null)
 const payBusy = ref(false)
@@ -447,9 +447,8 @@ const cardNumber = ref('')
 const cardName = ref('')
 const cardExpiry = ref('')
 const cardCvc = ref('')
-// Mobile Money / PayPal
+// Mobile Money
 const momoNumber = ref('')
-const paypalEmail = ref('')
 
 const selectedPlan = computed(() => upgradePlans.value.find(p => p.key === selectedPlanKey.value) ?? null)
 
@@ -457,6 +456,13 @@ const cyclePrice = computed(() => {
   const p = selectedPlan.value
   if (!p || !p.monthly) return null
   return billingCycle.value === 'monthly' ? p.monthly : p.yearly
+})
+
+// Montant total annuel (prix mensuel réduit × 12) quand on est en annuel.
+const annualTotal = computed(() => {
+  const p = selectedPlan.value
+  if (!p || !p.yearly || billingCycle.value !== 'yearly') return null
+  return p.yearly * 12
 })
 
 function openPlan(key: string) {
@@ -499,9 +505,6 @@ function validatePayment() {
     if (!mm || mm < 1 || mm > 12) return l('Expiry month must be 01–12.', 'Le mois d’expiration doit être 01–12.')
     if (!/^\d{3,4}$/.test(cardCvc.value)) return l('CVC must be 3–4 digits.', 'Le CVC doit contenir 3 à 4 chiffres.')
     if (cardName.value.trim().length < 3) return l('Enter the cardholder name.', 'Saisissez le nom du titulaire.')
-  }
-  else if (payMethod.value === 'paypal') {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(paypalEmail.value)) return l('Enter a valid PayPal email.', 'Saisissez un email PayPal valide.')
   }
   else {
     const digits = momoNumber.value.replace(/\D/g, '')
@@ -1172,20 +1175,24 @@ watch(isAuthenticated, (v) => {
                   @click="billingCycle = 'yearly'"
                 >{{ l('Yearly −20%', 'Annuel −20%') }}</button>
               </div>
-              <span class="font-headline-sm text-[18px] font-extrabold text-amber-spark">
-                {{ cyclePrice !== null ? `${formatCurrency(cyclePrice)}${billingCycle === 'monthly' ? l('', '') : l('/mo', '/mois')}` : l('Custom', 'Sur mesure') }}
+              <span class="text-right">
+                <span class="block font-headline-sm text-[18px] font-extrabold text-amber-spark">
+                  {{ cyclePrice !== null ? `${formatCurrency(cyclePrice)}${billingCycle === 'monthly' ? l('', '') : l('/mo', '/mois')}` : l('Custom', 'Sur mesure') }}
+                </span>
+                <span v-if="annualTotal !== null" class="block font-code-inline text-[10px] text-text-muted">
+                  {{ l(`Total ${formatCurrency(annualTotal)}/year`, `Total ${formatCurrency(annualTotal)}/an`) }}
+                </span>
               </span>
             </div>
           </div>
 
           <!-- Choix du moyen -->
-          <div class="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div class="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
             <button
               v-for="m in [
                 { key: 'card', icon: '▤', label: l('Card', 'Carte') },
                 { key: 'mtn_momo', icon: '📱', label: 'MTN MoMo' },
-                { key: 'orange_money', icon: '📱', label: 'Orange Money' },
-                { key: 'paypal', icon: '🅿', label: 'PayPal' },
+                { key: 'airtel_momo', icon: '📱', label: 'Airtel MoMo' },
               ]"
               :key="m.key"
               type="button"
@@ -1219,13 +1226,9 @@ watch(isAuthenticated, (v) => {
               <input v-model="cardName" type="text" autocomplete="cc-name" :placeholder="l('Alex Moreau', 'Alex Moreau')" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
             </div>
           </form>
-          <form v-else-if="payMethod === 'paypal'" class="flex flex-col gap-1" @submit.prevent="submitUpgrade">
-            <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('PayPal Email', 'Email PayPal') }}</label>
-            <input v-model="paypalEmail" type="email" placeholder="alex@acme.dev" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
-          </form>
           <form v-else class="flex flex-col gap-1" @submit.prevent="submitUpgrade">
             <label class="font-label-caps text-[10px] uppercase text-text-muted">
-              {{ payMethod === 'mtn_momo' ? l('MTN Mobile Money Number', 'Numéro MTN Mobile Money') : l('Orange Money Number', 'Numéro Orange Money') }}
+              {{ payMethod === 'mtn_momo' ? l('MTN Mobile Money Number', 'Numéro MTN Mobile Money') : l('Airtel Mobile Money Number', 'Numéro Airtel Mobile Money') }}
             </label>
             <input v-model="momoNumber" type="tel" placeholder="+237 6XX XX XX XX" class="rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-code-inline text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
             <span class="mt-1 font-body-sm text-[11px] text-text-muted">
@@ -1253,7 +1256,9 @@ watch(isAuthenticated, (v) => {
             >
               {{ payBusy
                 ? l('Processing…', 'Traitement…')
-                : l(`Subscribe — ${cyclePrice !== null ? formatCurrency(cyclePrice) : ''}${billingCycle === 'monthly' ? '/mo' : '/yr'}`, `S’abonner — ${cyclePrice !== null ? formatCurrency(cyclePrice) : ''}${billingCycle === 'monthly' ? '/mois' : '/an'}`) }}
+                : billingCycle === 'yearly' && annualTotal !== null
+                  ? l(`Subscribe — ${formatCurrency(annualTotal)}/yr`, `S’abonner — ${formatCurrency(annualTotal)}/an`)
+                  : l(`Subscribe — ${cyclePrice !== null ? formatCurrency(cyclePrice) : ''}/mo`, `S’abonner — ${cyclePrice !== null ? formatCurrency(cyclePrice) : ''}/mois`) }}
             </button>
           </div>
         </template>
