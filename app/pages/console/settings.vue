@@ -386,8 +386,10 @@ const upgradePlans = computed(() => [
     key: 'pro',
     name: 'Pro',
     label: l('Independent Devs', 'Développeurs indépendants'),
-    monthly: 25,
-    yearly: 20,
+    // Montants XAF de référence (formatCurrency convertit USD → XAF ×600)
+    monthly: 12500 / 600, // 12 500 XAF
+    yearly: 10000 / 600, // 10 000 XAF/mois facturé annuellement −20%
+
     features: [
       { strong: '2,000,000', rest: l(' req / day', ' req / jour') },
       { strong: l('50 GB', '50 Go'), rest: l(' encrypted NVMe', ' NVMe chiffré') },
@@ -401,8 +403,9 @@ const upgradePlans = computed(() => [
     key: 'business',
     name: 'Business',
     label: l('Fast-Growing Teams', 'Équipes en forte croissance'),
-    monthly: 99,
-    yearly: 79,
+    monthly: 45500 / 600, // 45 500 XAF
+    yearly: 36400 / 600, // 36 400 XAF/mois facturé annuellement −20%
+
     features: [
       { strong: '10,000,000', rest: l(' req / day', ' req / jour') },
       { strong: l('250 GB', '250 Go'), rest: l(' redundant NVMe', ' NVMe redondant') },
