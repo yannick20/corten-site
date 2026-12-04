@@ -295,6 +295,22 @@ const isOwner = computed(() =>
   teamMembers.value.some(m => m.role === 'owner' && m.email === developerEmail.value),
 )
 
+// Rôle effectif de l'appelant (RBAC réel : GET /console/team/role) —
+// owner | admin | developer | viewer. Détermine les droits visibles.
+const myRole = ref<'owner' | 'admin' | 'developer' | 'viewer'>('viewer')
+const canManageTeam = computed(() => myRole.value === 'owner' || myRole.value === 'admin')
+
+async function loadMyRole() {
+  if (!isAuthenticated.value) return
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/team/role`)
+    if (res.ok) {
+      const b = await res.json()
+      if (b?.data?.role) myRole.value = b.data.role
+    }
+  } catch { /* rôle par défaut : lecture seule */ }
+}
+
 async function loadTeam() {
   if (!isAuthenticated.value) return
   teamError.value = null
@@ -661,6 +677,7 @@ onMounted(() => {
     loadProfile()
     loadSessions()
     loadTeam()
+    loadMyRole()
   }
 })
 
@@ -669,6 +686,7 @@ watch(isAuthenticated, (v) => {
     loadProfile()
     loadSessions()
     loadTeam()
+    loadMyRole()
   }
 })
 </script>
@@ -959,9 +977,21 @@ watch(isAuthenticated, (v) => {
           {{ teamError }}
         </div>
 
+        <p class="mb-3 font-body-sm text-body-sm text-text-muted">
+          {{
+            myRole === 'owner'
+              ? l('You are the owner — full team management, access to all projects.', 'Vous êtes le propriétaire — gestion complète de l’équipe, accès à tous les projets.')
+              : myRole === 'admin'
+                ? l('You are an admin — you can invite, remove non-admin members and assign projects.', 'Vous êtes admin — vous pouvez inviter, retirer les membres non-admins et assigner des projets.')
+                : myRole === 'developer'
+                  ? l('You are a developer — read/write access to your assigned projects.', 'Vous êtes développeur — accès en lecture/écriture à vos projets assignés.')
+                  : l('You are a viewer — read-only access to your assigned projects.', 'Vous êtes observateur — accès en lecture seule à vos projets assignés.')
+          }}
+        </p>
+
         <!-- Invitation form -->
         <form
-          v-if="isOwner"
+          v-if="canManageTeam"
           class="mb-5 flex flex-col gap-2 rounded-lg border border-steel-accent/60 bg-code-surface p-3 sm:flex-row sm:items-end"
           @submit.prevent="sendInvite"
         >
@@ -980,7 +1010,7 @@ watch(isAuthenticated, (v) => {
               v-model="inviteRole"
               class="rounded-lg border border-steel-accent bg-charcoal-base px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
             >
-              <option value="admin">{{ l('Admin', 'Admin') }}</option>
+              <option v-if="myRole === 'owner'" value="admin">{{ l('Admin', 'Admin') }}</option>
               <option value="developer">{{ l('Developer', 'Développeur') }}</option>
               <option value="viewer">{{ l('Viewer', 'Observateur') }}</option>
             </select>
@@ -1031,7 +1061,7 @@ watch(isAuthenticated, (v) => {
               class="mr-2 font-body-sm text-[11px] italic text-text-muted"
             >{{ l('Access to all projects by default', 'Accès à tous les projets par défaut') }}</span>
             <button
-              v-else-if="m.status === 'active'"
+              v-else-if="m.status === 'active' && canManageTeam"
               type="button"
               class="mr-2 shrink-0 cursor-pointer rounded border border-rust-core/50 bg-rust-core/10 px-2.5 py-1 font-label-caps text-[10px] uppercase text-rust-light transition-colors hover:bg-rust-core/20"
               @click="openAssign(m)"
@@ -1039,7 +1069,8 @@ watch(isAuthenticated, (v) => {
               {{ l('Assign Projects', 'Assigner des projets') }}
             </button>
             <button
-              v-if="isOwner && m.role !== 'owner' && m.email !== developerEmail"
+              v-if="canManageTeam && m.role !== 'owner' && m.email !== developerEmail
+                && (myRole === 'owner' || m.role !== 'admin')"
               type="button"
               :disabled="removingId === m.id"
               class="shrink-0 cursor-pointer font-body-sm text-[12px] text-text-muted transition-colors hover:text-error disabled:opacity-50"
