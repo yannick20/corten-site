@@ -2,6 +2,7 @@ export interface ConsoleProject {
   id: string
   name: string
   created_at?: string
+  status?: string // active | archived
   api_key?: string | null
 }
 
@@ -437,7 +438,9 @@ export function useConsole() {
       const list: ConsoleProject[] = Array.isArray(body?.data) ? body.data : []
       projects.value = list
       if (list.length && (!selectedProjectId.value || !list.some((p) => p.id === selectedProjectId.value))) {
-        selectedProjectId.value = list[0]!.id
+        // Préférer un projet actif (les archivés ne servent pas de projet courant).
+        const active = list.find((p) => p.status !== 'archived') ?? list[0]!
+        selectedProjectId.value = active.id
       } else if (!list.length) {
         selectedProjectId.value = null
       }

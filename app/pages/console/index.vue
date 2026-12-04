@@ -28,6 +28,8 @@ const {
   createProject,
   deleteProject,
   rotateKey,
+  apiBase,
+  authedFetch,
 } = useConsole()
 
 useHead({ title: computed(() => l('Dashboard — Corten Console', 'Tableau de bord — Corten Console')) })
@@ -191,6 +193,37 @@ async function handleCreateProject() {
     createError.value = e?.message || l('Failed to create project', 'Échec de la création du projet')
   } finally {
     creatingProject.value = false
+  }
+}
+
+// Archive / Restore (les archivés libèrent le slot du plan Free — 5 actifs max)
+const archivingId = ref<string | null>(null)
+
+async function archiveProject(p: ConsoleProject) {
+  archivingId.value = p.id
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/projects/${encodeURIComponent(p.id)}/archive`, { method: 'POST' })
+    if (res.ok || res.status === 204) await fetchProjects()
+  } finally {
+    archivingId.value = null
+  }
+}
+
+async function restoreProject(p: ConsoleProject) {
+  archivingId.value = p.id
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/projects/${encodeURIComponent(p.id)}/restore`, { method: 'POST' })
+    if (!res.ok && res.status !== 204) {
+      let msg = `HTTP ${res.status}`
+      try {
+        const b = await res.json()
+        msg = b?.message || b?.error || msg
+      } catch { /* ignore */ }
+      projectsError.value = msg
+    }
+    await fetchProjects()
+  } finally {
+    archivingId.value = null
   }
 }
 
@@ -564,6 +597,10 @@ onMounted(() => {
                   <div class="flex items-center gap-2">
                     <span class="h-2 w-2 rounded-full" :class="activeProject?.id === proj.id ? 'bg-amber-spark' : 'bg-steel-accent'" />
                     <span class="font-code-inline text-body-md font-medium text-text-primary">{{ proj.name }}</span>
+                    <span
+                      v-if="proj.status === 'archived'"
+                      class="rounded bg-charcoal-base px-1.5 py-0.5 font-label-caps text-[10px] uppercase text-text-muted"
+                    >{{ l('Archived', 'Archivé') }}</span>
                   </div>
                 </td>
                 <td class="px-4 py-3 font-code-inline text-body-sm text-text-muted">{{ proj.id.slice(0, 13) }}…</td>
@@ -571,11 +608,30 @@ onMounted(() => {
                 <td class="px-5 py-3 text-right">
                   <div class="inline-flex items-center gap-3">
                     <button
+                      v-if="proj.status !== 'archived'"
                       type="button"
                       class="cursor-pointer font-body-sm text-body-sm text-rust-light transition-colors hover:text-amber-spark"
                       @click="selectProject(proj.id)"
                     >
                       {{ activeProject?.id === proj.id ? l('Selected', 'Actif') : l('Select', 'Sélectionner') }}
+                    </button>
+                    <button
+                      v-if="proj.status === 'archived'"
+                      type="button"
+                      :disabled="archivingId === proj.id"
+                      class="cursor-pointer font-body-sm text-body-sm text-amber-spark transition-colors hover:text-rust-light disabled:opacity-40"
+                      @click="restoreProject(proj)"
+                    >
+                      {{ archivingId === proj.id ? '…' : l('Restore', 'Restaurer') }}
+                    </button>
+                    <button
+                      v-else
+                      type="button"
+                      :disabled="archivingId === proj.id"
+                      class="cursor-pointer font-body-sm text-body-sm text-text-muted transition-colors hover:text-amber-spark disabled:opacity-40"
+                      @click="archiveProject(proj)"
+                    >
+                      {{ archivingId === proj.id ? '…' : l('Archive', 'Archiver') }}
                     </button>
                     <button
                       type="button"
