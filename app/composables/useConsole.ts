@@ -15,6 +15,14 @@ export interface ProjectUsage {
   pushes: number
   users: number
   ws_peak: number
+  // Plan actif du projet (table plans) — limites en base
+  plan_code?: string
+  max_requests?: number
+  max_documents?: number
+  max_storage_bytes?: number
+  max_users?: number
+  max_pushes?: number
+  max_ws_connections?: number
 }
 
 export interface ConsoleEdgeFunction {
@@ -134,7 +142,8 @@ export function useConsole() {
 
   const usageRequestsPercent = computed(() => {
     const reqs = usage.value?.requests ?? 0
-    return Math.min(Math.round((reqs / 100_000) * 1000) / 10, 100)
+    const max = usage.value?.max_requests ?? 100_000
+    return Math.min(Math.round((reqs / max) * 1000) / 10, 100)
   })
 
   // Modal « Choisissez votre plan » partagé (Paramètres + sidebar console)
