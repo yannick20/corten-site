@@ -91,7 +91,7 @@ async function loadProfile() {
       for (const key of Object.keys(profile.value)) {
         if (d[key]) (profile.value as any)[key] = d[key]
       }
-      if (d.avatar_url) avatarUrl.value = `/console/profile/avatar?t=${Date.now()}`
+      if (d.avatar_url) avatarUrl.value = `${apiBase.value}/console/profile/avatar?t=${Date.now()}`
     }
   } finally {
     profileLoading.value = false
@@ -158,7 +158,7 @@ async function onAvatarChange(e: Event) {
     }
     // 3. Rafraîchir la photo (cache-busting)
     await loadProfile()
-    avatarUrl.value = `/console/profile/avatar?t=${Date.now()}`
+    avatarUrl.value = `${apiBase.value}/console/profile/avatar?t=${Date.now()}`
   } catch {
     avatarError.value = l(`Cannot reach Corten server at ${apiBase.value}.`, `Impossible de joindre le serveur Corten à ${apiBase.value}.`)
   } finally {
