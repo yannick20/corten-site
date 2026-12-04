@@ -1,5 +1,7 @@
 <script setup lang="ts">
 const { l } = useI18n()
+const config = useRuntimeConfig()
+const apiBase = computed(() => String(config.public.apiUrl || 'http://localhost:8080').replace(/\/$/, ''))
 
 useHead({ title: computed(() => l('Contact & Enterprise — Corten', 'Contact & Entreprise — Corten')) })
 
@@ -21,19 +23,77 @@ const deployment = ref('Corten Cloud')
 const message = ref('')
 const requestNda = ref(false)
 const submittedTicket = ref<{ id: string; topicKey: TopicKey } | null>(null)
+const submitting = ref(false)
+const submitError = ref<string | null>(null)
 
 function getTopicLabel(key: TopicKey) {
   return topics.value.find(t => t.key === key)?.label ?? key
 }
 
-function handleSubmit() {
-  const num = Math.floor(8000 + Math.random() * 1900)
-  submittedTicket.value = { id: `CRT-${num}`, topicKey: selectedTopic.value }
-  fullName.value = ''
-  workEmail.value = ''
-  company.value = ''
-  message.value = ''
-  requestNda.value = false
+async function handleSubmit() {
+  submitError.value = null
+  const trimmedEmail = workEmail.value.trim()
+  if (!trimmedEmail || !trimmedEmail.includes('@')) {
+    submitError.value = l(
+      'Please enter a valid email address.',
+      'Veuillez saisir une adresse e-mail valide.',
+    )
+    return
+  }
+  if (!fullName.value.trim() || !company.value.trim() || !message.value.trim()) {
+    submitError.value = l(
+      'Name, company and message are required.',
+      'Nom, société et message sont requis.',
+    )
+    return
+  }
+
+  submitting.value = true
+  try {
+    const res = await fetch(`${apiBase.value}/contact/inquiry`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        topic: selectedTopic.value,
+        full_name: fullName.value.trim(),
+        work_email: trimmedEmail,
+        company: company.value.trim(),
+        scale: scale.value,
+        deployment: deployment.value,
+        message: message.value.trim(),
+        nda_requested: requestNda.value,
+      }),
+    })
+    if (!res.ok) {
+      let msg = ''
+      try {
+        const b = await res.json()
+        msg = b?.message || b?.error || ''
+      } catch {
+        // ignore
+      }
+      submitError.value = msg || l(`Server error (HTTP ${res.status}).`, `Erreur serveur (HTTP ${res.status}).`)
+      return
+    }
+    const body = await res.json()
+    const data = body?.data ?? body
+    submittedTicket.value = {
+      id: data.ticket_number || 'CRT-0000',
+      topicKey: selectedTopic.value,
+    }
+    fullName.value = ''
+    workEmail.value = ''
+    company.value = ''
+    message.value = ''
+    requestNda.value = false
+  } catch {
+    submitError.value = l(
+      `Cannot reach Corten server at ${apiBase.value}. Make sure corten-server is running.`,
+      `Impossible de joindre le serveur Corten à ${apiBase.value}. Vérifiez que corten-server est démarré.`,
+    )
+  } finally {
+    submitting.value = false
+  }
 }
 
 const directEmails = computed(() => [
@@ -288,6 +348,14 @@ async function copyValue(key: string, val: string) {
                   <span class="font-body-sm text-body-sm text-text-muted">
                     {{ l('No SDRs. Replies come directly from solutions engineers.', 'Pas de SDR. Les réponses viennent directement des ingénieurs solutions.') }}
                   </span>
+                </div>
+
+                <!-- Error Banner -->
+                <div
+                  v-if="submitError"
+                  class="rounded-lg bg-error-container/50 px-space-md py-space-sm font-body-sm text-body-sm text-error"
+                >
+                  {{ submitError }}
                 </div>
 
                 <!-- Form Confirmation Banner -->
