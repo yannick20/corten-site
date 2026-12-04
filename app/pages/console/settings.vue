@@ -346,6 +346,15 @@ async function sendInvite() {
   }
 }
 
+// Modal de confirmation avant retrait d'un membre.
+const removeTarget = ref<TeamMember | null>(null)
+
+async function confirmRemoveMember() {
+  if (!removeTarget.value) return
+  await removeMember(removeTarget.value)
+  if (!teamError.value) removeTarget.value = null
+}
+
 async function removeMember(m: TeamMember) {
   removingId.value = m.id
   teamError.value = null
@@ -960,7 +969,7 @@ watch(isAuthenticated, (v) => {
               type="button"
               :disabled="removingId === m.id"
               class="shrink-0 cursor-pointer font-body-sm text-[12px] text-text-muted transition-colors hover:text-error disabled:opacity-50"
-              @click="removeMember(m)"
+              @click="removeTarget = m"
             >
               {{ removingId === m.id ? '…' : l('Remove', 'Retirer') }}
             </button>
@@ -1046,6 +1055,54 @@ watch(isAuthenticated, (v) => {
         {{ l('Sign in', 'Connexion') }}
       </NuxtLink>
     </section>
+
+    <!-- Modal de confirmation : retrait d'un membre de l'équipe -->
+    <div
+      v-if="removeTarget"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      @click.self="removeTarget = null"
+    >
+      <div class="w-full max-w-md rounded-xl border border-error/40 bg-charcoal-surface p-space-lg shadow-xl">
+        <div class="mb-3 flex items-center gap-2.5">
+          <span class="flex h-9 w-9 items-center justify-center rounded-full bg-error-container/50 font-code-inline text-[16px] text-error">⚠</span>
+          <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Remove Team Member', 'Retirer le membre') }}</h2>
+        </div>
+        <p class="font-body-md text-body-md text-text-primary">
+          {{
+            l(
+              `Remove ${removeTarget.email} from your team? Their console access will be revoked immediately.`,
+              `Retirer ${removeTarget.email} de votre équipe ? Son accès à la Console sera révoqué immédiatement.`,
+            )
+          }}
+        </p>
+        <div
+          v-if="removeTarget.status === 'active'"
+          class="mt-3 rounded bg-error-container/40 px-3 py-2 font-body-sm text-body-sm text-error"
+        >
+          {{ l('This member is currently active.', 'Ce membre est actuellement actif.') }}
+        </div>
+        <div v-if="teamError" class="mt-3 rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">
+          {{ teamError }}
+        </div>
+        <div class="mt-5 flex items-center justify-end gap-3">
+          <button
+            type="button"
+            class="cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-4 py-2 font-label-md text-label-md text-text-primary transition-colors hover:bg-surface-container"
+            @click="removeTarget = null"
+          >
+            {{ l('Cancel', 'Annuler') }}
+          </button>
+          <button
+            type="button"
+            :disabled="removingId !== null"
+            class="cursor-pointer rounded-lg bg-error-container px-4 py-2 font-label-md text-label-md font-semibold text-error transition-colors hover:bg-error/30 disabled:opacity-50"
+            @click="confirmRemoveMember"
+          >
+            {{ removingId !== null ? l('Removing…', 'Retrait…') : l('Remove Member', 'Retirer le membre') }}
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- Modal : changer de plan — étape 1 (plan) puis étape 2 (paiement) -->
     <div
