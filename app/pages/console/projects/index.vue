@@ -244,7 +244,10 @@ watch(isAuthenticated, (v) => {
                 <td class="px-5 py-3">
                   <div class="flex items-center gap-2">
                     <span class="h-2 w-2 rounded-full" :class="activeProject?.id === proj.id ? 'bg-amber-spark' : 'bg-steel-accent'" />
-                    <span class="font-code-inline text-body-md font-medium text-text-primary">{{ proj.name }}</span>
+                    <NuxtLink
+                      :to="`/console/projects/${proj.id}`"
+                      class="font-code-inline text-body-md font-medium text-text-primary transition-colors hover:text-rust-light"
+                    >{{ proj.name }}</NuxtLink>
                     <span
                       v-if="proj.status === 'archived'"
                       class="rounded bg-charcoal-base px-1.5 py-0.5 font-label-caps text-[10px] uppercase text-text-muted"
