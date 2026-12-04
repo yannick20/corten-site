@@ -52,7 +52,7 @@ const kycSubmitting = ref(false)
 const kycError = ref<string | null>(null)
 const kycUploadProgress = ref('')
 
-const { apiBase: consoleApiBase, activeApiKey: consoleActiveApiKey } = useConsole()
+const { apiBase: consoleApiBase, authedFetch: consoleAuthedFetch } = useConsole()
 
 function onKycFilePick(e: Event, target: { value: File | null }) {
   const input = e.target as HTMLInputElement
@@ -68,26 +68,23 @@ const pickRccmDoc = (e: Event) => onKycFilePick(e, kycRccmDocFile)
 const pickNuiDoc = (e: Event) => onKycFilePick(e, kycNuiDocFile)
 const pickScienDoc = (e: Event) => onKycFilePick(e, kycScienDocFile)
 
-/** Upload un document via le STORAGE du projet actif → retourne le file_id. */
+/** Upload un document KYC via la console (JWT console) → retourne le file_id. */
 async function uploadKycDocument(file: File, label: string): Promise<string> {
-  const apiKey = consoleActiveApiKey.value
-  if (!apiKey) {
-    throw new Error(
-      l(
-        'A project api_key is required to upload KYC documents — create and select a project first.',
-        'Une api_key de projet est requise pour envoyer les documents KYC — créez et sélectionnez d’abord un projet.',
-      ),
-    )
-  }
   const form = new FormData()
   form.append('file', file, file.name || label)
-  const res = await fetch(`${consoleApiBase.value}/v1/storage/upload`, {
+  const res = await consoleAuthedFetch(`${consoleApiBase.value}/console/documents/upload`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}` },
     body: form,
   })
   if (!res.ok) {
-    throw new Error(`Upload failed for ${label} (HTTP ${res.status})`)
+    let msg = `HTTP ${res.status}`
+    try {
+      const b = await res.json()
+      msg = b?.message || b?.error || msg
+    } catch {
+      // ignore
+    }
+    throw new Error(`Upload failed for ${label} — ${msg}`)
   }
   const body = await res.json()
   const data = body?.data ?? body
