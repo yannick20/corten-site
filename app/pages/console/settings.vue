@@ -16,6 +16,16 @@ const {
 
 useHead({ title: computed(() => l('Settings — Corten Console', 'Paramètres — Console Corten')) })
 
+type SettingsTab = 'profile' | 'password' | 'kyc' | 'sessions'
+const activeTab = ref<SettingsTab>('profile')
+
+const tabs = computed(() => [
+  { key: 'profile' as const, icon: '◍', label: l('Profile', 'Profil') },
+  { key: 'password' as const, icon: '🔒', label: l('Password', 'Mot de passe') },
+  { key: 'kyc' as const, icon: '🛡', label: l('Identity (KYC)', 'Identité (KYC)') },
+  { key: 'sessions' as const, icon: '▤', label: l('Sessions', 'Sessions') },
+])
+
 // ---------------------------------------------------------------------------
 // Profil (GET/PUT /console/profile)
 // ---------------------------------------------------------------------------
@@ -260,8 +270,30 @@ watch(isAuthenticated, (v) => {
     </section>
 
     <template v-if="isAuthenticated">
-      <!-- 1. Profile -->
-      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+      <!-- Tabs -->
+      <div class="flex flex-wrap items-center gap-2 rounded-xl border border-steel-accent bg-charcoal-surface p-1.5 shadow-md">
+        <button
+          v-for="tab in tabs"
+          :key="tab.key"
+          type="button"
+          class="inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 font-label-md text-label-md transition-colors"
+          :class="activeTab === tab.key
+            ? 'bg-rust-core font-semibold text-on-primary-container'
+            : 'text-text-muted hover:bg-charcoal-base hover:text-text-primary'"
+          @click="activeTab = tab.key"
+        >
+          <span class="font-code-inline text-[14px]">{ tab.icon }</span>
+          <span>{ tab.label }</span>
+          <span
+            v-if="tab.key === 'sessions' && sessions.length"
+            class="rounded bg-charcoal-base px-1.5 py-0.5 font-code-inline text-[10px] text-amber-spark"
+          >{{ sessions.length }}</span>
+        </button>
+      </div>
+
+      <!-- Tab: Profile -->
+      <section v-show="activeTab === 'profile'" class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+
         <div class="mb-4 flex items-center gap-2.5">
           <span class="font-code-inline text-[16px] text-rust-light">◍</span>
           <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Developer Profile', 'Profil développeur') }}</h2>
@@ -315,10 +347,12 @@ watch(isAuthenticated, (v) => {
             </button>
           </div>
         </form>
+     
       </section>
 
-      <!-- 2. Password -->
-      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+      <!-- Tab: Password -->
+      <section v-show="activeTab === 'password'" class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+
         <div class="mb-4 flex items-center gap-2.5">
           <span class="font-code-inline text-[16px] text-amber-spark">🔒</span>
           <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Change Password', 'Changer le mot de passe') }}</h2>
@@ -370,10 +404,12 @@ watch(isAuthenticated, (v) => {
             </button>
           </div>
         </form>
+     
       </section>
 
-      <!-- 3. KYC Status -->
-      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+      <!-- Tab: KYC -->
+      <section v-show="activeTab === 'kyc'" class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+
         <div class="mb-3 flex items-center gap-2.5">
           <span class="font-code-inline text-[16px] text-rust-light">🛡</span>
           <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Identity Verification (KYC)', 'Vérification d’identité (KYC)') }}</h2>
@@ -398,10 +434,12 @@ watch(isAuthenticated, (v) => {
         >
           {{ l('Verify Identity (KYC) →', 'Vérifier mon identité (KYC) →') }}
         </button>
+     
       </section>
 
-      <!-- 4. Active Sessions -->
-      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+      <!-- Tab: Sessions -->
+      <section v-show="activeTab === 'sessions'" class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+
         <div class="mb-4 flex items-center justify-between">
           <div class="flex items-center gap-2.5">
             <span class="font-code-inline text-[16px] text-rust-light">▤</span>
@@ -462,6 +500,7 @@ watch(isAuthenticated, (v) => {
             </button>
           </div>
         </div>
+     
       </section>
     </template>
 
