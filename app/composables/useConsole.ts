@@ -498,6 +498,7 @@ export function useConsole() {
 
   return {
     apiBase,
+    authedFetch,
     token,
     developerId,
     developerEmail,
