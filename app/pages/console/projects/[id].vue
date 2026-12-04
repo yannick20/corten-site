@@ -256,6 +256,9 @@ async function loadCron() {
   }
 }
 
+// Onglet de détail : Collections / Tâches cron
+const detailTab = ref<'collections' | 'cron'>('collections')
+
 const roleLabels: Record<string, [string, string]> = {
   owner: ['Owner', 'Propriétaire'],
   admin: ['Admin', 'Admin'],
@@ -441,8 +444,106 @@ watch(isAuthenticated, (v) => {
         </div>
       </section>
 
+      <!-- Grille : onglets Collections/Crons à gauche, membres à droite -->
+      <div class="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md xl:col-span-8">
+        <div class="mb-4 inline-flex rounded-lg border border-steel-accent bg-surface-container-low p-1" role="group">
+          <button
+            type="button"
+            class="cursor-pointer rounded px-3 py-1.5 font-label-md text-label-md transition-colors"
+            :class="detailTab === 'collections'
+              ? 'border border-steel-accent bg-charcoal-surface text-text-primary'
+              : 'text-text-muted hover:text-text-primary'"
+            @click="detailTab = 'collections'"
+          >
+            ▦ {{ l('Collections', 'Collections') }} ({{ collections.length }})
+          </button>
+          <button
+            type="button"
+            class="cursor-pointer rounded px-3 py-1.5 font-label-md text-label-md transition-colors"
+            :class="detailTab === 'cron'
+              ? 'border border-steel-accent bg-charcoal-surface text-text-primary'
+              : 'text-text-muted hover:text-text-primary'"
+            @click="detailTab = 'cron'"
+          >
+            ⏱ {{ l('Cron Jobs', 'Tâches Cron') }} ({{ cronJobs.length }})
+          </button>
+        </div>
+
+      <!-- Collections -->
+      <section v-show="detailTab === 'collections'" class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+        <div v-if="collectionsLoading" class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
+          {{ l('Loading…', 'Chargement…') }}
+        </div>
+        <div v-else-if="collections.length" class="flex flex-col gap-2">
+          <div
+            v-for="c in collections"
+            :key="c.collection"
+            class="flex items-center justify-between rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
+          >
+            <div class="flex items-center gap-2.5">
+              <span class="font-code-inline text-[14px] text-amber-spark">▦</span>
+              <code class="font-code-inline text-body-sm text-text-primary">{{ c.collection }}</code>
+              <span
+                v-if="c.encrypted"
+                class="rounded bg-rust-core/15 px-1.5 py-0.5 font-label-caps text-[10px] uppercase text-rust-light"
+              >🔒 {{ l('Encrypted', 'Chiffrée') }}</span>
+            </div>
+            <NuxtLink
+              :to="`/console/rules?project=${projectId}`"
+              class="font-body-sm text-[12px] text-text-muted transition-colors hover:text-rust-light"
+            >
+              {{ l('Manage rules', 'Gérer les règles') }} →
+            </NuxtLink>
+          </div>
+        </div>
+        <div v-else class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
+          {{ l('No collection with security rules yet — create documents or add rules in Security Rules.', 'Aucune collection avec règles de sécurité — créez des documents ou ajoutez des règles dans Sécurité.') }}
+        </div>
+      </section>
+
+
+
+      <!-- Tâches cron -->
+      <section v-show="detailTab === 'cron'" class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+        <div v-if="cronLoading" class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
+          {{ l('Loading…', 'Chargement…') }}
+        </div>
+        <div v-else-if="cronJobs.length" class="flex flex-col gap-2">
+          <div
+            v-for="job in cronJobs"
+            :key="job.id"
+            class="flex items-center justify-between rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
+          >
+            <div class="flex items-center gap-2.5">
+              <span class="font-code-inline text-[14px] text-amber-spark">⏱</span>
+              <div>
+                <div class="font-code-inline text-body-sm font-medium text-text-primary">{{ job.name }}</div>
+                <code class="font-code-inline text-[11px] text-text-muted">{{ job.schedule }}</code>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span
+                v-if="job.last_status"
+                class="rounded px-1.5 py-0.5 font-code-inline text-[10px]"
+                :class="job.last_status === 'success' ? 'bg-emerald-400/15 text-emerald-400' : 'bg-error-container/50 text-error'"
+              >{{ job.last_status }}</span>
+              <span
+                class="rounded px-1.5 py-0.5 font-label-caps text-[10px] uppercase"
+                :class="job.enabled ? 'bg-emerald-400/15 text-emerald-400' : 'bg-charcoal-base text-text-muted'"
+              >{{ job.enabled ? l('Enabled', 'Active') : l('Disabled', 'Inactive') }}</span>
+            </div>
+          </div>
+        </div>
+        <div v-else class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
+          {{ l('No cron job attached to this project — create one in Cron Jobs.', 'Aucune tâche cron rattachée à ce projet — créez-en une dans Tâches Cron.') }}
+        </div>
+      </section>
+
+      </section>
+
       <!-- Membres du projet -->
-      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md xl:col-span-4">
         <div class="mb-4 flex items-center justify-between">
           <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Project Members', 'Membres du projet') }}</h2>
           <span
@@ -479,97 +580,7 @@ watch(isAuthenticated, (v) => {
         </div>
       </section>
 
-      <!-- Collections -->
-      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
-        <div class="mb-4 flex items-center justify-between">
-          <div>
-            <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Collections', 'Collections') }}</h2>
-            <p class="font-body-sm text-body-sm text-text-muted">
-              {{ l('Collections with security rules configured', 'Collections avec règles de sécurité configurées') }}
-            </p>
-          </div>
-          <span
-            v-if="collections.length"
-            class="rounded bg-charcoal-base px-1.5 py-0.5 font-code-inline text-[10px] text-amber-spark"
-          >{{ collections.length }}</span>
-        </div>
-        <div v-if="collectionsLoading" class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
-          {{ l('Loading…', 'Chargement…') }}
-        </div>
-        <div v-else-if="collections.length" class="flex flex-col gap-2">
-          <div
-            v-for="c in collections"
-            :key="c.collection"
-            class="flex items-center justify-between rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
-          >
-            <div class="flex items-center gap-2.5">
-              <span class="font-code-inline text-[14px] text-amber-spark">▦</span>
-              <code class="font-code-inline text-body-sm text-text-primary">{{ c.collection }}</code>
-              <span
-                v-if="c.encrypted"
-                class="rounded bg-rust-core/15 px-1.5 py-0.5 font-label-caps text-[10px] uppercase text-rust-light"
-              >🔒 {{ l('Encrypted', 'Chiffrée') }}</span>
-            </div>
-            <NuxtLink
-              :to="`/console/rules?project=${projectId}`"
-              class="font-body-sm text-[12px] text-text-muted transition-colors hover:text-rust-light"
-            >
-              {{ l('Manage rules', 'Gérer les règles') }} →
-            </NuxtLink>
-          </div>
-        </div>
-        <div v-else class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
-          {{ l('No collection with security rules yet — create documents or add rules in Security Rules.', 'Aucune collection avec règles de sécurité — créez des documents ou ajoutez des règles dans Sécurité.') }}
-        </div>
-      </section>
-
-      <!-- Tâches cron -->
-      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
-        <div class="mb-4 flex items-center justify-between">
-          <div>
-            <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Cron Jobs', 'Tâches Cron') }}</h2>
-            <p class="font-body-sm text-body-sm text-text-muted">
-              {{ l('Scheduled tasks attached to this project', 'Tâches planifiées rattachées à ce projet') }}
-            </p>
-          </div>
-          <span
-            v-if="cronJobs.length"
-            class="rounded bg-charcoal-base px-1.5 py-0.5 font-code-inline text-[10px] text-amber-spark"
-          >{{ cronJobs.length }}</span>
-        </div>
-        <div v-if="cronLoading" class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
-          {{ l('Loading…', 'Chargement…') }}
-        </div>
-        <div v-else-if="cronJobs.length" class="flex flex-col gap-2">
-          <div
-            v-for="job in cronJobs"
-            :key="job.id"
-            class="flex items-center justify-between rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
-          >
-            <div class="flex items-center gap-2.5">
-              <span class="font-code-inline text-[14px] text-amber-spark">⏱</span>
-              <div>
-                <div class="font-code-inline text-body-sm font-medium text-text-primary">{{ job.name }}</div>
-                <code class="font-code-inline text-[11px] text-text-muted">{{ job.schedule }}</code>
-              </div>
-            </div>
-            <div class="flex items-center gap-2">
-              <span
-                v-if="job.last_status"
-                class="rounded px-1.5 py-0.5 font-code-inline text-[10px]"
-                :class="job.last_status === 'success' ? 'bg-emerald-400/15 text-emerald-400' : 'bg-error-container/50 text-error'"
-              >{{ job.last_status }}</span>
-              <span
-                class="rounded px-1.5 py-0.5 font-label-caps text-[10px] uppercase"
-                :class="job.enabled ? 'bg-emerald-400/15 text-emerald-400' : 'bg-charcoal-base text-text-muted'"
-              >{{ job.enabled ? l('Enabled', 'Active') : l('Disabled', 'Inactive') }}</span>
-            </div>
-          </div>
-        </div>
-        <div v-else class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
-          {{ l('No cron job attached to this project — create one in Cron Jobs.', 'Aucune tâche cron rattachée à ce projet — créez-en une dans Tâches Cron.') }}
-        </div>
-      </section>
+      </div>
 
       <!-- Zone de danger -->
       <section class="rounded-xl border border-error/40 bg-error-container/10 p-space-lg">
