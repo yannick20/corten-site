@@ -185,7 +185,7 @@ function badgeClass(type: ChangeType) {
 }
 
 const newsletterEmail = ref('')
-const newsletterState = ref<'idle' | 'submitting' | 'success' | 'error'>('idle')
+const newsletterState = ref<'idle' | 'submitting' | 'success' | 'error' | 'already'>('idle')
 const newsletterError = ref<string | null>(null)
 const config = useRuntimeConfig()
 const newsletterApiBase = computed(() => String(config.public.apiUrl || 'http://localhost:8080').replace(/\/$/, ''))
@@ -195,6 +195,28 @@ async function submitNewsletter() {
   if (!trimmed || !trimmed.includes('@')) return
   newsletterState.value = 'submitting'
   newsletterError.value = null
+
+  // 1. Vérifier d'abord si l'adresse est déjà abonnée (GET /newsletter/check)
+  try {
+    const checkRes = await fetch(
+      `${newsletterApiBase.value}/newsletter/check?email=${encodeURIComponent(trimmed)}`,
+    )
+    if (checkRes.ok) {
+      const checkBody = await checkRes.json()
+      const check = checkBody?.data ?? checkBody
+      if (check?.subscribed) {
+        newsletterState.value = 'already'
+        newsletterEmail.value = ''
+        return
+      }
+    }
+    // Sinon : non abonné (ou inconnu) → poursuivre l'inscription
+  } catch {
+    // Serveur injoignable → laisser le POST renvoyer son propre message d'erreur
+  }
+
+  // 2. Inscription
+  newsletterState.value = 'submitting'
   try {
     const res = await fetch(`${newsletterApiBase.value}/newsletter/subscribe`, {
       method: 'POST',
@@ -478,6 +500,9 @@ async function submitNewsletter() {
               </form>
               <p v-if="newsletterState === 'success'" class="mt-space-xs font-body-sm text-body-sm text-amber-spark">
                 {{ l('Subscribed. You will receive release digests and security advisories.', 'Inscription confirmée. Vous recevrez les récapitulatifs de releases et les avis de sécurité.') }}
+              </p>
+              <p v-else-if="newsletterState === 'already'" class="mt-space-xs font-body-sm text-body-sm text-amber-spark">
+                {{ l('This email address is already subscribed to Corten releases.', 'Cette adresse e-mail est déjà abonnée aux releases Corten.') }}
               </p>
               <p v-else-if="newsletterState === 'error' && newsletterError" class="mt-space-xs font-body-sm text-body-sm text-error">
                 {{ newsletterError }}
