@@ -185,11 +185,43 @@ function badgeClass(type: ChangeType) {
 }
 
 const newsletterEmail = ref('')
-const newsletterSubscribed = ref(false)
-function submitNewsletter() {
-  if (!newsletterEmail.value.trim()) return
-  newsletterSubscribed.value = true
-  newsletterEmail.value = ''
+const newsletterState = ref<'idle' | 'submitting' | 'success' | 'error'>('idle')
+const newsletterError = ref<string | null>(null)
+const config = useRuntimeConfig()
+const newsletterApiBase = computed(() => String(config.public.apiUrl || 'http://localhost:8080').replace(/\/$/, ''))
+
+async function submitNewsletter() {
+  const trimmed = newsletterEmail.value.trim()
+  if (!trimmed || !trimmed.includes('@')) return
+  newsletterState.value = 'submitting'
+  newsletterError.value = null
+  try {
+    const res = await fetch(`${newsletterApiBase.value}/newsletter/subscribe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: trimmed, source: 'changelog' }),
+    })
+    if (res.ok) {
+      newsletterState.value = 'success'
+      newsletterEmail.value = ''
+    } else {
+      let msg = ''
+      try {
+        const b = await res.json()
+        msg = b?.message || b?.error || ''
+      } catch {
+        // ignore
+      }
+      newsletterError.value = msg || l(`Subscription failed (HTTP ${res.status}).`, `Échec de l’inscription (HTTP ${res.status}).`)
+      newsletterState.value = 'error'
+    }
+  } catch {
+    newsletterError.value = l(
+      `Cannot reach Corten server at ${newsletterApiBase.value}.`,
+      `Impossible de joindre le serveur Corten à ${newsletterApiBase.value}.`,
+    )
+    newsletterState.value = 'error'
+  }
 }
 </script>
 
@@ -438,13 +470,17 @@ function submitNewsletter() {
                 >
                 <button
                   type="submit"
-                  class="cursor-pointer whitespace-nowrap rounded bg-rust-core px-space-lg py-2.5 font-label-md text-label-md font-semibold text-on-primary-container shadow-md transition-all hover:bg-rust-light"
+                  :disabled="newsletterState === 'submitting'"
+                  class="cursor-pointer whitespace-nowrap rounded bg-rust-core px-space-lg py-2.5 font-label-md text-label-md font-semibold text-on-primary-container shadow-md transition-all hover:bg-rust-light disabled:opacity-60"
                 >
-                  {{ l('Subscribe', 'S’abonner') }}
+                  {{ newsletterState === 'submitting' ? l('Subscribing…', 'Inscription…') : l('Subscribe', 'S’abonner') }}
                 </button>
               </form>
-              <p v-if="newsletterSubscribed" class="mt-space-xs font-body-sm text-body-sm text-amber-spark">
+              <p v-if="newsletterState === 'success'" class="mt-space-xs font-body-sm text-body-sm text-amber-spark">
                 {{ l('Subscribed. You will receive release digests and security advisories.', 'Inscription confirmée. Vous recevrez les récapitulatifs de releases et les avis de sécurité.') }}
+              </p>
+              <p v-else-if="newsletterState === 'error' && newsletterError" class="mt-space-xs font-body-sm text-body-sm text-error">
+                {{ newsletterError }}
               </p>
             </div>
           </div>
