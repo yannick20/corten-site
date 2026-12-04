@@ -140,12 +140,18 @@ async function onAvatarChange(e: Event) {
       avatarError.value = msg
       return
     }
-    const { file_id } = await up.json()
+    // La réponse est enveloppée : { data: { file_id } }
+    const upBody = await up.json()
+    const fileId = upBody?.data?.file_id
+    if (!fileId) {
+      avatarError.value = l('Upload succeeded but no file was returned.', 'L’upload a réussi mais aucun fichier n’a été renvoyé.')
+      return
+    }
     // 2. Attacher au profil (l'upsert conserve les autres champs visibles)
     const put = await authedFetch(`${apiBase.value}/console/profile`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ avatar_file_id: file_id }),
+      body: JSON.stringify({ avatar_file_id: fileId }),
     })
     if (!put.ok && put.status !== 204) {
       let msg = `HTTP ${put.status}`
