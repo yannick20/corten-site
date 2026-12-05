@@ -28,6 +28,12 @@ async function loadRules() {
     const res = await authedFetch(`${apiBase.value}/console/rules?project=${encodeURIComponent(activeProject.value.id)}`)
     if (res.ok) {
       rules.value = (await res.json())?.data ?? []
+      // garde la collection sélectionnée si elle existe encore,
+      // sinon sélectionne la première (édition prête à l'ouverture)
+      if (!selected.value || !creating.value && !rules.value.some((r) => r.collection === selected.value)) {
+        selected.value = rules.value[0]?.collection ?? null
+        loadSelected()
+      }
     } else {
       rulesError.value = `HTTP ${res.status}`
     }
@@ -39,7 +45,7 @@ async function loadRules() {
 }
 
 // ---------------------------------------------------------------------------
-// Sélection + édition
+// Onglets de collections + édition
 // ---------------------------------------------------------------------------
 const selected = ref<string | null>(null)
 const editorText = ref('')
@@ -49,34 +55,86 @@ const saveError = ref<string | null>(null)
 const saved = ref(false)
 const deleting = ref<string | null>(null)
 const newCollectionInput = ref('')
+const creating = ref(false)
 
 const newCollectionName = computed(() =>
-  selected.value === '__new__' ? newCollectionInput.value.trim() : (selected.value ?? ''),
+  creating.value ? newCollectionInput.value.trim() : (selected.value ?? ''),
 )
 const collectionNameValid = computed(() =>
   newCollectionName.value.length > 0 && /^[a-zA-Z0-9_-]+$/.test(newCollectionName.value),
 )
 
-function openRule(collection: string) {
-  const r = rules.value.find((x) => x.collection === collection)
-  if (!r) return
+const lineNumbers = computed(() =>
+  editorText.value.split('\n').map((_, i) => i + 1),
+)
+
+function selectCollection(collection: string) {
+  creating.value = false
   selected.value = collection
-  editorText.value = r.rule_text
-  editorEncrypted.value = r.encrypted
+  loadSelected()
   saveError.value = null
   saved.value = false
 }
 
-function newRule() {
-  selected.value = '__new__'
+function loadSelected() {
+  const r = rules.value.find((x) => x.collection === selected.value)
+  editorText.value = r?.rule_text ?? ''
+  editorEncrypted.value = r?.encrypted ?? false
+}
+
+function startCreate() {
+  creating.value = true
+  selected.value = null
+  newCollectionInput.value = ''
   editorText.value = 'allow read: true\nallow write: auth != null'
   editorEncrypted.value = false
-  newCollectionInput.value = ''
   saveError.value = null
   saved.value = false
 }
 
-async function saveRule() {
+// ---------------------------------------------------------------------------
+// Validation syntaxe locale (miroir du parseur V1 backend)
+// ---------------------------------------------------------------------------
+const CONDS = ['true', 'false', 'auth != null', 'owner == auth.uid']
+
+interface SyntaxIssue { line: number | null, message: string }
+
+function validateSyntax(text: string): SyntaxIssue[] {
+  const issues: SyntaxIssue[] = []
+  let hasOp = false
+  text.split('\n').forEach((raw, i) => {
+    const line = raw.trim()
+    if (!line || line.startsWith('#') || line.startsWith('//')) return
+    hasOp = true
+    const sep = line.indexOf(':')
+    if (sep === -1) {
+      issues.push({ line: i + 1, message: l('expected `allow <op>: <condition>`', '`allow <op>: <condition>` attendu') })
+      return
+    }
+    const op = line.slice(0, sep).trim()
+    const cond = line.slice(sep + 1).trim()
+    if (!['allow read', 'allow write', 'allow'].includes(op)) {
+      issues.push({ line: i + 1, message: l('invalid operation — expected allow read / allow write / allow', 'opération invalide — attendu allow read / allow write / allow') })
+    }
+    const norm = cond.replace(/\s+/g, ' ')
+    if (!CONDS.includes(norm)) {
+      issues.push({ line: i + 1, message: l(`invalid condition — V1 supports: ${CONDS.join(', ')}`, `condition invalide — V1 supporte : ${CONDS.join(', ')}`) })
+    }
+  })
+  if (!hasOp) issues.push({ line: null, message: l('no operation found — everything would be denied (deny by default)', 'aucune opération trouvée — tout serait refusé (refus par défaut)') })
+  return issues
+}
+
+const syntaxIssues = computed(() => validateSyntax(editorText.value))
+const syntaxValid = computed(() => syntaxIssues.value.length === 0)
+
+const validatedFlash = ref(false)
+function validateSyntaxNow() {
+  validatedFlash.value = true
+  setTimeout(() => (validatedFlash.value = false), 1500)
+}
+
+async function saveRules() {
   saveError.value = null
   saved.value = false
   if (!activeProject.value) return
@@ -85,8 +143,8 @@ async function saveRule() {
       'Nom de collection invalide (caractères alphanumériques, _ et - uniquement).')
     return
   }
-  if (!editorText.value.trim()) {
-    saveError.value = l('Rule text is required.', 'Le texte de la règle est requis.')
+  if (!syntaxValid.value) {
+    saveError.value = syntaxIssues.value[0]?.message ?? l('Invalid syntax.', 'Syntaxe invalide.')
     return
   }
   saving.value = true
@@ -110,8 +168,9 @@ async function saveRule() {
       return
     }
     saved.value = true
-    await loadRules()
+    creating.value = false
     selected.value = newCollectionName.value
+    await loadRules()
     setTimeout(() => (saved.value = false), 3000)
   } catch {
     saveError.value = l('Cannot reach Corten server.', 'Impossible de joindre le serveur Corten.')
@@ -129,8 +188,8 @@ async function deleteRule(collection: string) {
       rulesError.value = `HTTP ${res.status}`
     }
     if (selected.value === collection) {
-      selected.value = null
-      editorText.value = ''
+      selected.value = rules.value.find((r) => r.collection !== collection)?.collection ?? null
+      loadSelected()
     }
     await loadRules()
   } finally {
@@ -139,14 +198,57 @@ async function deleteRule(collection: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Conditions V1 supportées (aide syntaxe, cliquables pour insertion)
+// Simulateur de règles — évalue les conditions V1 localement (bac à sable)
 // ---------------------------------------------------------------------------
-const syntaxHelp = [
-  { op: 'allow read:', cond: 'true' },
-  { op: 'allow write:', cond: 'false' },
-  { op: 'allow read:', cond: 'auth != null' },
-  { op: 'allow write:', cond: 'owner == auth.uid' },
-]
+const simOp = ref<'read' | 'write'>('read')
+const simAuth = ref(true)
+const simUid = ref('usr_4821')
+const simResult = ref<{ verdict: string, allowed: boolean, trace: { ok: boolean, text: string }[] } | null>(null)
+
+function runSimulation() {
+  const r = rules.value.find((x) => x.collection === selected.value)
+  if (!r || creating.value) {
+    simResult.value = { verdict: 'NO RULES', allowed: false, trace: [{ ok: false, text: l('no rule for this collection', 'aucune règle pour cette collection') }] }
+    return
+  }
+  const trace: { ok: boolean, text: string }[] = []
+  let allowed = false
+  for (const raw of r.rule_text.split('\n')) {
+    const line = raw.trim()
+    if (!line || line.startsWith('#') || line.startsWith('//')) continue
+    const sep = line.indexOf(':')
+    if (sep === -1) continue
+    const op = line.slice(0, sep).trim()
+    const cond = line.slice(sep + 1).trim().replace(/\s+/g, ' ')
+    const opMatch = op === 'allow' || op === `allow ${simOp.value}`
+    if (!opMatch) continue
+    let val: boolean
+    let note = ''
+    if (cond === 'true') {
+      val = true
+    } else if (cond === 'false') {
+      val = false
+      note = l('(always false)', '(toujours faux)')
+    } else if (cond === 'auth != null') {
+      val = simAuth.value
+      note = simAuth.value ? '' : l('(not authenticated)', '(non authentifié)')
+    } else {
+      // owner == auth.uid — dépend du document simulé
+      val = simAuth.value
+      note = simAuth.value ? l('(assumes simulated uid owns the document)', '(suppose que l’uid simulé possède le document)') : l('(not authenticated)', '(non authentifié)')
+    }
+    trace.push({ ok: val, text: `${line} → ${val ? 'true' : 'false'} ${note}`.trim() })
+    if (val) {
+      allowed = true
+      break
+    }
+  }
+  simResult.value = {
+    verdict: allowed ? 'ALLOW' : 'DENY',
+    allowed,
+    trace,
+  }
+}
 
 // ---------------------------------------------------------------------------
 // CLI quick-check
@@ -173,28 +275,70 @@ onMounted(async () => {
 })
 watch(() => activeProject.value?.id, () => {
   selected.value = null
+  creating.value = false
   loadRules()
 })
 </script>
 
 <template>
   <div class="flex flex-col gap-6">
-    <!-- Page Header -->
-    <section class="flex flex-col gap-1.5">
-      <div class="flex flex-wrap items-center gap-3">
-        <span class="font-code-inline text-[22px] text-amber-spark">🛡</span>
-        <h1 class="font-headline-lg text-headline-lg text-text-primary">{{ l('Security Rules', 'Règles de sécurité') }}</h1>
-        <span
-          v-if="activeProject"
-          class="rounded border border-steel-accent bg-code-surface px-2 py-0.5 font-code-inline text-[11px] text-text-muted"
-        >{{ activeProject.name }}</span>
+    <!-- 1. Page Header + actions -->
+    <section class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <div class="flex flex-col gap-1">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="font-code-inline text-[22px] text-amber-spark">🛡</span>
+          <h1 class="font-headline-lg text-headline-lg text-text-primary">{{ l('Security Rules', 'Règles de sécurité') }}</h1>
+        </div>
+        <p class="font-body-md text-body-md text-text-muted">
+          {{
+            l('Configure declarative access policies for', 'Configurez des politiques d’accès déclaratives pour')
+          }}
+          <span class="font-code-inline text-code-inline text-text-primary">{{ activeProject?.name || l('your project', 'votre projet') }}</span>.
+        </p>
       </div>
-      <p class="max-w-2xl font-body-md text-body-md text-text-muted">
-        {{
-          l('Control who can read and write each collection — rules are enforced on every document operation, in every edition.',
-            'Contrôlez qui peut lire et écrire chaque collection — les règles sont appliquées à chaque opération document, dans toutes les éditions.')
-        }}
-      </p>
+      <div class="flex shrink-0 items-center gap-3">
+        <button
+          type="button"
+          class="flex cursor-pointer items-center gap-2 rounded-lg border border-steel-accent bg-charcoal-surface/60 px-4 py-2 font-label-md text-label-md font-medium text-text-primary transition-colors duration-150 hover:border-rust-core hover:bg-charcoal-surface"
+          @click="validateSyntaxNow"
+        >
+          <span class="font-code-inline text-[14px]" :class="validatedFlash ? 'text-emerald-400' : 'text-text-muted'">✓</span>
+          {{ l('Validate Syntax', 'Valider la syntaxe') }}
+        </button>
+        <button
+          type="button"
+          :disabled="saving || !syntaxValid"
+          class="flex cursor-pointer items-center gap-2 rounded-lg border border-rust-light/30 bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container transition-colors duration-150 hover:bg-rust-light disabled:cursor-not-allowed disabled:opacity-50"
+          :title="!syntaxValid ? l('Fix syntax issues before saving', 'Corrigez les problèmes de syntaxe avant d’enregistrer') : ''"
+          @click="saveRules"
+        >
+          🚀 {{ saving ? l('Saving…', 'Enregistrement…') : l('Deploy Rules', 'Déployer les règles') }}
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. Bandeau de statut -->
+    <section class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-steel-accent bg-charcoal-surface px-4 py-2.5">
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2 rounded-full border border-steel-accent bg-surface-dim px-2.5 py-0.5">
+          <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-spark" />
+          <span class="font-label-caps text-label-caps uppercase text-amber-spark">
+            {{ l('Rules Engine v1 Active', 'Moteur de règles v1 actif') }}
+          </span>
+        </div>
+        <span class="font-body-sm font-code-inline text-body-sm text-text-muted">
+          {{ l('enforced on every document operation', 'appliqué à chaque opération document') }}
+        </span>
+        <span class="text-steel-accent">•</span>
+        <span class="font-body-sm text-body-sm text-text-muted">
+          {{ rules.length }} {{ l('collections with policies', 'collections avec politiques') }}
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="rounded border border-steel-accent bg-surface-dim px-2.5 py-0.5 font-label-caps text-label-caps uppercase text-text-primary">
+          {{ l('Strict Mode', 'Mode strict') }}
+        </span>
+      </div>
     </section>
 
     <!-- Non connecté -->
@@ -239,160 +383,249 @@ watch(() => activeProject.value?.id, () => {
         {{ rulesError }}
       </div>
 
-      <!-- Grille : liste à gauche, éditeur à droite -->
-      <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <!-- Liste des collections -->
-        <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md lg:col-span-5">
-          <div class="mb-4 flex items-center justify-between">
-            <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Collections', 'Collections') }}</h2>
-            <span
-              v-if="rules.length"
-              class="rounded bg-charcoal-base px-1.5 py-0.5 font-code-inline text-[10px] text-amber-spark"
-            >{{ rules.length }}</span>
-          </div>
-
-          <div v-if="rulesLoading" class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
-            {{ l('Loading…', 'Chargement…') }}
-          </div>
-          <template v-else>
-            <div class="flex flex-col gap-2">
-              <div
+      <!-- 3. Espace de travail 60/40 -->
+      <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+        <!-- Éditeur déclaratif (gauche) -->
+        <section class="flex flex-col overflow-hidden rounded-xl border border-steel-accent bg-charcoal-surface xl:col-span-7">
+          <!-- Onglets de collections -->
+          <div class="flex items-center justify-between border-b border-steel-accent bg-charcoal-base px-4 pt-3">
+            <div class="flex items-center gap-1 overflow-x-auto">
+              <button
                 v-for="r in rules"
                 :key="r.collection"
-                class="flex items-center justify-between rounded-lg border p-2.5 transition-colors"
-                :class="selected === r.collection ? 'border-rust-core bg-rust-core/10' : 'border-steel-accent/60 bg-code-surface hover:border-rust-core/50'"
-              >
-                <button
-                  type="button"
-                  class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
-                  @click="openRule(r.collection)"
-                >
-                  <span class="font-code-inline text-[14px] text-amber-spark">▦</span>
-                  <code class="truncate font-code-inline text-body-sm text-text-primary">{{ r.collection }}</code>
-                  <span
-                    v-if="r.encrypted"
-                    class="shrink-0 rounded bg-rust-core/15 px-1.5 py-0.5 font-label-caps text-[10px] uppercase text-rust-light"
-                  >🔒</span>
-                </button>
-                <button
-                  type="button"
-                  :disabled="deleting === r.collection"
-                  class="shrink-0 cursor-pointer font-body-sm text-[12px] text-text-muted transition-colors hover:text-error disabled:opacity-40"
-                  @click="deleteRule(r.collection)"
-                >
-                  {{ deleting === r.collection ? '…' : l('Delete', 'Supprimer') }}
-                </button>
-              </div>
-              <div v-if="!rules.length" class="rounded bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
-                {{ l('No collection with rules yet — add one below.', 'Aucune collection avec règles — ajoutez-en une ci-dessous.') }}
-              </div>
+                type="button"
+                class="whitespace-nowrap border-b-2 px-3 py-2 font-label-md text-label-md transition-colors"
+                :class="selected === r.collection && !creating
+                  ? 'border-rust-core font-semibold text-rust-light'
+                  : 'border-transparent text-text-muted hover:text-text-primary'"
+                @click="selectCollection(r.collection)"
+              >{{ r.collection }}</button>
+              <button
+                type="button"
+                class="whitespace-nowrap border-b-2 px-3 py-2 font-label-md text-label-md transition-colors"
+                :class="creating
+                  ? 'border-rust-core font-semibold text-rust-light'
+                  : 'border-transparent text-text-muted hover:text-text-primary'"
+                @click="startCreate"
+              >+ {{ l('New', 'Nouvelle') }}</button>
             </div>
+            <div class="hidden items-center gap-2 pb-2 sm:flex">
+              <span class="h-2 w-2 rounded-full" :class="syntaxValid ? 'bg-amber-spark' : 'bg-error'" />
+              <span class="font-code-inline font-body-sm text-body-sm text-text-muted">rules.corten</span>
+            </div>
+          </div>
 
-            <button
-              type="button"
-              class="mt-3 w-full cursor-pointer rounded-lg border border-dashed border-steel-accent bg-code-surface px-3 py-2 font-label-md text-label-md text-text-muted transition-colors hover:border-rust-core hover:text-text-primary"
-              :class="selected === '__new__' ? 'border-rust-core text-text-primary' : ''"
-              @click="newRule"
+          <!-- Nom de collection en création -->
+          <div v-if="creating" class="flex items-center gap-3 border-b border-steel-accent bg-code-surface px-4 py-2.5">
+            <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('New collection name', 'Nom de la nouvelle collection') }}</label>
+            <input
+              v-model="newCollectionInput"
+              type="text"
+              :placeholder="l('e.g. posts', 'ex. articles')"
+              class="w-48 rounded border border-steel-accent bg-surface-dim px-2.5 py-1.5 font-code-inline font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
             >
-              + {{ l('Add a collection rule', 'Ajouter une règle de collection') }}
-            </button>
-          </template>
-        </section>
+            <label class="ml-auto flex cursor-pointer items-center gap-2 font-body-sm text-body-sm text-text-muted">
+              <input v-model="editorEncrypted" type="checkbox" class="h-4 w-4 accent-[#C0512F]">
+              🔒 {{ l('Encrypted', 'Chiffrée') }}
+            </label>
+          </div>
+          <label v-else class="flex cursor-pointer items-center gap-2 border-b border-steel-accent bg-code-surface px-4 py-2 font-body-sm text-body-sm text-text-muted">
+            <input v-model="editorEncrypted" type="checkbox" class="h-4 w-4 accent-[#C0512F]">
+            🔒 {{ l('Encrypted collection', 'Collection chiffrée') }}
+          </label>
 
-        <!-- Éditeur -->
-        <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md lg:col-span-7">
-          <template v-if="selected">
-            <div class="mb-4 flex flex-wrap items-end gap-3">
-              <div v-if="selected === '__new__'" class="flex flex-col gap-1">
-                <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Collection Name', 'Nom de la collection') }}</label>
-                <input
-                  v-model="newCollectionInput"
-                  type="text"
-                  :placeholder="l('e.g. posts', 'ex. articles')"
-                  class="w-48 rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-code-inline text-code-inline text-text-primary focus:border-rust-core focus:outline-none"
-                >
-              </div>
-              <div v-else class="flex flex-col gap-1">
-                <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Collection', 'Collection') }}</label>
-                <code class="font-code-inline text-body-md text-text-primary">{{ selected }}</code>
-              </div>
-              <label class="ml-auto flex cursor-pointer items-center gap-2 font-body-sm text-body-sm text-text-muted">
-                <input v-model="editorEncrypted" type="checkbox" class="h-4 w-4 accent-[#C0512F]">
-                🔒 {{ l('Encrypted collection', 'Collection chiffrée') }}
-              </label>
-            </div>
-
-            <div v-if="saveError" class="mb-3 rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">
-              {{ saveError }}
-            </div>
-            <div v-if="saved" class="mb-3 rounded bg-emerald-400/10 px-3 py-2 font-body-sm text-body-sm text-emerald-400">
-              ✓ {{ l('Rules saved', 'Règles enregistrées') }}
-            </div>
-
-            <div class="mb-2 flex items-center justify-between">
-              <span class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Rule text', 'Texte de la règle') }}</span>
-              <span class="font-code-inline text-[10px] text-text-muted">rules.language v1</span>
+          <!-- Éditeur avec numéros de ligne -->
+          <div class="flex bg-code-surface p-4 leading-relaxed">
+            <div class="select-none border-r border-steel-accent/40 pr-2 text-right font-code-inline font-body-sm text-body-sm text-text-muted/50">
+              <span v-for="n in lineNumbers" :key="n" class="block">{{ n }}</span>
             </div>
             <textarea
               v-model="editorText"
-              rows="8"
+              rows="10"
               spellcheck="false"
-              class="w-full rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-code-inline text-code-inline text-text-primary focus:border-rust-core focus:outline-none"
+              class="flex-1 resize-y bg-transparent pl-4 font-code-inline font-body-sm text-body-sm text-text-primary focus:outline-none"
             />
+          </div>
 
-            <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <code
-                  v-for="h in syntaxHelp"
-                  :key="h.cond"
-                  class="cursor-pointer rounded bg-charcoal-base px-2 py-1 font-code-inline text-[11px] text-text-muted transition-colors hover:text-text-primary"
-                  :title="l('Click to insert', 'Cliquer pour insérer')"
-                  @click="editorText += (editorText ? '\n' : '') + h.op + ' ' + h.cond"
-                >{{ h.op }} {{ h.cond }}</code>
-              </div>
+          <!-- Pied de l'éditeur -->
+          <div class="flex items-center justify-between border-t border-steel-accent bg-charcoal-base px-4 py-2 font-body-sm text-body-sm text-text-muted">
+            <span>UTF-8 • LF • {{ l('Corten Rules DSL v1', 'DSL de règles Corten v1') }}</span>
+            <span
+              class="flex items-center gap-1.5 font-code-inline text-body-sm"
+              :class="syntaxValid ? 'text-amber-spark' : 'text-error'"
+            >
+              {{ syntaxValid ? '✓' : '✗' }}
+              {{ syntaxValid ? l('Syntax Validated', 'Syntaxe validée') : `${syntaxIssues.length} ${l('issue(s)', 'problème(s)')}` }}
+            </span>
+          </div>
+
+          <!-- Erreurs de syntaxe -->
+          <div v-if="syntaxIssues.length" class="flex flex-col gap-1 border-t border-steel-accent bg-code-surface px-4 py-2.5 font-code-inline font-body-sm text-body-sm">
+            <div v-for="(issue, i) in syntaxIssues" :key="i" class="flex items-center gap-2 text-error">
+              <span>✗</span>
+              <span>{{ issue.line ? `${l('Line', 'Ligne')} ${issue.line} : ` : '' }}{{ issue.message }}</span>
+            </div>
+          </div>
+
+          <!-- Suppression -->
+          <div
+            v-if="selected && !creating"
+            class="flex items-center justify-between border-t border-steel-accent bg-code-surface px-4 py-2.5"
+          >
+            <span class="font-body-sm text-body-sm text-text-muted">
+              {{ l('Remove this collection and its rules', 'Retirer cette collection et ses règles') }}
+            </span>
+            <button
+              type="button"
+              :disabled="deleting === selected"
+              class="cursor-pointer font-body-sm text-body-sm text-text-muted transition-colors hover:text-error disabled:opacity-40"
+              @click="deleteRule(selected)"
+            >
+              {{ deleting === selected ? '…' : l('Delete Rules', 'Supprimer les règles') }}
+            </button>
+          </div>
+        </section>
+
+        <!-- Simulateur (droite) -->
+        <section class="flex flex-col gap-5 rounded-xl border border-steel-accent bg-charcoal-surface p-5 xl:col-span-5">
+          <div class="flex items-center justify-between border-b border-steel-accent pb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-[18px] text-amber-spark">🧪</span>
+              <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Rule Simulator', 'Simulateur de règles') }}</h2>
+            </div>
+            <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Sandbox', 'Bac à sable') }}</span>
+          </div>
+
+          <!-- Opération -->
+          <div class="flex flex-col gap-2">
+            <label class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Operation', 'Opération') }}</label>
+            <div class="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                :disabled="saving"
-                class="shrink-0 cursor-pointer rounded-lg bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light disabled:opacity-50"
-                @click="saveRule"
+                class="cursor-pointer rounded-lg border py-1.5 font-code-inline font-body-sm font-semibold transition-colors"
+                :class="simOp === 'read'
+                  ? 'border-rust-light/40 bg-rust-core text-on-primary-container'
+                  : 'border-steel-accent bg-surface-dim text-text-muted hover:text-text-primary'"
+                @click="simOp = 'read'"
+              >READ</button>
+              <button
+                type="button"
+                class="cursor-pointer rounded-lg border py-1.5 font-code-inline font-body-sm font-semibold transition-colors"
+                :class="simOp === 'write'
+                  ? 'border-rust-light/40 bg-rust-core text-on-primary-container'
+                  : 'border-steel-accent bg-surface-dim text-text-muted hover:text-text-primary'"
+                @click="simOp = 'write'"
+              >WRITE</button>
+            </div>
+          </div>
+
+          <!-- État d'auth simulé -->
+          <div class="flex flex-col gap-3 rounded-lg border border-steel-accent bg-surface-container-low p-3.5">
+            <div class="flex items-center justify-between">
+              <span class="font-label-md text-label-md font-medium text-text-primary">{{ l('Authenticated', 'Authentifié') }}</span>
+              <button
+                type="button"
+                role="switch"
+                :aria-checked="simAuth"
+                class="inline-flex h-5 w-9 cursor-pointer items-center rounded-full border transition-colors"
+                :class="simAuth ? 'border-transparent bg-rust-core' : 'border-steel-accent bg-charcoal-surface'"
+                @click="simAuth = !simAuth"
               >
-                {{ saving ? l('Saving…', 'Enregistrement…') : l('Save Rules', 'Enregistrer les règles') }}
+                <span
+                  class="h-4 w-4 rounded-full bg-text-primary transition-transform"
+                  :class="simAuth ? 'translate-x-4' : 'translate-x-0.5'"
+                />
               </button>
             </div>
-            <p class="mt-2 font-body-sm text-[11px] text-text-muted">
+            <div class="flex flex-col gap-1">
+              <span class="font-body-sm text-body-sm text-text-muted">uid</span>
+              <input
+                v-model="simUid"
+                type="text"
+                class="rounded border border-steel-accent bg-surface-dim px-2.5 py-1.5 font-code-inline font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
+              >
+            </div>
+          </div>
+
+          <!-- Lancer la simulation -->
+          <button
+            type="button"
+            class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-rust-core px-4 py-2.5 font-label-md text-label-md font-semibold text-on-primary-container transition-colors duration-150 hover:bg-rust-light"
+            @click="runSimulation"
+          >
+            ▶ {{ l('Run Simulation', 'Lancer la simulation') }}
+          </button>
+
+          <!-- Résultat -->
+          <div v-if="simResult" class="flex flex-col gap-3 rounded-lg border border-steel-accent bg-code-surface p-3.5">
+            <div class="flex items-center justify-between">
+              <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Evaluation Result', 'Résultat de l’évaluation') }}</span>
+              <span
+                class="rounded-full border px-2.5 py-0.5 font-code-inline font-body-sm font-semibold"
+                :class="simResult.allowed ? 'border-amber-spark/50 bg-surface-dim text-amber-spark' : 'border-error/50 bg-surface-dim text-error'"
+              >
+                {{ simResult.verdict }} — {{ l('simulated', 'simulé') }}
+              </span>
+            </div>
+            <div class="flex flex-col gap-1.5 font-code-inline font-body-sm text-body-sm text-text-muted">
+              <div v-for="(t, i) in simResult.trace" :key="i" class="flex items-start gap-2">
+                <span :class="t.ok ? 'text-emerald-400' : 'text-error'">{{ t.ok ? '✓' : '✗' }}</span>
+                <span class="break-all">{{ t.text }}</span>
+              </div>
+              <div v-if="!simResult.trace.length" class="flex items-center gap-2">
+                <span class="text-error">✗</span>
+                <span>{{ l('No matching operation for this collection', 'Aucune opération correspondante pour cette collection') }}</span>
+              </div>
+            </div>
+            <p class="font-body-sm text-[11px] text-text-muted">
               {{
-                l('One operation per line: allow read / allow write (or allow for both). Invalid rules are rejected at save time — deny by default.',
-                  'Une opération par ligne : allow read / allow write (ou allow pour les deux). Les règles invalides sont rejetées à l’enregistrement — refus par défaut.')
+                l('Local sandbox evaluation — the real enforcement happens server-side on every document operation.',
+                  'Évaluation locale en bac à sable — l’application réelle se fait côté serveur à chaque opération document.')
               }}
-            </p>
-          </template>
-          <div v-else class="flex flex-col items-center gap-3 py-10 text-center">
-            <span class="font-code-inline text-[24px] text-text-muted">🛡</span>
-            <p class="font-body-md text-body-md text-text-muted">
-              {{ l('Select a collection on the left, or add a new rule.', 'Sélectionnez une collection à gauche, ou ajoutez une nouvelle règle.') }}
             </p>
           </div>
         </section>
       </div>
 
-      <!-- CLI quick-check -->
-      <section class="flex flex-col gap-3 rounded-xl border border-steel-accent bg-code-surface p-5">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <span class="h-2 w-2 rounded-full bg-amber-spark" />
-            <span class="font-label-caps text-label-caps text-text-muted">CLI QUICK-CHECK</span>
+      <!-- 4. Bas : historique + CLI -->
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <section class="flex flex-col overflow-hidden rounded-xl border border-steel-accent bg-charcoal-surface lg:col-span-7">
+          <div class="flex items-center justify-between border-b border-steel-accent px-5 py-3.5">
+            <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Policy Deployment History', 'Historique des déploiements') }}</h3>
+            <span class="font-body-sm text-body-sm text-text-muted">{{ l('Last revisions', 'Dernières révisions') }}</span>
           </div>
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded border border-steel-accent bg-charcoal-surface px-2.5 py-1 font-label-md text-label-md text-text-primary transition-colors duration-150 hover:border-rust-core"
-            @click="copyCli"
-          >
-            <span class="font-code-inline text-[13px] text-amber-spark">{{ copied ? '✓' : '⧉' }}</span>
-            {{ copied ? l('Copied', 'Copié') : l('Copy', 'Copier') }}
-          </button>
-        </div>
-        <pre class="overflow-x-auto font-code-inline text-code-inline text-text-primary"><span class="text-rust-light">$</span> {{ cliCommand }}</pre>
-      </section>
+          <div class="p-5 text-center font-body-sm text-body-sm text-text-muted">
+            {{
+              l('Rules updates are applied immediately on save — per-revision history with rollback ships with the billing release (Stripe V2).',
+                'Les mises à jour de règles sont appliquées immédiatement à l’enregistrement — l’historique par révision avec rollback arrive avec la release facturation (Stripe V2).')
+            }}
+          </div>
+        </section>
+
+        <section class="flex flex-col justify-between gap-4 rounded-xl border border-steel-accent bg-charcoal-surface p-5 lg:col-span-5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Deploy via CLI', 'Déploiement via CLI') }}</h3>
+            <span class="text-[18px] text-amber-spark">✓</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 rounded-lg border border-steel-accent bg-code-surface px-3 py-2.5">
+            <code class="truncate font-code-inline font-body-sm text-body-sm text-text-primary">{{ cliCommand }}</code>
+            <button
+              type="button"
+              class="shrink-0 cursor-pointer rounded p-1 text-text-muted transition-colors hover:text-amber-spark"
+              :title="l('Copy CLI command', 'Copier la commande CLI')"
+              @click="copyCli"
+            >
+              {{ copied ? '✓' : '⧉' }}
+            </button>
+          </div>
+          <p class="font-body-sm text-[11px] text-text-muted">
+            {{
+              l('Deny by default: a collection without rules denies every read and write. Invalid rules are rejected at save time.',
+                'Refus par défaut : une collection sans règle refuse toute lecture et écriture. Les règles invalides sont rejetées à l’enregistrement.')
+            }}
+          </p>
+        </section>
+      </div>
     </template>
   </div>
 </template>
