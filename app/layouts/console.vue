@@ -49,6 +49,7 @@ const navItems = computed(() => [
   { to: '/console/storage', icon: '▤', label: l('Storage', 'Stockage') },
   { to: '/console/rules', icon: '🛡', label: l('Security Rules', 'Règles de sécurité') },
   { to: '/console/usage', icon: '◔', label: l('Usage & Quotas', 'Usage & Quotas') },
+  { to: '/console/messaging', icon: '💬', label: l('Presence & Messaging', 'Présence & Messagerie') },
   { to: '/console/projects', icon: '▦', label: l('Mes Projets', 'Mes Projets') },
   { to: '/console/settings', icon: '⚙', label: l('Settings', 'Paramètres') },
 ])
