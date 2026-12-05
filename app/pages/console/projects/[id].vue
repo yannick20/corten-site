@@ -209,12 +209,13 @@ async function loadProjectMembers() {
 }
 
 // ---------------------------------------------------------------------------
-// Collections du projet (via les règles de sécurité par collection)
+// Collections du projet — source : table documents (DISTINCT), + statut règle
 // ---------------------------------------------------------------------------
 interface CollectionLite {
   collection: string
+  documents: number
+  hasRule: boolean
   encrypted: boolean
-  updated_at: string
 }
 
 const collections = ref<CollectionLite[]>([])
@@ -224,8 +225,16 @@ async function loadCollections() {
   if (!isAuthenticated.value) return
   collectionsLoading.value = true
   try {
-    const res = await authedFetch(`${apiBase.value}/console/rules?project=${encodeURIComponent(projectId.value)}`)
-    collections.value = res.ok ? ((await res.json())?.data ?? []) : []
+    const [colRes, ruleRes] = await Promise.all([
+      authedFetch(`${apiBase.value}/console/collections?project=${encodeURIComponent(projectId.value)}`),
+      authedFetch(`${apiBase.value}/console/rules?project=${encodeURIComponent(projectId.value)}`),
+    ])
+    const docCols: { collection: string, documents: number }[] = colRes.ok ? ((await colRes.json())?.data ?? []) : []
+    const ruleList: { collection: string, encrypted: boolean }[] = ruleRes.ok ? ((await ruleRes.json())?.data ?? []) : []
+    collections.value = docCols.map((c) => {
+      const rule = ruleList.find((r) => r.collection === c.collection)
+      return { collection: c.collection, documents: c.documents, hasRule: !!rule, encrypted: rule?.encrypted ?? false }
+    })
   } finally {
     collectionsLoading.value = false
   }
@@ -484,6 +493,17 @@ watch(isAuthenticated, (v) => {
             <div class="flex items-center gap-2.5">
               <span class="font-code-inline text-[14px] text-amber-spark">▦</span>
               <code class="font-code-inline text-body-sm text-text-primary">{{ c.collection }}</code>
+              <span class="rounded bg-charcoal-base px-1.5 py-0.5 font-code-inline text-[10px] text-text-muted">
+                {{ c.documents }} {{ l('docs', 'docs') }}
+              </span>
+              <span
+                v-if="c.hasRule"
+                class="rounded bg-emerald-400/15 px-1.5 py-0.5 font-label-caps text-[10px] uppercase text-emerald-400"
+              >✓ {{ l('Rules', 'Règles') }}</span>
+              <span
+                v-else
+                class="rounded bg-charcoal-base px-1.5 py-0.5 font-label-caps text-[10px] uppercase text-text-muted"
+              >{{ l('No rule', 'Sans règle') }}</span>
               <span
                 v-if="c.encrypted"
                 class="rounded bg-rust-core/15 px-1.5 py-0.5 font-label-caps text-[10px] uppercase text-rust-light"
