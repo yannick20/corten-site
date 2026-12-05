@@ -2,7 +2,7 @@
 definePageMeta({ layout: 'admin' })
 
 const { l } = useI18n()
-const { apiBase, authedFetch } = useConsole()
+const { apiBase, authedFetch, developerId } = useConsole()
 
 useHead({ title: computed(() => l('KYC Review — Corten Admin', 'Revue KYC — Admin Corten')) })
 
@@ -204,8 +204,18 @@ function accountLabel(t: string) {
           <span v-if="!d.document_front_id && !d.document_back_id">—</span>
         </div>
 
-        <!-- Décision -->
-        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-steel-accent/60 pt-3">
+        <!-- Décision (jamais sur son propre dossier — refusé par le backend) -->
+        <div
+          v-if="d.developer_id === developerId"
+          class="flex items-center gap-2 border-t border-steel-accent/60 pt-3 font-body-sm text-[11px] text-amber-spark"
+        >
+          <span>🔒</span>
+          {{ l('Your own dossier — another admin must review it (self-review is blocked).', 'Votre propre dossier — un autre admin doit l’examiner (auto-revue bloquée).') }}
+        </div>
+        <div
+          v-else
+          class="flex flex-wrap items-center justify-between gap-3 border-t border-steel-accent/60 pt-3"
+        >
           <button
             v-if="rejectOpen !== d.developer_id"
             type="button"
