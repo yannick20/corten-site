@@ -103,9 +103,9 @@ const methodColor: Record<string, string> = {
 // Providers — configuration PAR PROJET (GET/PUT/DELETE /console/oauth)
 // ---------------------------------------------------------------------------
 const PROVIDERS_META = [
-  { key: 'google', name: 'Google', icon: '🌐', endpoint: '/v1/auth/oauth/google', note: 'OAuth 2.0 code exchange' },
-  { key: 'apple', name: 'Apple', icon: '🍎', endpoint: '/v1/auth/oauth/apple', note: 'Sign in with Apple' },
-  { key: 'github', name: 'GitHub', icon: '🐙', endpoint: '/v1/auth/oauth/github', note: 'OAuth app flow' },
+  { key: 'google', name: 'Google OAuth 2.0', icon: '🌐', endpoint: '/v1/auth/oauth/google', scopes: 'openid email profile' },
+  { key: 'apple', name: 'Apple Sign In', icon: '🍎', endpoint: '/v1/auth/oauth/apple', scopes: 'name email' },
+  { key: 'github', name: 'GitHub OAuth', icon: '🐙', endpoint: '/v1/auth/oauth/github', scopes: 'read:user user:email' },
 ] as const
 
 interface OAuthConfig {
@@ -348,116 +348,164 @@ watch(() => activeProject.value?.id, () => loadOauthConfigs())
         </div>
       </section>
 
-      <!-- 4. Deux colonnes : Providers + API reference -->
-      <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
-        <!-- Providers -->
-        <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md xl:col-span-5">
-          <div class="mb-4 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-              <span class="text-[18px] text-amber-spark">🌐</span>
-              <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Sign-in Providers', 'Fournisseurs de connexion') }}</h2>
-            </div>
-            <button
-              type="button"
-              class="cursor-pointer rounded border border-steel-accent bg-code-surface px-2.5 py-1 font-label-sm text-label-sm text-text-muted hover:text-text-primary"
-              @click="loadOauthConfigs"
-            >
-              ⟳ {{ l('Refresh', 'Actualiser') }}
-            </button>
+      <!-- 4. Identity Providers (grille de cartes) -->
+      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="text-[18px] text-amber-spark">🌐</span>
+            <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Identity Providers & OAuth', 'Fournisseurs d’identité & OAuth') }}</h2>
+            <span class="rounded-lg border border-steel-accent bg-charcoal-base px-2.5 py-0.5 font-label-caps text-label-caps uppercase text-amber-spark">
+              {{ l('Per project', 'Par projet') }}
+            </span>
           </div>
+          <button
+            type="button"
+            class="cursor-pointer rounded border border-steel-accent bg-code-surface px-2.5 py-1 font-label-sm text-label-sm text-text-muted hover:text-text-primary"
+            @click="loadOauthConfigs"
+          >
+            ⟳ {{ l('Refresh', 'Actualiser') }}
+          </button>
+        </div>
 
-          <div v-if="oauthError" class="mb-3 rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">
-            {{ oauthError }}
-          </div>
+        <div v-if="oauthError" class="mb-3 rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">
+          {{ oauthError }}
+        </div>
 
-          <div class="flex flex-col gap-2">
-            <div
-              v-for="p in PROVIDERS_META"
-              :key="p.key"
-              class="rounded-lg border bg-code-surface"
-              :class="openProvider === p.key ? 'border-rust-core/60' : 'border-steel-accent/60'"
-            >
-              <div class="flex items-center justify-between p-2.5">
-                <div class="flex items-center gap-2.5">
-                  <span class="text-[15px]">{{ p.icon }}</span>
-                  <div>
-                    <div class="font-medium font-body-sm text-body-sm text-text-primary">{{ p.name }}</div>
-                    <code class="font-code-inline text-[11px] text-text-muted">
-                      {{ configFor(p.key)?.client_id || p.endpoint }}
-                    </code>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <!-- Carte Email & Password (moteur intégré, pas de config) -->
+          <div class="flex flex-col justify-between gap-4 rounded-xl border border-steel-accent bg-surface-container-low p-5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-steel-accent bg-code-surface text-[16px] text-text-primary">🔑</div>
+                <div>
+                  <div class="font-semibold font-headline-sm text-[15px] text-text-primary">{{ l('Email & Password (Argon2id)', 'Email & Mot de passe (Argon2id)') }}</div>
+                  <div class="mt-0.5 inline-flex items-center gap-1.5 font-code-inline text-[11px] text-emerald-400">
+                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" />{{ l('Active', 'Actif') }}
                   </div>
                 </div>
-                <div class="flex items-center gap-2">
-                  <span
-                    class="rounded px-1.5 py-0.5 font-label-caps text-[10px] uppercase"
-                    :class="configFor(p.key) ? 'bg-emerald-400/15 text-emerald-400' : 'bg-charcoal-base text-text-muted'"
-                  >
-                    {{ configFor(p.key) ? l('Configured', 'Configuré') : l('Not configured', 'Non configuré') }}
-                  </span>
-                  <button
-                    type="button"
-                    class="rounded border border-steel-accent bg-charcoal-surface px-2 py-1 font-label-sm text-label-sm text-text-muted transition-colors hover:border-rust-core hover:text-text-primary"
-                    @click="toggleProvider(p.key)"
-                  >
-                    {{ openProvider === p.key ? '×' : '⚙' }}
-                  </button>
-                </div>
               </div>
-
-              <!-- Formulaire de configuration -->
-              <div v-if="openProvider === p.key" class="flex flex-col gap-2.5 border-t border-steel-accent/60 p-3">
-                <label class="flex flex-col gap-1">
-                  <span class="font-label-sm text-label-sm text-text-muted">client_id</span>
-                  <input
-                    v-model="formClientId"
-                    type="text"
-                    :placeholder="p.key === 'github' ? 'Iv1.xxxxxxxxxxxxxxxx' : 'xxxxx.apps.googleusercontent.com'"
-                    class="rounded border border-steel-accent bg-charcoal-base px-2.5 py-1.5 font-code-inline text-body-sm text-text-primary placeholder:text-text-muted/50 focus:border-rust-core focus:outline-none"
-                  >
-                </label>
-                <label class="flex flex-col gap-1">
-                  <span class="font-label-sm text-label-sm text-text-muted">client_secret</span>
-                  <input
-                    v-model="formClientSecret"
-                    type="password"
-                    :placeholder="l('stored encrypted (AES-256-GCM), never returned', 'stocké chiffré (AES-256-GCM), jamais renvoyé')"
-                    autocomplete="new-password"
-                    class="rounded border border-steel-accent bg-charcoal-base px-2.5 py-1.5 font-code-inline text-body-sm text-text-primary placeholder:text-text-muted/50 focus:border-rust-core focus:outline-none"
-                  >
-                </label>
-                <div class="flex items-center justify-between gap-2">
-                  <button
-                    v-if="configFor(p.key)"
-                    type="button"
-                    :disabled="oauthSaving === p.key"
-                    class="rounded border border-error/60 bg-error-container/40 px-2.5 py-1.5 font-label-md text-label-md text-error transition-colors hover:bg-error-container/70 disabled:opacity-50"
-                    @click="removeProvider(p.key)"
-                  >
-                    {{ l('Remove', 'Retirer') }}
-                  </button>
-                  <span v-else />
-                  <button
-                    type="button"
-                    :disabled="oauthSaving === p.key"
-                    class="rounded bg-rust-core px-3 py-1.5 font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light disabled:opacity-50"
-                    @click="saveProvider(p.key)"
-                  >
-                    {{ oauthSaving === p.key ? '…' : l('Save', 'Enregistrer') }}
-                  </button>
-                </div>
+            </div>
+            <div class="flex flex-col gap-2 rounded-lg border border-steel-accent bg-code-surface p-3 font-code-inline text-[11px]">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-text-muted">{{ l('Hashing', 'Hachage') }}</span>
+                <span class="truncate text-amber-spark">Argon2id</span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-text-muted">{{ l('Verify email', 'Vérification email') }}</span>
+                <span class="truncate text-text-primary">{{ l('signed token', 'token signé') }}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-text-muted">{{ l('Recovery', 'Récupération') }}</span>
+                <span class="truncate text-text-primary">forgot / reset</span>
               </div>
             </div>
           </div>
-          <p class="mt-3 font-body-sm text-[11px] text-text-muted">
-            {{
-              l('Credentials are per project — the secret is encrypted (AES-256-GCM, project key) and never returned by the API. Without a project config the server falls back to its instance env vars.',
-                'Les identifiants sont par projet — le secret est chiffré (AES-256-GCM, clé projet) et jamais renvoyé par l’API. Sans config projet, le serveur retombe sur les variables d’environnement de l’instance.')
-            }}
-          </p>
-        </section>
 
-        <!-- API reference -->
-        <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md xl:col-span-7">
+          <!-- Cartes OAuth (configurables) -->
+          <div
+            v-for="p in PROVIDERS_META"
+            :key="p.key"
+            class="flex flex-col justify-between gap-4 rounded-xl border bg-surface-container-low p-5"
+            :class="openProvider === p.key ? 'border-rust-core/60' : 'border-steel-accent'"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-steel-accent bg-code-surface text-[16px]" :class="configFor(p.key) ? 'text-text-primary' : 'text-text-muted'">{{ p.icon }}</div>
+                <div>
+                  <div class="font-semibold font-headline-sm text-[15px] text-text-primary">{{ p.name }}</div>
+                  <div
+                    class="mt-0.5 inline-flex items-center gap-1.5 font-code-inline text-[11px]"
+                    :class="configFor(p.key) ? 'text-amber-spark' : 'text-text-muted'"
+                  >
+                    <span class="h-1.5 w-1.5 rounded-full" :class="configFor(p.key) ? 'bg-amber-spark' : 'bg-steel-accent'" />
+                    {{ configFor(p.key) ? l('Enabled', 'Configuré') : l('Disabled', 'Non configuré') }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-2 rounded-lg border border-steel-accent bg-code-surface p-3 font-code-inline text-[11px]">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-text-muted">Client ID</span>
+                <span class="truncate" :class="configFor(p.key) ? 'text-text-primary' : 'text-text-muted'">
+                  {{ configFor(p.key)?.client_id || l('Not configured', 'Non configuré') }}
+                </span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-text-muted">Scopes</span>
+                <span class="truncate text-amber-spark">{{ p.scopes }}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-text-muted">Endpoint</span>
+                <span class="truncate text-text-primary">{{ p.endpoint }}</span>
+              </div>
+            </div>
+
+            <!-- Formulaire de configuration -->
+            <div v-if="openProvider === p.key" class="flex flex-col gap-2.5 rounded-lg border border-steel-accent/60 bg-charcoal-base p-3">
+              <label class="flex flex-col gap-1">
+                <span class="font-label-sm text-label-sm text-text-muted">client_id</span>
+                <input
+                  v-model="formClientId"
+                  type="text"
+                  :placeholder="p.key === 'github' ? 'Iv1.xxxxxxxxxxxxxxxx' : 'xxxxx.apps.googleusercontent.com'"
+                  class="rounded border border-steel-accent bg-charcoal-base px-2.5 py-1.5 font-code-inline text-body-sm text-text-primary placeholder:text-text-muted/50 focus:border-rust-core focus:outline-none"
+                >
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="font-label-sm text-label-sm text-text-muted">client_secret</span>
+                <input
+                  v-model="formClientSecret"
+                  type="password"
+                  :placeholder="l('stored encrypted (AES-256-GCM), never returned', 'stocké chiffré (AES-256-GCM), jamais renvoyé')"
+                  autocomplete="new-password"
+                  class="rounded border border-steel-accent bg-charcoal-base px-2.5 py-1.5 font-code-inline text-body-sm text-text-primary placeholder:text-text-muted/50 focus:border-rust-core focus:outline-none"
+                >
+              </label>
+              <div class="flex items-center justify-between gap-2">
+                <button
+                  v-if="configFor(p.key)"
+                  type="button"
+                  :disabled="oauthSaving === p.key"
+                  class="rounded border border-error/60 bg-error-container/40 px-2.5 py-1.5 font-label-md text-label-md text-error transition-colors hover:bg-error-container/70 disabled:opacity-50"
+                  @click="removeProvider(p.key)"
+                >
+                  {{ l('Remove', 'Retirer') }}
+                </button>
+                <span v-else />
+                <button
+                  type="button"
+                  :disabled="oauthSaving === p.key"
+                  class="rounded bg-rust-core px-3 py-1.5 font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light disabled:opacity-50"
+                  @click="saveProvider(p.key)"
+                >
+                  {{ oauthSaving === p.key ? '…' : l('Save', 'Enregistrer') }}
+                </button>
+              </div>
+            </div>
+
+            <button
+              v-else
+              type="button"
+              class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-steel-accent bg-charcoal-base px-3 py-2 font-label-md text-label-md text-text-primary transition-colors duration-150 hover:border-rust-core"
+              @click="toggleProvider(p.key)"
+            >
+              <span class="text-text-muted">⚙</span>
+              {{ configFor(p.key) ? l('Configure', 'Configurer') : l('Setup', 'Configurer') }}
+            </button>
+          </div>
+        </div>
+        <p class="mt-4 font-body-sm text-[11px] text-text-muted">
+          {{
+            l('Credentials are per project — the secret is encrypted (AES-256-GCM, project key) and never returned by the API. Without a project config the server falls back to its instance env vars.',
+              'Les identifiants sont par projet — le secret est chiffré (AES-256-GCM, clé projet) et jamais renvoyé par l’API. Sans config projet, le serveur retombe sur les variables d’environnement de l’instance.')
+          }}
+        </p>
+      </section>
+
+      <!-- API reference -->
+      <div class="grid grid-cols-1 items-start gap-6">
+        <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
           <div class="mb-4 flex items-center justify-between">
             <div class="flex items-center gap-2.5">
               <span class="text-[18px] text-rust-light">📨</span>
