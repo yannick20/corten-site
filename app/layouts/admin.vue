@@ -156,14 +156,6 @@ watch(
           </NuxtLink>
         </nav>
 
-        <!-- Lien retour console -->
-        <NuxtLink
-          to="/console"
-          class="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 font-label-md text-label-md text-text-muted transition-colors duration-150 hover:bg-charcoal-surface hover:text-text-primary"
-        >
-          <span class="w-4 text-center font-code-inline text-[15px]">←</span>
-          <span>{{ l('Developer Console', 'Console développeur') }}</span>
-        </NuxtLink>
       </div>
 
       <!-- Footer : environnement -->
@@ -239,13 +231,6 @@ watch(
               v-if="userMenuOpen && isAuthenticated"
               class="absolute right-0 z-50 mt-2 w-48 rounded-lg border border-steel-accent bg-charcoal-surface py-1 shadow-xl"
             >
-              <NuxtLink
-                to="/console"
-                class="block px-3 py-2 font-body-sm text-body-sm text-text-primary transition-colors hover:bg-charcoal-base"
-              >
-                {{ l('Developer Console', 'Console développeur') }}
-              </NuxtLink>
-              <div class="my-1 border-t border-steel-accent/60" />
               <button
                 type="button"
                 class="block w-full cursor-pointer px-3 py-2 text-left font-body-sm text-body-sm text-error transition-colors hover:bg-charcoal-base"
