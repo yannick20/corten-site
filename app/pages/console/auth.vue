@@ -2,7 +2,7 @@
 definePageMeta({ layout: 'console' })
 
 const { l } = useI18n()
-const { activeProject, isAuthenticated, usage } = useConsole()
+const { apiBase, authedFetch, activeProject, fetchProjects, isAuthenticated, usage } = useConsole()
 
 useHead({ title: computed(() => l('Authentication — Corten Console', 'Authentification — Console Corten')) })
 
@@ -100,13 +100,108 @@ const methodColor: Record<string, string> = {
 }
 
 // ---------------------------------------------------------------------------
-// Providers (intégrés nativement dans le backend)
+// Providers — configuration PAR PROJET (GET/PUT/DELETE /console/oauth)
 // ---------------------------------------------------------------------------
-const providers = [
-  { name: 'Google', icon: '🌐', endpoint: '/v1/auth/oauth/google', note: 'OAuth 2.0 code exchange' },
-  { name: 'Apple', icon: '🍎', endpoint: '/v1/auth/oauth/apple', note: 'Sign in with Apple' },
-  { name: 'GitHub', icon: '🐙', endpoint: '/v1/auth/oauth/github', note: 'OAuth app flow' },
-]
+const PROVIDERS_META = [
+  { key: 'google', name: 'Google', icon: '🌐', endpoint: '/v1/auth/oauth/google', note: 'OAuth 2.0 code exchange' },
+  { key: 'apple', name: 'Apple', icon: '🍎', endpoint: '/v1/auth/oauth/apple', note: 'Sign in with Apple' },
+  { key: 'github', name: 'GitHub', icon: '🐙', endpoint: '/v1/auth/oauth/github', note: 'OAuth app flow' },
+] as const
+
+interface OAuthConfig {
+  provider: string
+  client_id: string
+  updated_at: string
+}
+
+const oauthConfigs = ref<OAuthConfig[]>([])
+const oauthLoading = ref(false)
+const oauthError = ref<string | null>(null)
+const oauthSaving = ref<string | null>(null)
+
+const openProvider = ref<string | null>(null)
+const formClientId = ref('')
+const formClientSecret = ref('')
+
+function configFor(key: string): OAuthConfig | undefined {
+  return oauthConfigs.value.find((c) => c.provider === key)
+}
+
+function toggleProvider(key: string) {
+  if (openProvider.value === key) {
+    openProvider.value = null
+    return
+  }
+  openProvider.value = key
+  const existing = configFor(key)
+  formClientId.value = existing?.client_id ?? ''
+  formClientSecret.value = ''
+}
+
+async function loadOauthConfigs() {
+  if (!isAuthenticated.value || !activeProject.value) return
+  oauthLoading.value = true
+  oauthError.value = null
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/oauth?project=${encodeURIComponent(activeProject.value.id)}`)
+    if (res.ok) {
+      oauthConfigs.value = (await res.json())?.data ?? []
+    } else {
+      oauthError.value = `HTTP ${res.status}`
+    }
+  } catch {
+    oauthError.value = l('Cannot reach Corten server.', 'Impossible de joindre le serveur Corten.')
+  } finally {
+    oauthLoading.value = false
+  }
+}
+
+async function saveProvider(key: string) {
+  if (!activeProject.value) return
+  if (!formClientId.value.trim() || !formClientSecret.value.trim()) {
+    oauthError.value = l('client_id and client_secret are required.', 'client_id et client_secret sont requis.')
+    return
+  }
+  oauthSaving.value = key
+  oauthError.value = null
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/oauth/${key}?project=${encodeURIComponent(activeProject.value.id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_id: formClientId.value.trim(), client_secret: formClientSecret.value.trim() }),
+    })
+    if (res.ok) {
+      openProvider.value = null
+      formClientSecret.value = ''
+      await loadOauthConfigs()
+    } else {
+      oauthError.value = `HTTP ${res.status}`
+    }
+  } catch {
+    oauthError.value = l('Cannot reach Corten server.', 'Impossible de joindre le serveur Corten.')
+  } finally {
+    oauthSaving.value = null
+  }
+}
+
+async function removeProvider(key: string) {
+  if (!activeProject.value) return
+  oauthSaving.value = key
+  oauthError.value = null
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/oauth/${key}?project=${encodeURIComponent(activeProject.value.id)}`, { method: 'DELETE' })
+    if (res.ok || res.status === 404) {
+      openProvider.value = null
+      await loadOauthConfigs()
+    } else {
+      oauthError.value = `HTTP ${res.status}`
+    }
+  } catch {
+    oauthError.value = l('Cannot reach Corten server.', 'Impossible de joindre le serveur Corten.')
+  } finally {
+    oauthSaving.value = null
+  }
+}
 
 // ---------------------------------------------------------------------------
 // curl exemples (copiables)
@@ -152,6 +247,12 @@ const authFlow = [
     text: l('Bearer JWT on /v1/* — user_id injected, rules and ownership enforced.', 'Bearer JWT sur /v1/* — user_id injecté, règles et ownership appliqués.'),
   },
 ]
+
+onMounted(async () => {
+  await fetchProjects()
+  await loadOauthConfigs()
+})
+watch(() => activeProject.value?.id, () => loadOauthConfigs())
 </script>
 
 <template>
@@ -256,30 +357,101 @@ const authFlow = [
               <span class="text-[18px] text-amber-spark">🌐</span>
               <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Sign-in Providers', 'Fournisseurs de connexion') }}</h2>
             </div>
-            <span class="font-label-caps text-label-caps uppercase text-emerald-400">{{ l('Built-in', 'Intégrés') }}</span>
+            <button
+              type="button"
+              class="cursor-pointer rounded border border-steel-accent bg-code-surface px-2.5 py-1 font-label-sm text-label-sm text-text-muted hover:text-text-primary"
+              @click="loadOauthConfigs"
+            >
+              ⟳ {{ l('Refresh', 'Actualiser') }}
+            </button>
           </div>
+
+          <div v-if="oauthError" class="mb-3 rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">
+            {{ oauthError }}
+          </div>
+
           <div class="flex flex-col gap-2">
             <div
-              v-for="p in providers"
-              :key="p.name"
-              class="flex items-center justify-between rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
+              v-for="p in PROVIDERS_META"
+              :key="p.key"
+              class="rounded-lg border bg-code-surface"
+              :class="openProvider === p.key ? 'border-rust-core/60' : 'border-steel-accent/60'"
             >
-              <div class="flex items-center gap-2.5">
-                <span class="text-[15px]">{{ p.icon }}</span>
-                <div>
-                  <div class="font-medium font-body-sm text-body-sm text-text-primary">{{ p.name }}</div>
-                  <code class="font-code-inline text-[11px] text-text-muted">{{ p.endpoint }}</code>
+              <div class="flex items-center justify-between p-2.5">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-[15px]">{{ p.icon }}</span>
+                  <div>
+                    <div class="font-medium font-body-sm text-body-sm text-text-primary">{{ p.name }}</div>
+                    <code class="font-code-inline text-[11px] text-text-muted">
+                      {{ configFor(p.key)?.client_id || p.endpoint }}
+                    </code>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span
+                    class="rounded px-1.5 py-0.5 font-label-caps text-[10px] uppercase"
+                    :class="configFor(p.key) ? 'bg-emerald-400/15 text-emerald-400' : 'bg-charcoal-base text-text-muted'"
+                  >
+                    {{ configFor(p.key) ? l('Configured', 'Configuré') : l('Not configured', 'Non configuré') }}
+                  </span>
+                  <button
+                    type="button"
+                    class="rounded border border-steel-accent bg-charcoal-surface px-2 py-1 font-label-sm text-label-sm text-text-muted transition-colors hover:border-rust-core hover:text-text-primary"
+                    @click="toggleProvider(p.key)"
+                  >
+                    {{ openProvider === p.key ? '×' : '⚙' }}
+                  </button>
                 </div>
               </div>
-              <span class="rounded bg-emerald-400/15 px-1.5 py-0.5 font-label-caps text-[10px] uppercase text-emerald-400">
-                {{ l('Available', 'Disponible') }}
-              </span>
+
+              <!-- Formulaire de configuration -->
+              <div v-if="openProvider === p.key" class="flex flex-col gap-2.5 border-t border-steel-accent/60 p-3">
+                <label class="flex flex-col gap-1">
+                  <span class="font-label-sm text-label-sm text-text-muted">client_id</span>
+                  <input
+                    v-model="formClientId"
+                    type="text"
+                    :placeholder="p.key === 'github' ? 'Iv1.xxxxxxxxxxxxxxxx' : 'xxxxx.apps.googleusercontent.com'"
+                    class="rounded border border-steel-accent bg-charcoal-base px-2.5 py-1.5 font-code-inline text-body-sm text-text-primary placeholder:text-text-muted/50 focus:border-rust-core focus:outline-none"
+                  >
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="font-label-sm text-label-sm text-text-muted">client_secret</span>
+                  <input
+                    v-model="formClientSecret"
+                    type="password"
+                    :placeholder="l('stored encrypted (AES-256-GCM), never returned', 'stocké chiffré (AES-256-GCM), jamais renvoyé')"
+                    autocomplete="new-password"
+                    class="rounded border border-steel-accent bg-charcoal-base px-2.5 py-1.5 font-code-inline text-body-sm text-text-primary placeholder:text-text-muted/50 focus:border-rust-core focus:outline-none"
+                  >
+                </label>
+                <div class="flex items-center justify-between gap-2">
+                  <button
+                    v-if="configFor(p.key)"
+                    type="button"
+                    :disabled="oauthSaving === p.key"
+                    class="rounded border border-error/60 bg-error-container/40 px-2.5 py-1.5 font-label-md text-label-md text-error transition-colors hover:bg-error-container/70 disabled:opacity-50"
+                    @click="removeProvider(p.key)"
+                  >
+                    {{ l('Remove', 'Retirer') }}
+                  </button>
+                  <span v-else />
+                  <button
+                    type="button"
+                    :disabled="oauthSaving === p.key"
+                    class="rounded bg-rust-core px-3 py-1.5 font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light disabled:opacity-50"
+                    @click="saveProvider(p.key)"
+                  >
+                    {{ oauthSaving === p.key ? '…' : l('Save', 'Enregistrer') }}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
           <p class="mt-3 font-body-sm text-[11px] text-text-muted">
             {{
-              l('Providers are enabled by setting the OAuth client id/secret env vars (GOOGLE_*, APPLE_*, GITHUB_*) on the server.',
-                'Les fournisseurs s’activent en définissant les variables d’environnement OAuth (GOOGLE_*, APPLE_*, GITHUB_*) sur le serveur.')
+              l('Credentials are per project — the secret is encrypted (AES-256-GCM, project key) and never returned by the API. Without a project config the server falls back to its instance env vars.',
+                'Les identifiants sont par projet — le secret est chiffré (AES-256-GCM, clé projet) et jamais renvoyé par l’API. Sans config projet, le serveur retombe sur les variables d’environnement de l’instance.')
             }}
           </p>
         </section>
