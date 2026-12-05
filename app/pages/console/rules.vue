@@ -20,18 +20,39 @@ const rules = ref<RuleEntry[]>([])
 const rulesLoading = ref(false)
 const rulesError = ref<string | null>(null)
 
+// Collections RÉELLES du projet — source : table documents (DISTINCT).
+// Une collection existe dès qu'un document est créé, avec ou sans règle.
+interface DocCollection {
+  collection: string
+  documents: number
+}
+
+const docCollections = ref<DocCollection[]>([])
+
+async function loadDocCollections() {
+  if (!isAuthenticated.value || !activeProject.value) return
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/collections?project=${encodeURIComponent(activeProject.value.id)}`)
+    docCollections.value = res.ok ? ((await res.json())?.data ?? []) : []
+  } catch { /* keep previous */ }
+}
+
 async function loadRules() {
   if (!isAuthenticated.value || !activeProject.value) return
   rulesLoading.value = true
   rulesError.value = null
   try {
-    const res = await authedFetch(`${apiBase.value}/console/rules?project=${encodeURIComponent(activeProject.value.id)}`)
+    const [res] = await Promise.all([
+      authedFetch(`${apiBase.value}/console/rules?project=${encodeURIComponent(activeProject.value.id)}`),
+      loadDocCollections(),
+    ])
     if (res.ok) {
       rules.value = (await res.json())?.data ?? []
-      // garde la collection sélectionnée si elle existe encore,
-      // sinon sélectionne la première (édition prête à l'ouverture)
-      if (!selected.value || !creating.value && !rules.value.some((r) => r.collection === selected.value)) {
-        selected.value = rules.value[0]?.collection ?? null
+      // garde la collection sélectionnée si elle existe encore (documents),
+      // sinon sélectionne la première collection réelle
+      const stillExists = docCollections.value.some((c) => c.collection === selected.value)
+      if (!stillExists) {
+        selected.value = docCollections.value[0]?.collection ?? null
         loadSelected()
       }
     } else {
@@ -78,15 +99,22 @@ function selectCollection(collection: string) {
 
 function loadSelected() {
   const r = rules.value.find((x) => x.collection === selected.value)
-  editorText.value = r?.rule_text ?? ''
-  editorEncrypted.value = r?.encrypted ?? false
+  if (r) {
+    // règles existantes
+    editorText.value = r.rule_text
+    editorEncrypted.value = r.encrypted
+  } else {
+    // collection de documents sans règle : politique par défaut backend
+    editorText.value = 'allow read: auth != null\nallow write: owner == auth.uid'
+    editorEncrypted.value = false
+  }
 }
 
 function startCreate() {
   creating.value = true
   selected.value = null
-  // pré-sélectionner la première collection existante (sélecteur)
-  newCollectionInput.value = rules.value[0]?.collection ?? ''
+  // pré-sélectionner la première collection réelle (documents)
+  newCollectionInput.value = docCollections.value[0]?.collection ?? ''
   editorText.value = 'allow read: true\nallow write: auth != null'
   editorEncrypted.value = false
   saveError.value = null
@@ -343,7 +371,7 @@ watch(() => activeProject.value?.id, () => {
         </span>
         <span class="text-steel-accent">•</span>
         <span class="font-body-sm text-body-sm text-text-muted">
-          {{ rules.length }} {{ l('collections with policies', 'collections avec politiques') }}
+          {{ docCollections.length }} {{ l('collections from documents', 'collections issues des documents') }}
         </span>
       </div>
       <div class="flex items-center gap-2">
@@ -403,15 +431,20 @@ watch(() => activeProject.value?.id, () => {
           <div class="flex items-center justify-between border-b border-steel-accent bg-charcoal-base px-4 pt-3">
             <div class="flex items-center gap-1 overflow-x-auto">
               <button
-                v-for="r in rules"
-                :key="r.collection"
+                v-for="c in docCollections"
+                :key="c.collection"
                 type="button"
                 class="whitespace-nowrap border-b-2 px-3 py-2 font-label-md text-label-md transition-colors"
-                :class="selected === r.collection && !creating
+                :class="selected === c.collection && !creating
                   ? 'border-rust-core font-semibold text-rust-light'
                   : 'border-transparent text-text-muted hover:text-text-primary'"
-                @click="selectCollection(r.collection)"
-              >{{ r.collection }}</button>
+                @click="selectCollection(c.collection)"
+              >{{ c.collection }}
+                <span
+                  v-if="!rules.some((r) => r.collection === c.collection)"
+                  class="ml-1 rounded bg-charcoal-base px-1 py-0.5 font-code-inline text-[9px] text-text-muted"
+                >{{ l('no rule', 'sans règle') }}</span>
+              </button>
               <button
                 type="button"
                 class="whitespace-nowrap border-b-2 px-3 py-2 font-label-md text-label-md transition-colors"
@@ -431,15 +464,15 @@ watch(() => activeProject.value?.id, () => {
           <div v-if="creating" class="flex items-center gap-3 border-b border-steel-accent bg-code-surface px-4 py-2.5">
             <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Select existing collection', 'Sélectionner une collection existante') }}</label>
             <select
-              v-if="rules.length"
+              v-if="docCollections.length"
               v-model="newCollectionInput"
               class="w-56 rounded border border-steel-accent bg-surface-dim px-2.5 py-1.5 font-code-inline font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
             >
               <option
-                v-for="r in rules"
-                :key="r.collection"
-                :value="r.collection"
-              >{{ r.collection }}</option>
+                v-for="c in docCollections"
+                :key="c.collection"
+                :value="c.collection"
+              >{{ c.collection }} ({{ c.documents }} {{ l('docs', 'docs') }})</option>
             </select>
             <label class="ml-auto flex cursor-pointer items-center gap-2 font-body-sm text-body-sm text-text-muted">
               <input v-model="editorEncrypted" type="checkbox" class="h-4 w-4 accent-[#C0512F]">
