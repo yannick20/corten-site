@@ -91,6 +91,7 @@ const lineNumbers = computed(() =>
 
 function selectCollection(collection: string) {
   creating.value = false
+  editing.value = false
   selected.value = collection
   loadSelected()
   saveError.value = null
@@ -112,6 +113,7 @@ function loadSelected() {
 
 function startCreate() {
   creating.value = true
+  editing.value = true
   selected.value = null
   // pré-sélectionner la première collection réelle (documents)
   newCollectionInput.value = docCollections.value[0]?.collection ?? ''
@@ -166,7 +168,7 @@ function validateSyntaxNow() {
 async function saveRules() {
   saveError.value = null
   saved.value = false
-  if (!activeProject.value) return
+  if (!activeProject.value || !editing.value) return
   if (!collectionNameValid.value) {
     saveError.value = l('Invalid collection name (alphanumeric, _ and - only).',
       'Nom de collection invalide (caractères alphanumériques, _ et - uniquement).')
@@ -304,6 +306,22 @@ watch(newCollectionInput, (val) => {
     }
   }
 })
+
+// Une règle n'est PAS obligatoire : sans règle, la politique par défaut
+// du backend s'applique automatiquement (lecture authentifiée, écriture
+// propriétaire). `editing` n'active l'éditeur qu'à la demande.
+const editing = ref(false)
+
+const selectedHasRule = computed(() =>
+  rules.value.some((r) => r.collection === selected.value),
+)
+
+function enableEditing() {
+  editing.value = true
+  if (!editorText.value.trim()) {
+    editorText.value = 'allow read: auth != null\nallow write: owner == auth.uid'
+  }
+}
 
 let loadedOnce = false
 onMounted(async () => {
@@ -479,12 +497,17 @@ watch(() => activeProject.value?.id, () => {
               🔒 {{ l('Encrypted', 'Chiffrée') }}
             </label>
           </div>
-          <label v-else class="flex cursor-pointer items-center gap-2 border-b border-steel-accent bg-code-surface px-4 py-2 font-body-sm text-body-sm text-text-muted">
-            <input v-model="editorEncrypted" type="checkbox" class="h-4 w-4 accent-[#C0512F]">
+          <label v-if="!creating" class="flex cursor-pointer items-center gap-2 border-b border-steel-accent bg-code-surface px-4 py-2 font-body-sm text-body-sm" :class="editing ? 'text-text-muted' : 'text-text-muted/70'">
+            <input
+              v-model="editorEncrypted"
+              type="checkbox"
+              :disabled="!editing"
+              class="h-4 w-4 accent-[#C0512F]"
+            >
             🔒 {{ l('Encrypted collection', 'Collection chiffrée') }}
           </label>
 
-          <!-- Éditeur avec numéros de ligne -->
+          <!-- Éditeur avec numéros de ligne (lecture seule si pas d'édition) -->
           <div class="flex bg-code-surface p-4 leading-relaxed">
             <div class="select-none border-r border-steel-accent/40 pr-2 text-right font-code-inline font-body-sm text-body-sm text-text-muted/50">
               <span v-for="n in lineNumbers" :key="n" class="block">{{ n }}</span>
@@ -493,8 +516,28 @@ watch(() => activeProject.value?.id, () => {
               v-model="editorText"
               rows="10"
               spellcheck="false"
-              class="flex-1 resize-y bg-transparent pl-4 font-code-inline font-body-sm text-body-sm text-text-primary focus:outline-none"
+              :readonly="!editing"
+              class="flex-1 resize-y bg-transparent pl-4 font-code-inline font-body-sm text-text-primary focus:outline-none"
+              :class="editing ? 'text-text-primary' : 'text-text-muted/70'"
             />
+          </div>
+
+          <!-- Sans règle : la politique par défaut suffit, créer une règle est OPTIONNEL -->
+          <div
+            v-if="!creating && !selectedHasRule && !editing"
+            class="flex flex-col items-start gap-2 border-t border-steel-accent bg-code-surface px-4 py-3"
+          >
+            <p class="font-body-sm text-body-sm text-text-muted">
+              🔓 {{ l('No rule created — the default policy applies automatically:', 'Aucune règle créée — la politique par défaut s’applique automatiquement :') }}
+              <code class="font-code-inline text-text-primary">allow read: auth != null · allow write: owner == auth.uid</code>
+            </p>
+            <button
+              type="button"
+              class="cursor-pointer rounded-lg border border-dashed border-steel-accent px-3 py-1.5 font-label-md text-label-md text-text-muted transition-colors hover:border-rust-core hover:text-text-primary"
+              @click="enableEditing"
+            >
+              + {{ l('Create a rule (optional)', 'Créer une règle (facultatif)') }}
+            </button>
           </div>
 
           <!-- Erreur backend / succès -->
@@ -515,6 +558,19 @@ watch(() => activeProject.value?.id, () => {
               {{ syntaxValid ? '✓' : '✗' }}
               {{ syntaxValid ? l('Syntax Validated', 'Syntaxe validée') : `${syntaxIssues.length} ${l('issue(s)', 'problème(s)')}` }}
             </span>
+          </div>
+
+          <!-- Enregistrer (uniquement en édition) -->
+          <div v-if="editing" class="flex items-center justify-end border-t border-steel-accent bg-code-surface px-4 py-2.5">
+            <button
+              type="button"
+              :disabled="saving || !syntaxValid"
+              class="cursor-pointer rounded-lg bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light disabled:cursor-not-allowed disabled:opacity-50"
+              :title="!syntaxValid ? l('Fix syntax issues before saving', 'Corrigez les problèmes de syntaxe avant d’enregistrer') : ''"
+              @click="saveRules"
+            >
+              {{ saving ? l('Saving…', 'Enregistrement…') : l('Save Rules', 'Enregistrer les règles') }}
+            </button>
           </div>
 
           <!-- Erreurs de syntaxe -->
