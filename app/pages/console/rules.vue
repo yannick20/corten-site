@@ -447,6 +447,14 @@ watch(() => activeProject.value?.id, () => {
             />
           </div>
 
+          <!-- Erreur backend / succès -->
+          <div v-if="saveError" class="border-t border-steel-accent bg-code-surface px-4 py-2.5 font-code-inline font-body-sm text-body-sm text-error">
+            ✗ {{ saveError }}
+          </div>
+          <div v-if="saved" class="border-t border-steel-accent bg-code-surface px-4 py-2.5 font-code-inline font-body-sm text-body-sm text-emerald-400">
+            ✓ {{ l('Rules saved', 'Règles enregistrées') }}
+          </div>
+
           <!-- Pied de l'éditeur -->
           <div class="flex items-center justify-between border-t border-steel-accent bg-charcoal-base px-4 py-2 font-body-sm text-body-sm text-text-muted">
             <span>UTF-8 • LF • {{ l('Corten Rules DSL v1', 'DSL de règles Corten v1') }}</span>
