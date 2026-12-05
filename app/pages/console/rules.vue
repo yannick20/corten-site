@@ -85,7 +85,8 @@ function loadSelected() {
 function startCreate() {
   creating.value = true
   selected.value = null
-  newCollectionInput.value = ''
+  // pré-sélectionner la première collection existante (sélecteur)
+  newCollectionInput.value = rules.value[0]?.collection ?? ''
   editorText.value = 'allow read: true\nallow write: auth != null'
   editorEncrypted.value = false
   saveError.value = null
@@ -265,6 +266,17 @@ async function copyCli() {
   } catch { /* clipboard indisponible */ }
 }
 
+// En mode création : changer la collection sélectionnée charge ses règles
+watch(newCollectionInput, (val) => {
+  if (creating.value && val) {
+    const r = rules.value.find((x) => x.collection === val)
+    if (r) {
+      editorText.value = r.rule_text
+      editorEncrypted.value = r.encrypted
+    }
+  }
+})
+
 let loadedOnce = false
 onMounted(async () => {
   if (!loadedOnce) {
@@ -415,15 +427,20 @@ watch(() => activeProject.value?.id, () => {
             </div>
           </div>
 
-          <!-- Nom de collection en création -->
+          <!-- Mode création : sélectionner une collection existante dans la liste -->
           <div v-if="creating" class="flex items-center gap-3 border-b border-steel-accent bg-code-surface px-4 py-2.5">
-            <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('New collection name', 'Nom de la nouvelle collection') }}</label>
-            <input
+            <label class="font-label-caps text-[10px] uppercase text-text-muted">{{ l('Select existing collection', 'Sélectionner une collection existante') }}</label>
+            <select
+              v-if="rules.length"
               v-model="newCollectionInput"
-              type="text"
-              :placeholder="l('e.g. posts', 'ex. articles')"
-              class="w-48 rounded border border-steel-accent bg-surface-dim px-2.5 py-1.5 font-code-inline font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
+              class="w-56 rounded border border-steel-accent bg-surface-dim px-2.5 py-1.5 font-code-inline font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
             >
+              <option
+                v-for="r in rules"
+                :key="r.collection"
+                :value="r.collection"
+              >{{ r.collection }}</option>
+            </select>
             <label class="ml-auto flex cursor-pointer items-center gap-2 font-body-sm text-body-sm text-text-muted">
               <input v-model="editorEncrypted" type="checkbox" class="h-4 w-4 accent-[#C0512F]">
               🔒 {{ l('Encrypted', 'Chiffrée') }}
