@@ -221,6 +221,15 @@ async function openLogs(fn: EdgeFunction) {
 const deleting = ref<string | null>(null)
 const deleteError = ref<string | null>(null)
 
+// Modal d'avertissement avant suppression
+const deleteTarget = ref<EdgeFunction | null>(null)
+
+async function confirmDelete() {
+  if (!deleteTarget.value) return
+  await deleteFunction(deleteTarget.value)
+  if (!deleteError.value) deleteTarget.value = null
+}
+
 async function deleteFunction(fn: EdgeFunction) {
   deleting.value = fn.name
   deleteError.value = null
@@ -467,7 +476,7 @@ watch(() => activeProject.value?.id, () => loadFunctions())
                         type="button"
                         :disabled="deleting === fn.name"
                         class="cursor-pointer font-body-sm text-body-sm text-text-muted transition-colors hover:text-error disabled:opacity-40"
-                        @click="deleteFunction(fn)"
+                        @click="deleteTarget = fn"
                       >
                         {{ deleting === fn.name ? '…' : l('Delete', 'Supprimer') }}
                       </button>
@@ -705,6 +714,49 @@ watch(() => activeProject.value?.id, () => loadFunctions())
             </div>
           </div>
         </div>
+      <!-- Modal d'avertissement : suppression d'une Edge Function -->
+      <div
+        v-if="deleteTarget"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+        @click.self="deleteTarget = null"
+      >
+        <div class="w-full max-w-md rounded-xl border border-error/50 bg-charcoal-surface p-6 shadow-2xl">
+          <div class="mb-3 flex items-center gap-2.5">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-error-container/50 font-code-inline text-[16px] text-error">⚠</span>
+            <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Delete Edge Function?', 'Supprimer la Edge Function ?') }}</h3>
+          </div>
+          <p class="font-body-md text-body-md text-text-primary">
+            {{ l('Permanently delete', 'Supprimer définitivement') }}
+            <code class="font-code-inline text-error">{{ deleteTarget.name }}</code>
+            {{ l('(v', '(v') }}{{ deleteTarget.version }}) ?
+            {{ l('Invocation endpoints will return 404 immediately. This cannot be undone.', 'Les points d’invocation renverront 404 immédiatement. Cette action est irréversible.') }}
+          </p>
+          <div class="mt-2 flex items-center gap-2 rounded bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-muted">
+            <span>ƒ</span>
+            <span>v{{ deleteTarget.version }} · {{ deleteTarget.secret_keys.length }} {{ l('secrets', 'secrets') }} · {{ deleteTarget.timeout_ms }}ms</span>
+          </div>
+          <div v-if="deleteError" class="mt-3 rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">
+            {{ deleteError }}
+          </div>
+          <div class="mt-5 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              class="cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-4 py-2 font-label-md text-label-md text-text-muted hover:text-text-primary"
+              @click="deleteTarget = null"
+            >
+              {{ l('Cancel', 'Annuler') }}
+            </button>
+            <button
+              type="button"
+              :disabled="deleting !== null"
+              class="cursor-pointer rounded-lg bg-error-container px-4 py-2 font-label-md text-label-md font-semibold text-error transition-colors hover:bg-error/30 disabled:opacity-50"
+              @click="confirmDelete"
+            >
+              {{ deleting !== null ? l('Deleting…', 'Suppression…') : l('Delete Function', 'Supprimer la fonction') }}
+            </button>
+          </div>
+        </div>
+      </div>
       </Teleport>
     </template>
   </div>
