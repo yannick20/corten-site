@@ -595,6 +595,50 @@ watch(() => activeProject.value?.id, () => {
         </section>
       </div>
 
+      <!-- Référence des conditions -->
+      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+        <div class="mb-4 flex items-center justify-between">
+          <div>
+            <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Supported Conditions', 'Conditions supportées') }}</h3>
+            <p class="font-body-sm text-body-sm text-text-muted">
+              {{ l('Syntax: one operation per line — allow read / allow write / allow.', 'Syntaxe : une opération par ligne — allow read / allow write / allow.') }}
+            </p>
+          </div>
+          <span class="font-code-inline text-[10px] text-text-muted">rules.language v1</span>
+        </div>
+        <table class="w-full border-collapse text-left">
+          <thead>
+            <tr class="border-b border-steel-accent bg-charcoal-base font-label-caps text-label-caps uppercase text-text-muted">
+              <th class="px-4 py-2.5">{{ l('Condition', 'Condition') }}</th>
+              <th class="px-4 py-2.5">{{ l('Meaning', 'Signification') }}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-steel-accent/50 font-body-sm text-body-sm">
+            <tr
+              v-for="c in [
+                { cond: 'true', meaning: l('Everyone', 'Tout le monde') },
+                { cond: 'false', meaning: l('No one (internal collection)', 'Personne (collection interne)') },
+                { cond: 'auth != null', meaning: l('Any authenticated user', 'N’importe quel utilisateur authentifié') },
+                { cond: 'owner == auth.uid', meaning: l('Document owner only', 'Le propriétaire du document uniquement') },
+              ]"
+              :key="c.cond"
+              class="transition-colors hover:bg-rust-core/5"
+            >
+              <td class="px-4 py-2.5">
+                <code class="rounded bg-code-surface px-2 py-1 font-code-inline text-code-inline text-amber-spark">{{ c.cond }}</code>
+              </td>
+              <td class="px-4 py-2.5 text-text-primary">{{ c.meaning }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="mt-3 font-body-sm text-[11px] text-text-muted">
+          {{
+            l('Operations: allow read / allow write / allow (both). A collection without rules uses the default policy — authenticated reads, owner-only writes.',
+              'Opérations : allow read / allow write / allow (les deux). Une collection sans règles utilise la politique par défaut — lecture authentifiée, écriture par le propriétaire.')
+          }}
+        </p>
+      </section>
+
       <!-- 4. Bas : historique + CLI -->
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <section class="flex flex-col overflow-hidden rounded-xl border border-steel-accent bg-charcoal-surface lg:col-span-7">
