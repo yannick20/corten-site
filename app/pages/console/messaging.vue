@@ -2,7 +2,7 @@
 definePageMeta({ layout: 'console' })
 
 const { l } = useI18n()
-const { activeProject, isAuthenticated, usage } = useConsole()
+const { apiBase, authedFetch, activeProject, fetchProjects, isAuthenticated, usage } = useConsole()
 
 useHead({ title: computed(() => l('Presence & Private Messaging — Corten Console', 'Présence & Messagerie privée — Console Corten')) })
 
@@ -10,6 +10,94 @@ useHead({ title: computed(() => l('Presence & Private Messaging — Corten Conso
 // Users (compteur réel depuis usage)
 // ---------------------------------------------------------------------------
 const usersCount = computed(() => usage.value?.users ?? 0)
+
+// ---------------------------------------------------------------------------
+// Données console réelles : conversations, messages, présence
+// ---------------------------------------------------------------------------
+interface ConsoleConversation {
+  id: string
+  participants: string[]
+  messages: number
+  created_at: string
+}
+interface ConsoleMessage {
+  id: string
+  sender_id: string
+  data: Record<string, unknown>
+  created_at: string
+}
+interface ConsolePresence {
+  user_id: string
+  online: boolean
+}
+
+const conversations = ref<ConsoleConversation[]>([])
+const presence = ref<ConsolePresence[]>([])
+const messages = ref<ConsoleMessage[]>([])
+const selectedConv = ref<string | null>(null)
+const liveLoading = ref(false)
+const liveError = ref<string | null>(null)
+
+async function loadConversations() {
+  if (!isAuthenticated.value || !activeProject.value) return
+  liveLoading.value = true
+  liveError.value = null
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/conversations?project=${encodeURIComponent(activeProject.value.id)}`)
+    if (res.ok) conversations.value = (await res.json())?.data ?? []
+    else liveError.value = `HTTP ${res.status}`
+  } catch {
+    liveError.value = l('Cannot reach Corten server.', 'Impossible de joindre le serveur Corten.')
+  } finally {
+    liveLoading.value = false
+  }
+}
+
+async function loadPresence() {
+  if (!isAuthenticated.value || !activeProject.value) return
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/presence?project=${encodeURIComponent(activeProject.value.id)}`)
+    if (res.ok) presence.value = (await res.json())?.data ?? []
+  } catch { /* silencieux : la présence est best-effort */ }
+}
+
+async function selectConversation(id: string) {
+  selectedConv.value = id
+  if (!activeProject.value) return
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/conversations/${id}/messages?project=${encodeURIComponent(activeProject.value.id)}`)
+    if (res.ok) messages.value = (await res.json())?.data ?? []
+  } catch { /* silencieux */ }
+}
+
+function reloadLive() {
+  loadConversations()
+  loadPresence()
+  if (selectedConv.value) selectConversation(selectedConv.value)
+}
+
+const totalMessages = computed(() => conversations.value.reduce((acc, c) => acc + c.messages, 0))
+const onlineCount = computed(() => presence.value.filter((p) => p.online).length)
+
+function shortId(id: string) {
+  return `usr_${id.slice(0, 6)}`
+}
+function fmtTime(iso: string) {
+  return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+}
+function fmtPayload(data: Record<string, unknown>) {
+  return JSON.stringify(data).slice(0, 90)
+}
+
+onMounted(async () => {
+  await fetchProjects()
+  reloadLive()
+})
+watch(() => activeProject.value?.id, () => {
+  selectedConv.value = null
+  messages.value = []
+  reloadLive()
+})
 
 // ---------------------------------------------------------------------------
 // Référence API (endpoints réels — messaging.rs)
@@ -224,10 +312,187 @@ const isolationRules = [
         </div>
       </section>
 
-      <!-- 3. Deux colonnes : Présence / API reference -->
-      <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
-        <!-- Présence -->
-        <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md xl:col-span-5">
+      <!-- 3. KPI Cards -->
+      <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" :aria-label="l('Messaging metrics', 'Métriques Messagerie')">
+        <div class="flex flex-col gap-2 rounded-xl border border-steel-accent bg-surface-container-low p-4">
+          <div class="flex items-center justify-between">
+            <span class="font-label-caps text-label-caps text-text-muted">{{ l('Registered users', 'Utilisateurs enregistrés') }}</span>
+            <span class="text-[16px] text-rust-light">👥</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="font-code-inline font-headline-md text-headline-md text-text-primary">{{ usersCount.toLocaleString() }}</span>
+          </div>
+        </div>
+        <div class="flex flex-col gap-2 rounded-xl border border-steel-accent bg-surface-container-low p-4">
+          <div class="flex items-center justify-between">
+            <span class="font-label-caps text-label-caps text-text-muted">{{ l('Conversations', 'Conversations') }}</span>
+            <span class="text-[16px] text-rust-light">💬</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="font-code-inline font-headline-md text-headline-md text-text-primary">{{ conversations.length }}</span>
+            <span class="font-body-sm text-body-sm text-text-muted">conv:{id}</span>
+          </div>
+        </div>
+        <div class="flex flex-col gap-2 rounded-xl border border-steel-accent bg-surface-container-low p-4">
+          <div class="flex items-center justify-between">
+            <span class="font-label-caps text-label-caps text-text-muted">{{ l('Messages', 'Messages') }}</span>
+            <span class="text-[16px] text-rust-light">✉</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="font-code-inline font-headline-md text-headline-md text-text-primary">{{ totalMessages.toLocaleString() }}</span>
+            <span class="font-body-sm text-body-sm text-text-muted">PostgreSQL JSONB</span>
+          </div>
+        </div>
+        <div class="flex flex-col gap-2 rounded-xl border border-steel-accent bg-surface-container-low p-4">
+          <div class="flex items-center justify-between">
+            <span class="font-label-caps text-label-caps text-text-muted">{{ l('Online now', 'En ligne') }}</span>
+            <span class="text-[16px] text-amber-spark">◉</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="font-code-inline font-headline-md text-headline-md text-text-primary">{{ onlineCount }}</span>
+            <span class="font-body-sm text-body-sm text-amber-spark">WebSocket hub</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Deux volets : conversations actives / présence + flux -->
+      <section class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <!-- Volet gauche : conversations actives -->
+        <div class="flex flex-col overflow-hidden rounded-xl border border-steel-accent bg-surface-container-low lg:col-span-5">
+          <div class="flex items-center justify-between border-b border-steel-accent p-4">
+            <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Active Conversations', 'Conversations actives') }}</h2>
+            <div class="flex items-center gap-2">
+              <span class="rounded bg-charcoal-surface px-2 py-0.5 font-code-inline font-body-sm text-body-sm text-text-muted">{{ conversations.length }} {{ l('active', 'actives') }}</span>
+              <button
+                type="button"
+                class="cursor-pointer rounded border border-steel-accent bg-code-surface px-2 py-1 font-label-sm text-label-sm text-text-muted hover:text-text-primary"
+                @click="reloadLive"
+              >⟳</button>
+            </div>
+          </div>
+          <div v-if="liveError" class="m-3 rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">{{ liveError }}</div>
+          <div v-if="liveLoading" class="p-4 text-center font-body-sm text-body-sm text-text-muted">{{ l('Loading…', 'Chargement…') }}</div>
+          <div v-else class="divide-y divide-steel-accent/60">
+            <button
+              v-for="c in conversations"
+              :key="c.id"
+              type="button"
+              class="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors duration-150"
+              :class="selectedConv === c.id ? 'border-l-2 border-rust-core bg-charcoal-surface/70' : 'border-l-2 border-transparent hover:bg-charcoal-surface/40'"
+              @click="selectConversation(c.id)"
+            >
+              <div class="flex min-w-0 items-center gap-2.5">
+                <span class="h-2 w-2 shrink-0 rounded-full" :class="c.messages > 0 ? 'animate-pulse bg-amber-spark' : 'bg-steel-accent'" />
+                <div class="min-w-0">
+                  <div class="truncate font-code-inline text-body-sm text-text-primary">conv:{{ c.id.slice(0, 12) }}…</div>
+                  <div class="font-body-sm text-body-sm text-text-muted">
+                    {{ c.participants.length }} {{ l('participants', 'participants') }} · {{ fmtTime(c.created_at) }}
+                  </div>
+                </div>
+              </div>
+              <span class="shrink-0 font-code-inline font-body-sm text-body-sm" :class="c.messages > 0 ? 'text-amber-spark' : 'text-text-muted'">
+                {{ c.messages }} msg
+              </span>
+            </button>
+            <div v-if="!conversations.length" class="p-4 text-center font-body-sm text-body-sm text-text-muted">
+              {{
+                l('No conversation yet — your app creates one via POST /v1/conversations.',
+                  'Aucune conversation — votre app en crée via POST /v1/conversations.')
+              }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Volet droit : roster présence + flux de messages -->
+        <div class="flex flex-col gap-6 lg:col-span-7">
+          <!-- Roster présence -->
+          <div class="overflow-hidden rounded-xl border border-steel-accent bg-surface-container-low">
+            <div class="flex items-center justify-between border-b border-steel-accent bg-charcoal-base px-4 pt-3 pb-3">
+              <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Presence Roster', 'Présence') }}</h2>
+              <div class="flex items-center gap-1.5 pb-0">
+                <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-spark" />
+                <span class="font-label-caps text-label-caps text-text-muted">LIVE SYNC</span>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full border-collapse text-left">
+                <thead>
+                  <tr class="border-b border-steel-accent bg-charcoal-base font-label-caps text-label-caps text-text-muted">
+                    <th class="px-4 py-2.5">User / UID</th>
+                    <th class="px-4 py-2.5">State</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-steel-accent/50 font-body-sm text-body-sm">
+                  <tr v-for="p in presence.slice(0, 10)" :key="p.user_id" class="transition-colors duration-150 hover:bg-rust-core/5">
+                    <td class="px-4 py-2.5">
+                      <div class="font-medium text-text-primary">{{ shortId(p.user_id) }}</div>
+                      <div class="font-code-inline text-[11px] text-text-muted">{{ p.user_id }}</div>
+                    </td>
+                    <td class="px-4 py-2.5">
+                      <span
+                        class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-label-caps text-label-caps"
+                        :class="p.online ? 'border-steel-accent bg-charcoal-surface text-amber-spark' : 'border-steel-accent bg-charcoal-base text-text-muted'"
+                      >
+                        <span class="h-1.5 w-1.5 rounded-full" :class="p.online ? 'bg-amber-spark' : 'bg-text-muted'" />
+                        {{ p.online ? 'Online' : 'Offline' }}
+                      </span>
+                    </td>
+                  </tr>
+                  <tr v-if="!presence.length">
+                    <td colspan="2" class="px-4 py-3 text-center font-body-sm text-body-sm text-text-muted">
+                      {{ l('No user yet — users appear at first signup.', 'Aucun user — ils apparaissent à la première inscription.') }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="px-4 py-2 font-body-sm text-[11px] text-text-muted">
+              {{
+                l('V1: online state only (WebSocket open = online) — typing indicators and last_seen are on the V2 roadmap.',
+                  'V1 : état en ligne uniquement (WebSocket ouvert = en ligne) — typing indicators et last_seen sont sur la roadmap V2.')
+              }}
+            </p>
+          </div>
+
+          <!-- Flux de messages de la conversation sélectionnée -->
+          <div class="flex flex-col overflow-hidden rounded-xl border border-steel-accent bg-code-surface">
+            <div class="flex items-center justify-between border-b border-steel-accent bg-charcoal-base px-4 py-3">
+              <div class="flex items-center gap-2">
+                <span class="text-[16px] text-amber-spark">🔐</span>
+                <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Message Stream', 'Flux de messages') }}</h3>
+                <span class="rounded border border-steel-accent bg-charcoal-surface px-2 py-0.5 font-label-caps text-label-caps uppercase text-amber-spark">
+                  {{ selectedConv ? l('owner view', 'vue propriétaire') : l('select a conversation', 'sélectionnez une conversation') }}
+                </span>
+              </div>
+              <span class="font-code-inline font-body-sm text-body-sm text-text-muted">JSONB · 100 {{ l('latest', 'derniers') }}</span>
+            </div>
+            <div class="flex flex-col gap-2.5 p-4 font-code-inline font-body-sm text-body-sm">
+              <template v-if="selectedConv">
+                <div v-for="m in messages.slice(0, 12)" :key="m.id" class="flex items-start gap-3">
+                  <span class="shrink-0 text-text-muted">{{ fmtTime(m.created_at) }}</span>
+                  <span class="shrink-0 text-rust-light">{{ shortId(m.sender_id) }}</span>
+                  <span class="text-text-primary">{{ fmtPayload(m.data) }}</span>
+                </div>
+                <div v-if="!messages.length" class="text-center text-text-muted">
+                  {{ l('No message in this conversation yet.', 'Aucun message dans cette conversation.') }}
+                </div>
+              </template>
+              <div v-else class="py-2 text-center text-text-muted">
+                {{
+                  l('Select a conversation on the left to audit its messages (developer owner view).',
+                    'Sélectionnez une conversation à gauche pour auditer ses messages (vue propriétaire développeur).')
+                }}
+              </div>
+            </div>
+            <div class="flex items-center justify-between border-t border-steel-accent bg-charcoal-base px-4 py-2.5">
+              <code class="font-code-inline text-[11px] text-text-muted">GET /console/conversations/{id}/messages</code>
+              <span class="font-body-sm text-[11px] text-text-muted">{{ l('developer owner view — bypasses participant isolation', 'vue propriétaire développeur — hors isolation participant') }}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- Présence -->
+      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
           <div class="mb-4 flex items-center gap-2.5">
             <span class="text-[18px] text-amber-spark">◉</span>
             <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Presence', 'Présence') }}</h2>
@@ -258,35 +523,7 @@ const isolationRules = [
                 'Réponse : [{ user_id, online }] — les ids hors projet sont silencieusement ignorés.')
             }}
           </p>
-        </section>
-
-        <!-- Référence API -->
-        <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md xl:col-span-7">
-          <div class="mb-4 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-              <span class="text-[18px] text-rust-light">📨</span>
-              <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Messaging API Reference', 'Référence API Messagerie') }}</h2>
-            </div>
-            <span class="font-label-caps text-label-caps text-text-muted">{{ l('api_key + user JWT required', 'api_key + JWT utilisateur requis') }}</span>
-          </div>
-          <div class="flex flex-col gap-2">
-            <div
-              v-for="ref in apiRefs"
-              :key="ref.path + ref.method"
-              class="flex items-start gap-2.5 rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
-            >
-              <span
-                class="shrink-0 rounded px-2 py-0.5 font-code-inline text-[10px] font-semibold uppercase"
-                :class="methodColor[ref.method] ?? 'bg-charcoal-base text-text-muted'"
-              >{{ ref.method }}</span>
-              <div class="flex min-w-0 flex-col gap-0.5">
-                <code class="truncate font-code-inline font-body-sm text-text-primary">{{ ref.path }}</code>
-                <span class="font-body-sm text-[11px] text-text-muted">{{ ref.description }}</span>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
+      </section>
 
       <!-- 4. Canal temps réel conv:{id} -->
       <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
