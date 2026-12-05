@@ -1,0 +1,269 @@
+<script setup lang="ts">
+definePageMeta({ layout: 'admin' })
+
+const { l } = useI18n()
+const { apiBase, authedFetch } = useConsole()
+
+useHead({ title: computed(() => l('KYC Review — Corten Admin', 'Revue KYC — Admin Corten')) })
+
+// ---------------------------------------------------------------------------
+// Dossiers KYC (GET /console/admin/kyc?status=…)
+// ---------------------------------------------------------------------------
+interface AdminKyc {
+  id: string
+  developer_id: string
+  status: string
+  account_type: string
+  document_type: string | null
+  document_front_id: string | null
+  document_back_id: string | null
+  company_name: string | null
+  company_reg_number: string | null
+  company_vat_number: string | null
+  address_line1: string | null
+  city: string | null
+  postal_code: string | null
+  country: string | null
+  submitted_at: string
+}
+
+const STATUSES = ['pending', 'in_review', 'verified', 'rejected'] as const
+const statusFilter = ref<(typeof STATUSES)[number]>('pending')
+const dossiers = ref<AdminKyc[]>([])
+const loading = ref(false)
+const error = ref<string | null>(null)
+const actionError = ref<string | null>(null)
+
+async function loadDossiers() {
+  loading.value = true
+  error.value = null
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/admin/kyc?status=${statusFilter.value}`)
+    if (res.ok) dossiers.value = (await res.json())?.data ?? []
+    else error.value = `HTTP ${res.status}`
+  } catch {
+    error.value = l('Cannot reach Corten server.', 'Impossible de joindre le serveur Corten.')
+  } finally {
+    loading.value = false
+  }
+}
+onMounted(loadDossiers)
+watch(statusFilter, loadDossiers)
+
+// ---------------------------------------------------------------------------
+// Décisions (POST /console/admin/kyc/{developer_id}/review)
+// ---------------------------------------------------------------------------
+const reviewingId = ref<string | null>(null)
+const rejectOpen = ref<string | null>(null)
+const rejectReason = ref('')
+
+async function review(developerId: string, body: Record<string, unknown>) {
+  reviewingId.value = developerId
+  actionError.value = null
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/admin/kyc/${developerId}/review`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    if (res.ok || res.status === 204) {
+      rejectOpen.value = null
+      rejectReason.value = ''
+      await loadDossiers()
+    } else {
+      actionError.value = `HTTP ${res.status}${res.status === 404 ? ` — ${l('already reviewed', 'déjà examiné')}` : ''}`
+    }
+  } catch {
+    actionError.value = l('Cannot reach Corten server.', 'Impossible de joindre le serveur Corten.')
+  } finally {
+    reviewingId.value = null
+  }
+}
+
+function approve(developerId: string) {
+  review(developerId, { decision: 'verified' })
+}
+function reject(developerId: string) {
+  if (!rejectReason.value.trim()) return
+  review(developerId, { decision: 'rejected', reason: rejectReason.value.trim() })
+}
+
+function fmtDate(iso: string) {
+  return new Date(iso).toLocaleString('fr-FR')
+}
+function accountLabel(t: string) {
+  return t === 'individual' ? l('Individual', 'Particulier') : l('Company', 'Entreprise')
+}
+</script>
+
+<template>
+  <div class="flex flex-col gap-6">
+    <!-- 1. Page Header -->
+    <section class="flex flex-col gap-1.5">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="font-code-inline text-[22px] text-amber-spark">🪪</span>
+        <h1 class="font-headline-lg text-headline-lg text-text-primary">{{ l('KYC Review', 'Revue KYC') }}</h1>
+        <span class="rounded border border-steel-accent bg-code-surface px-2 py-0.5 font-code-inline text-[11px] text-text-muted">/console/admin/kyc</span>
+      </div>
+      <p class="max-w-2xl font-body-md text-body-md text-text-muted">
+        {{
+          l('Examine developer identity dossiers and decide — approval unlocks project creation, key rotation and deletions for their account.',
+            'Examinez les dossiers d’identité des développeurs et décidez — l’approbation débloque création de projet, rotation de clé et suppressions pour leur compte.')
+        }}
+      </p>
+    </section>
+
+    <!-- 2. Filtres de statut -->
+    <section class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-1.5">
+        <button
+          v-for="s in STATUSES"
+          :key="s"
+          type="button"
+          class="cursor-pointer rounded-lg border px-3 py-1.5 font-label-md text-label-md transition-colors"
+          :class="statusFilter === s
+            ? 'border-amber-spark bg-amber-spark/15 text-amber-spark'
+            : 'border-steel-accent bg-charcoal-surface text-text-muted hover:text-text-primary'"
+          @click="statusFilter = s"
+        >
+          {{ s }}
+        </button>
+      </div>
+      <button
+        type="button"
+        class="cursor-pointer rounded border border-steel-accent bg-code-surface px-2.5 py-1 font-label-sm text-label-sm text-text-muted hover:text-text-primary"
+        @click="loadDossiers"
+      >
+        ⟳ {{ l('Refresh', 'Actualiser') }}
+      </button>
+    </section>
+
+    <div v-if="error" class="rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">{{ error }}</div>
+    <div v-if="actionError" class="rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">{{ actionError }}</div>
+
+    <!-- 3. Liste des dossiers -->
+    <div v-if="loading" class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg text-center font-body-sm text-body-sm text-text-muted">
+      {{ l('Loading…', 'Chargement…') }}
+    </div>
+
+    <section v-else-if="dossiers.length" class="flex flex-col gap-4">
+      <article
+        v-for="d in dossiers"
+        :key="d.id"
+        class="flex flex-col gap-4 rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md"
+      >
+        <!-- En-tête dossier -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="flex h-9 w-9 items-center justify-center rounded-lg border border-amber-spark/50 bg-amber-spark/10 text-[16px] text-amber-spark">
+              {{ d.account_type === 'individual' ? '👤' : '🏢' }}
+            </div>
+            <div>
+              <div class="font-headline-sm text-headline-sm text-text-primary">{{ accountLabel(d.account_type) }}</div>
+              <code class="font-code-inline text-[11px] text-text-muted">{{ d.developer_id }}</code>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="rounded border border-steel-accent bg-charcoal-base px-2 py-0.5 font-label-caps text-label-caps uppercase text-text-muted">
+              {{ d.status }}
+            </span>
+            <span class="font-body-sm text-[11px] text-text-muted">{{ l('submitted', 'soumis') }} {{ fmtDate(d.submitted_at) }}</span>
+          </div>
+        </div>
+
+        <!-- Détails -->
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <div class="rounded-lg border border-steel-accent/60 bg-code-surface p-2.5">
+            <div class="font-label-caps text-label-caps text-text-muted">{{ l('Document', 'Document') }}</div>
+            <div class="mt-0.5 font-code-inline font-body-sm text-body-sm text-text-primary">{{ d.document_type || '—' }}</div>
+          </div>
+          <div class="rounded-lg border border-steel-accent/60 bg-code-surface p-2.5">
+            <div class="font-label-caps text-label-caps text-text-muted">{{ l('Address', 'Adresse') }}</div>
+            <div class="mt-0.5 truncate font-body-sm text-body-sm text-text-primary">
+              {{ [d.address_line1, d.city, d.postal_code, d.country].filter(Boolean).join(', ') || '—' }}
+            </div>
+          </div>
+          <div class="rounded-lg border border-steel-accent/60 bg-code-surface p-2.5">
+            <div class="font-label-caps text-label-caps text-text-muted">{{ l('Company', 'Entreprise') }}</div>
+            <div class="mt-0.5 truncate font-body-sm text-body-sm text-text-primary">
+              {{ d.company_name || '—' }}
+              <span v-if="d.company_reg_number" class="font-code-inline text-[11px] text-text-muted">· {{ d.company_reg_number }}</span>
+            </div>
+          </div>
+          <div class="rounded-lg border border-steel-accent/60 bg-code-surface p-2.5">
+            <div class="font-label-caps text-label-caps text-text-muted">VAT / NUI</div>
+            <div class="mt-0.5 truncate font-code-inline font-body-sm text-body-sm text-text-primary">{{ d.company_vat_number || '—' }}</div>
+          </div>
+        </div>
+
+        <!-- Pièces (ids des fichiers du STORAGE chiffré) -->
+        <div class="flex flex-wrap items-center gap-2 font-body-sm text-[11px] text-text-muted">
+          <span>{{ l('Documents on file:', 'Pièces enregistrées :') }}</span>
+          <code v-if="d.document_front_id" class="rounded bg-charcoal-base px-1.5 py-0.5 font-code-inline">front: {{ d.document_front_id.slice(0, 8) }}…</code>
+          <code v-if="d.document_back_id" class="rounded bg-charcoal-base px-1.5 py-0.5 font-code-inline">back: {{ d.document_back_id.slice(0, 8) }}…</code>
+          <span v-if="!d.document_front_id && !d.document_back_id">—</span>
+        </div>
+
+        <!-- Décision -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-steel-accent/60 pt-3">
+          <button
+            v-if="rejectOpen !== d.developer_id"
+            type="button"
+            :disabled="reviewingId === d.developer_id"
+            class="rounded-lg bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light disabled:opacity-50"
+            @click="approve(d.developer_id)"
+          >
+            {{ reviewingId === d.developer_id ? '…' : l('✓ Approve (verified)', '✓ Approuver (verified)') }}
+          </button>
+          <span v-else />
+          <button
+            v-if="rejectOpen !== d.developer_id"
+            type="button"
+            class="rounded-lg border border-error/60 bg-error-container/40 px-4 py-2 font-label-md text-label-md text-error transition-colors hover:bg-error-container/70"
+            @click="rejectOpen = d.developer_id; rejectReason = ''"
+          >
+            {{ l('✕ Reject…', '✕ Rejeter…') }}
+          </button>
+
+          <!-- Motif de rejet -->
+          <div v-else class="flex w-full flex-wrap items-center justify-end gap-2">
+            <input
+              v-model="rejectReason"
+              type="text"
+              :placeholder="l('Rejection reason (required)', 'Motif du rejet (obligatoire)')"
+              class="min-w-0 flex-1 rounded border border-steel-accent bg-charcoal-base px-2.5 py-1.5 font-body-sm text-body-sm text-text-primary placeholder:text-text-muted/50 focus:border-rust-core focus:outline-none sm:max-w-sm"
+              @keydown.enter="reject(d.developer_id)"
+            >
+            <button
+              type="button"
+              class="cursor-pointer rounded border border-steel-accent bg-charcoal-surface px-3 py-1.5 font-label-md text-label-md text-text-muted hover:text-text-primary"
+              @click="rejectOpen = null"
+            >
+              {{ l('Cancel', 'Annuler') }}
+            </button>
+            <button
+              type="button"
+              :disabled="reviewingId === d.developer_id || !rejectReason.trim()"
+              class="rounded-lg bg-error px-4 py-2 font-label-md text-label-md font-semibold text-on-error transition-colors hover:brightness-110 disabled:opacity-50"
+              @click="reject(d.developer_id)"
+            >
+              {{ reviewingId === d.developer_id ? '…' : l('Confirm rejection', 'Confirmer le rejet') }}
+            </button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- État vide -->
+    <section
+      v-else
+      class="flex flex-col items-center gap-2 rounded-xl border border-steel-accent bg-charcoal-surface p-space-xl text-center shadow-md"
+    >
+      <span class="font-code-inline text-[28px] text-amber-spark">✓</span>
+      <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('No dossier', 'Aucun dossier') }}</h2>
+      <p class="font-body-md text-body-md text-text-muted">
+        {{ l(`No KYC dossier with status “${statusFilter}”.`, `Aucun dossier KYC avec le statut « ${statusFilter} ».`) }}
+      </p>
+    </section>
+  </div>
+</template>
