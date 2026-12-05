@@ -26,7 +26,11 @@ const mobileSidebarOpen = ref(false)
 const userMenuOpen = ref(false)
 
 const navItems = computed(() => [
+  { to: '/console/admin', icon: '◧', label: l('Dashboard', 'Tableau de bord'), exact: true },
   { to: '/console/admin/kyc', icon: '🪪', label: l('KYC Review', 'Revue KYC'), exact: true },
+  { to: '/console/admin/developers', icon: '👥', label: l('Developers', 'Développeurs'), exact: true },
+  { to: '/console/admin/projects', icon: '▦', label: l('Projects', 'Projets'), exact: true },
+  { to: '/console/admin/subscriptions', icon: '💳', label: l('Subscriptions', 'Abonnements'), exact: true },
 ])
 
 function isActive(item: { to: string; exact?: boolean }) {
