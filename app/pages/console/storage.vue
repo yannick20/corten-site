@@ -124,6 +124,15 @@ function downloadFile(f: FileEntry) {
   a.click()
 }
 
+// Modal d'avertissement avant suppression (comme pour les membres d'équipe)
+const deleteTarget = ref<FileEntry | null>(null)
+
+async function confirmDelete() {
+  if (!deleteTarget.value) return
+  await deleteFile(deleteTarget.value)
+  if (!filesError.value) deleteTarget.value = null
+}
+
 async function deleteFile(f: FileEntry) {
   deleting.value = f.id
   filesError.value = null
@@ -427,7 +436,7 @@ watch(() => activeProject.value?.id, () => loadFiles())
                         :disabled="deleting === f.id"
                         class="cursor-pointer rounded p-1.5 font-body-sm text-[12px] text-text-muted transition-colors hover:text-error disabled:opacity-40"
                         :title="l('Delete', 'Supprimer')"
-                        @click="deleteFile(f)"
+                        @click="deleteTarget = f"
                       >
                         {{ deleting === f.id ? '…' : '🗑' }}
                       </button>
@@ -526,6 +535,50 @@ watch(() => activeProject.value?.id, () => loadFiles())
           </div>
         </div>
       </section>
+    <!-- Modal d'avertissement : suppression d'un fichier -->
+    <div
+      v-if="deleteTarget"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      @click.self="deleteTarget = null"
+    >
+      <div class="w-full max-w-md rounded-xl border border-error/40 bg-charcoal-surface p-6 shadow-2xl">
+        <div class="mb-3 flex items-center gap-2.5">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-error-container/50 font-code-inline text-[16px] text-error">⚠</span>
+          <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Delete File?', 'Supprimer le fichier ?') }}</h3>
+        </div>
+        <p class="font-body-md text-body-md text-text-primary">
+          {{
+            l(`Permanently delete`, `Supprimer définitivement`)
+          }}
+          <code class="font-code-inline text-error">{{ deleteTarget.name }}</code>
+          {{ l('from this project? This cannot be undone.', 'de ce projet ? Cette action est irréversible.') }}
+        </p>
+        <div class="mt-2 flex items-center gap-2 rounded bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-muted">
+          <span>▤</span>
+          <span>{{ fmtBytes(deleteTarget.size_bytes) }} · {{ deleteTarget.mime_type }}</span>
+        </div>
+        <div v-if="filesError" class="mt-3 rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">
+          {{ filesError }}
+        </div>
+        <div class="mt-5 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            class="cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-4 py-2 font-label-md text-label-md text-text-muted hover:text-text-primary"
+            @click="deleteTarget = null"
+          >
+            {{ l('Cancel', 'Annuler') }}
+          </button>
+          <button
+            type="button"
+            :disabled="deleting !== null"
+            class="cursor-pointer rounded-lg bg-error-container px-4 py-2 font-label-md text-label-md font-semibold text-error transition-colors hover:bg-error/30 disabled:opacity-50"
+            @click="confirmDelete"
+          >
+            {{ deleting !== null ? l('Deleting…', 'Suppression…') : l('Delete File', 'Supprimer le fichier') }}
+          </button>
+        </div>
+      </div>
+    </div>
     </template>
   </div>
 </template>
