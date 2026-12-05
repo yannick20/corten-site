@@ -2,43 +2,371 @@
 definePageMeta({ layout: 'console' })
 
 const { l } = useI18n()
+const { activeProject, isAuthenticated, usage } = useConsole()
 
 useHead({ title: computed(() => l('Authentication — Corten Console', 'Authentification — Console Corten')) })
 
-const features = computed(() => [
-  { icon: '▸', label: l('Coming in v1.2 — interactive management UI', 'Arrive en v1.2 — interface de gestion interactive') },
-  { icon: '▸', label: l('Full API coverage available now via the Dashboard and corten-cli', 'Couverture API complète dès maintenant via le Dashboard et corten-cli') },
+// ---------------------------------------------------------------------------
+// Statuts / métriques réelles
+// ---------------------------------------------------------------------------
+const usersCount = computed(() => usage.value?.users ?? 0)
+
+// ---------------------------------------------------------------------------
+// Référence API (endpoints /v1/auth réels du backend)
+// ---------------------------------------------------------------------------
+interface ApiRef {
+  method: string
+  path: string
+  description: string
+}
+
+const apiRefs = computed<ApiRef[]>(() => [
+  {
+    method: 'POST',
+    path: '/v1/auth/signup',
+    description: l('Register a user — email + password, verification email sent.', 'Inscrit un utilisateur — email + mot de passe, email de vérification envoyé.'),
+  },
+  {
+    method: 'POST',
+    path: '/v1/auth/login',
+    description: l('Sign in — returns access + refresh JWTs.', 'Connexion — renvoie les JWT access + refresh.'),
+  },
+  {
+    method: 'POST',
+    path: '/v1/auth/refresh',
+    description: l('Renew the access JWT from the refresh token.', 'Renouvelle le JWT access à partir du refresh token.'),
+  },
+  {
+    method: 'POST',
+    path: '/v1/auth/oauth/google',
+    description: l('Sign in with Google (OAuth code exchange).', 'Connexion avec Google (échange de code OAuth).'),
+  },
+  {
+    method: 'POST',
+    path: '/v1/auth/oauth/apple',
+    description: l('Sign in with Apple.', 'Connexion avec Apple.'),
+  },
+  {
+    method: 'POST',
+    path: '/v1/auth/oauth/github',
+    description: l('Sign in with GitHub.', 'Connexion avec GitHub.'),
+  },
+  {
+    method: 'POST',
+    path: '/v1/auth/verify-email',
+    description: l('Confirm the email from the signed verification token.', 'Confirme l’email depuis le token de vérification signé.'),
+  },
+  {
+    method: 'POST',
+    path: '/v1/auth/password',
+    description: l('Change password (current password required).', 'Change le mot de passe (mot de passe actuel requis).'),
+  },
+  {
+    method: 'POST',
+    path: '/v1/auth/forgot',
+    description: l('Send a password reset email (signed reset token).', 'Envoie un email de réinitialisation (token signé).'),
+  },
+  {
+    method: 'POST',
+    path: '/v1/auth/reset',
+    description: l('Reset the password from the reset token.', 'Réinitialise le mot de passe depuis le token.'),
+  },
+  {
+    method: 'GET',
+    path: '/v1/auth/sessions',
+    description: l('List the user active sessions (device management).', 'Liste les sessions actives de l’utilisateur (gestion des appareils).'),
+  },
+  {
+    method: 'DELETE',
+    path: '/v1/auth/sessions/{id}',
+    description: l('Revoke one session (device logout).', 'Révoque une session (déconnexion d’un appareil).'),
+  },
+  {
+    method: 'POST',
+    path: '/v1/auth/logout',
+    description: l('Log out the current session.', 'Déconnecte la session courante.'),
+  },
+  {
+    method: 'POST',
+    path: '/v1/auth/logout-all',
+    description: l('Revoke all sessions of the user.', 'Révoque toutes les sessions de l’utilisateur.'),
+  },
 ])
+
+const methodColor: Record<string, string> = {
+  POST: 'bg-emerald-400/15 text-emerald-400',
+  GET: 'bg-rust-core/15 text-rust-light',
+  DELETE: 'bg-error-container/60 text-error',
+}
+
+// ---------------------------------------------------------------------------
+// Providers (intégrés nativement dans le backend)
+// ---------------------------------------------------------------------------
+const providers = [
+  { name: 'Google', icon: '🌐', endpoint: '/v1/auth/oauth/google', note: 'OAuth 2.0 code exchange' },
+  { name: 'Apple', icon: '🍎', endpoint: '/v1/auth/oauth/apple', note: 'Sign in with Apple' },
+  { name: 'GitHub', icon: '🐙', endpoint: '/v1/auth/oauth/github', note: 'OAuth app flow' },
+]
+
+// ---------------------------------------------------------------------------
+// curl exemples (copiables)
+// ---------------------------------------------------------------------------
+const loginCurl = computed(() =>
+  `curl -X POST https://api.corten.dev/v1/auth/login \\\n  -H "X-Project: ${activeProject.value?.name || 'my-project'}" \\\n  -H "Content-Type: application/json" \\\n  -d '{ "email": "user@app.com", "password": "…" }'`,
+)
+const sessionCurl = computed(() =>
+  `curl "https://api.corten.dev/v1/auth/sessions" \\\n  -H "Authorization: Bearer <user_jwt>"`,
+)
+
+const copiedKey = ref<string | null>(null)
+async function copyText(key: string, text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    copiedKey.value = key
+    setTimeout(() => (copiedKey.value = null), 1500)
+  } catch { /* clipboard indisponible */ }
+}
+
+// ---------------------------------------------------------------------------
+// Flux d'authentification (4 étapes)
+// ---------------------------------------------------------------------------
+const authFlow = [
+  {
+    step: '1',
+    title: l('Signup / Login', 'Inscription / Connexion'),
+    text: l('Email+password or OAuth — passwords hashed Argon2id.', 'Email+mot de passe ou OAuth — mots de passe hachés Argon2id.'),
+  },
+  {
+    step: '2',
+    title: l('Email verification', 'Vérification email'),
+    text: l('Signed token emailed — account stays pending until verified.', 'Token signé envoyé par email — le compte reste en attente jusqu’à vérification.'),
+  },
+  {
+    step: '3',
+    title: l('JWT pair issued', 'Paire de JWT émise'),
+    text: l('Access (short) + refresh (long, rotating) — sessions tracked per device.', 'Access (court) + refresh (long, rotatif) — sessions suivies par appareil.'),
+  },
+  {
+    step: '4',
+    title: l('Authenticated calls', 'Appels authentifiés'),
+    text: l('Bearer JWT on /v1/* — user_id injected, rules and ownership enforced.', 'Bearer JWT sur /v1/* — user_id injecté, règles et ownership appliqués.'),
+  },
+]
 </script>
 
 <template>
   <div class="flex flex-col gap-6">
-    <!-- Page Header -->
+    <!-- 1. Page Header -->
     <section class="flex flex-col gap-1.5">
       <div class="flex flex-wrap items-center gap-3">
         <span class="font-code-inline text-[22px] text-amber-spark">🔒</span>
         <h1 class="font-headline-lg text-headline-lg text-text-primary">{{ l('Authentication', 'Authentification') }}</h1>
+        <span
+          v-if="activeProject"
+          class="rounded border border-steel-accent bg-code-surface px-2 py-0.5 font-code-inline text-[11px] text-text-muted"
+        >{{ activeProject.name }}</span>
       </div>
       <p class="max-w-2xl font-body-md text-body-md text-text-muted">
-        {{ l('Manage this module for your active project. The interactive management UI ships in v1.2 — every operation is already available via the REST API and corten-cli today.', 'Gérez ce module pour votre projet actif. L’interface de gestion interactive arrive en v1.2 — chaque opération est déjà disponible via l’API REST et corten-cli.') }}
+        {{
+          l('End-user authentication for your apps — email+password, OAuth providers, JWT sessions with device management, Argon2id hashing.',
+            'Authentification des utilisateurs de vos apps — email+mot de passe, fournisseurs OAuth, sessions JWT avec gestion des appareils, hachage Argon2id.')
+        }}
       </p>
     </section>
 
-    <!-- Placeholder Panel -->
-    <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-xl shadow-md">
-      <div class="flex flex-col gap-3">
-        <div
-          v-for="f in features"
-          :key="f.label"
-          class="flex items-start gap-2.5 font-body-sm text-body-sm text-text-muted"
-        >
-          <span class="text-amber-spark">{{ f.icon }}</span>
-          <span>{{ f.label }}</span>
-        </div>
-      </div>
-      <div class="mt-5 rounded-lg border border-steel-accent bg-code-surface p-space-md font-code-inline text-code-inline text-text-primary">
-        <span class="text-text-muted">$ </span>{{ l('corten --help', 'corten --help') }}
-      </div>
+    <!-- Non connecté -->
+    <section
+      v-if="!isAuthenticated"
+      class="flex flex-col items-start justify-between gap-3 rounded-xl border border-rust-core/60 bg-rust-core/10 p-4 sm:flex-row sm:items-center"
+    >
+      <p class="font-body-md text-body-md text-text-primary">
+        {{ l('Sign in to view your authentication settings.', 'Connectez-vous pour voir vos paramètres d’authentification.') }}
+      </p>
+      <NuxtLink
+        to="/login"
+        class="shrink-0 rounded-lg bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container hover:bg-rust-light"
+      >
+        {{ l('Sign in', 'Connexion') }}
+      </NuxtLink>
     </section>
+
+    <template v-else>
+      <!-- 2. Bandeau de statut -->
+      <section class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-steel-accent bg-charcoal-surface px-4 py-2.5">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2 rounded-full border border-steel-accent bg-surface-dim px-2.5 py-0.5">
+            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+            <span class="font-label-caps text-label-caps uppercase text-emerald-400">{{ l('Auth engine active', 'Moteur d’authentification actif') }}</span>
+          </div>
+          <span class="font-code-inline font-body-sm text-body-sm text-text-muted">Argon2id · JWT access + refresh</span>
+          <span class="text-steel-accent">•</span>
+          <span class="font-body-sm text-body-sm text-text-muted">
+            {{ usersCount.toLocaleString() }} {{ l('users registered', 'utilisateurs enregistrés') }}
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="rounded border border-steel-accent bg-surface-dim px-2.5 py-0.5 font-label-caps text-label-caps uppercase text-text-primary">
+            {{ l('End-user JWT required', 'JWT utilisateur requis') }}
+          </span>
+        </div>
+      </section>
+
+      <!-- 3. KPI Cards -->
+      <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" :aria-label="l('Authentication metrics', 'Métriques Authentification')">
+        <div class="flex flex-col justify-between gap-2 rounded-xl border border-steel-accent bg-charcoal-surface p-4">
+          <div class="flex items-center justify-between">
+            <span class="font-label-caps text-label-caps text-text-muted">{{ l('Registered users', 'Utilisateurs enregistrés') }}</span>
+            <span class="text-[16px] text-amber-spark">👥</span>
+          </div>
+          <div class="font-code-inline font-headline-md text-headline-md text-text-primary">{{ usersCount.toLocaleString() }}</div>
+          <span class="font-body-sm text-body-sm text-text-muted">{{ l('across the project', 'sur le projet') }}</span>
+        </div>
+        <div class="flex flex-col justify-between gap-2 rounded-xl border border-steel-accent bg-charcoal-surface p-4">
+          <div class="flex items-center justify-between">
+            <span class="font-label-caps text-label-caps text-text-muted">OAuth {{ l('providers', 'fournisseurs') }}</span>
+            <span class="text-[16px] text-rust-light">🌐</span>
+          </div>
+          <div class="font-code-inline font-headline-md text-headline-md text-text-primary">3</div>
+          <span class="font-body-sm text-body-sm text-text-muted">Google · Apple · GitHub</span>
+        </div>
+        <div class="flex flex-col justify-between gap-2 rounded-xl border border-steel-accent bg-charcoal-surface p-4">
+          <div class="flex items-center justify-between">
+            <span class="font-label-caps text-label-caps text-text-muted">{{ l('Password hashing', 'Hachage des mots de passe') }}</span>
+            <span class="text-[16px] text-rust-light">🔑</span>
+          </div>
+          <div class="font-code-inline font-headline-md text-headline-md text-text-primary">Argon2id</div>
+          <span class="font-body-sm text-body-sm text-text-muted">{{ l('memory-hard', 'résistant mémoire') }}</span>
+        </div>
+        <div class="flex flex-col justify-between gap-2 rounded-xl border border-steel-accent bg-charcoal-surface p-4">
+          <div class="flex items-center justify-between">
+            <span class="font-label-caps text-label-caps text-text-muted">{{ l('Sessions', 'Sessions') }}</span>
+            <span class="text-[16px] text-amber-spark">🎫</span>
+          </div>
+          <div class="font-code-inline font-headline-md text-headline-md text-text-primary">JWT</div>
+          <span class="font-body-sm text-body-sm text-text-muted">{{ l('access + refresh, device tracked', 'access + refresh, suivi par appareil') }}</span>
+        </div>
+      </section>
+
+      <!-- 4. Deux colonnes : Providers + API reference -->
+      <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+        <!-- Providers -->
+        <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md xl:col-span-5">
+          <div class="mb-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="text-[18px] text-amber-spark">🌐</span>
+              <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Sign-in Providers', 'Fournisseurs de connexion') }}</h2>
+            </div>
+            <span class="font-label-caps text-label-caps uppercase text-emerald-400">{{ l('Built-in', 'Intégrés') }}</span>
+          </div>
+          <div class="flex flex-col gap-2">
+            <div
+              v-for="p in providers"
+              :key="p.name"
+              class="flex items-center justify-between rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
+            >
+              <div class="flex items-center gap-2.5">
+                <span class="text-[15px]">{{ p.icon }}</span>
+                <div>
+                  <div class="font-medium font-body-sm text-body-sm text-text-primary">{{ p.name }}</div>
+                  <code class="font-code-inline text-[11px] text-text-muted">{{ p.endpoint }}</code>
+                </div>
+              </div>
+              <span class="rounded bg-emerald-400/15 px-1.5 py-0.5 font-label-caps text-[10px] uppercase text-emerald-400">
+                {{ l('Available', 'Disponible') }}
+              </span>
+            </div>
+          </div>
+          <p class="mt-3 font-body-sm text-[11px] text-text-muted">
+            {{
+              l('Providers are enabled by setting the OAuth client id/secret env vars (GOOGLE_*, APPLE_*, GITHUB_*) on the server.',
+                'Les fournisseurs s’activent en définissant les variables d’environnement OAuth (GOOGLE_*, APPLE_*, GITHUB_*) sur le serveur.')
+            }}
+          </p>
+        </section>
+
+        <!-- API reference -->
+        <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md xl:col-span-7">
+          <div class="mb-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="text-[18px] text-rust-light">📨</span>
+              <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Authentication API Reference', 'Référence API Authentification') }}</h2>
+            </div>
+            <span class="font-label-caps text-label-caps text-text-muted">/v1/auth/*</span>
+          </div>
+          <div class="flex flex-col gap-2">
+            <div
+              v-for="ref in apiRefs"
+              :key="ref.path + ref.method"
+              class="flex items-center justify-between gap-3 rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
+            >
+              <div class="flex min-w-0 items-center gap-2.5">
+                <span
+                  class="shrink-0 rounded px-2 py-0.5 font-code-inline text-[10px] font-semibold uppercase"
+                  :class="methodColor[ref.method] ?? 'bg-charcoal-base text-text-muted'"
+                >{{ ref.method }}</span>
+                <code class="truncate font-code-inline font-body-sm text-text-primary">{{ ref.path }}</code>
+              </div>
+              <span class="shrink-0 text-right font-body-sm text-[11px] text-text-muted">{{ ref.description }}</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 5. Flux d'authentification -->
+      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+        <div class="mb-3 flex items-center gap-2.5">
+          <span class="text-[18px] text-amber-spark">⚡</span>
+          <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Authentication Flow', 'Flux d’authentification') }}</h2>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
+          <div v-for="f in authFlow" :key="f.step" class="rounded-lg border border-steel-accent/60 bg-code-surface p-3">
+            <div class="font-code-inline text-[10px] uppercase text-amber-spark">{{ f.step }}</div>
+            <div class="mt-1 font-medium font-body-sm text-body-sm text-text-primary">{{ f.title }}</div>
+            <div class="mt-1 font-body-sm text-[11px] text-text-muted">{{ f.text }}</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. curl exemples -->
+      <section class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div class="overflow-hidden rounded-lg border border-steel-accent bg-code-surface">
+          <div class="flex items-center justify-between border-b border-steel-accent bg-charcoal-base px-3 py-2">
+            <span class="font-code-inline text-[11px] text-text-muted">curl — POST /v1/auth/login</span>
+            <button
+              type="button"
+              class="flex items-center gap-1.5 rounded border border-steel-accent bg-charcoal-surface px-2.5 py-1 font-label-md text-label-md text-text-primary transition-colors hover:border-rust-core"
+              @click="copyText('login', loginCurl)"
+            >
+              <span class="font-code-inline text-[12px] text-amber-spark">{{ copiedKey === 'login' ? '✓' : '⧉' }}</span>
+              {{ copiedKey === 'login' ? l('Copied', 'Copié') : l('Copy', 'Copier') }}
+            </button>
+          </div>
+          <pre class="overflow-x-auto p-3 font-code-inline font-body-sm text-body-sm text-text-primary">{{ loginCurl }}</pre>
+        </div>
+        <div class="overflow-hidden rounded-lg border border-steel-accent bg-code-surface">
+          <div class="flex items-center justify-between border-b border-steel-accent bg-charcoal-base px-3 py-2">
+            <span class="font-code-inline text-[11px] text-text-muted">curl — GET /v1/auth/sessions</span>
+            <button
+              type="button"
+              class="flex items-center gap-1.5 rounded border border-steel-accent bg-charcoal-surface px-2.5 py-1 font-label-md text-label-md text-text-primary transition-colors hover:border-rust-core"
+              @click="copyText('sessions', sessionCurl)"
+            >
+              <span class="font-code-inline text-[12px] text-amber-spark">{{ copiedKey === 'sessions' ? '✓' : '⧉' }}</span>
+              {{ copiedKey === 'sessions' ? l('Copied', 'Copié') : l('Copy', 'Copier') }}
+            </button>
+          </div>
+          <pre class="overflow-x-auto p-3 font-code-inline font-body-sm text-body-sm text-text-primary">{{ sessionCurl }}</pre>
+        </div>
+      </section>
+
+      <!-- 7. CLI -->
+      <section class="flex flex-col gap-3 rounded-xl border border-steel-accent bg-code-surface p-5">
+        <div class="flex items-center gap-2">
+          <span class="h-2 w-2 rounded-full bg-amber-spark" />
+          <span class="font-label-caps text-label-caps text-text-muted">CLI QUICK-CHECK</span>
+        </div>
+        <pre class="overflow-x-auto font-code-inline font-body-sm text-body-sm text-text-primary"><span class="text-rust-light">$</span> corten auth users --project {{ activeProject?.name || 'my-project' }} --limit 20</pre>
+      </section>
+    </template>
   </div>
 </template>
