@@ -2,6 +2,7 @@
 const route = useRoute()
 const { l } = useI18n()
 const {
+  isAdminAccount,
   isAuthenticated,
   developerEmail,
   initials,
@@ -27,6 +28,14 @@ const {
 // Photo de profil dans la topbar — rafraîchie à l'init et à chaque reconnexion.
 watch(() => isAuthenticated.value, (v) => {
   if (v) refreshAvatar()
+}, { immediate: true })
+
+// Rôles exclusifs : un compte ADMIN n'a pas accès à la console développeur
+// (le backend refuse de toute façon création de projet etc. → 403).
+watch([isAuthenticated, isAdminAccount], ([auth, admin]) => {
+  if (auth && admin && route.path.startsWith('/console/admin') === false) {
+    navigateTo('/console/admin')
+  }
 }, { immediate: true })
 
 const switcherOpen = ref(false)
