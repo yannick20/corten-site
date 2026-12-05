@@ -153,9 +153,14 @@ export function useConsole() {
   // à chaque refresh pour forcer le rechargement après un changement.
   const avatarUrl = useState<string | null>('console-avatar-url', () => null)
 
+  // Rôle exclusif du compte : true = ADMIN (équipe Corten) — la partie
+  // développeur est bloquée côté backend ; false = développeur.
+  const isAdminAccount = useState<boolean>('console-is-admin', () => false)
+
   const refreshAvatar = async () => {
     if (!token.value) {
       avatarUrl.value = null
+      isAdminAccount.value = false
       return
     }
     try {
@@ -165,6 +170,7 @@ export function useConsole() {
         avatarUrl.value = d.avatar_url
           ? `${apiBase.value}/console/profile/avatar?t=${Date.now()}`
           : null
+        isAdminAccount.value = d.is_admin === true
       }
     } catch {
       /* keep previous */
@@ -555,6 +561,7 @@ export function useConsole() {
     sessions,
     health,
     avatarUrl,
+    isAdminAccount,
     refreshAvatar,
     upgradeModalOpen,
     kyc,
