@@ -491,9 +491,8 @@ const isolationRules = [
           </div>
         </div>
       </section>
-      <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
-        <!-- Présence -->
-        <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md xl:col-span-5">
+      <!-- Présence -->
+      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
           <div class="mb-4 flex items-center gap-2.5">
             <span class="text-[18px] text-amber-spark">◉</span>
             <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Presence', 'Présence') }}</h2>
@@ -524,35 +523,7 @@ const isolationRules = [
                 'Réponse : [{ user_id, online }] — les ids hors projet sont silencieusement ignorés.')
             }}
           </p>
-        </section>
-
-        <!-- Référence API -->
-        <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md xl:col-span-7">
-          <div class="mb-4 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-              <span class="text-[18px] text-rust-light">📨</span>
-              <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Messaging API Reference', 'Référence API Messagerie') }}</h2>
-            </div>
-            <span class="font-label-caps text-label-caps text-text-muted">{{ l('api_key + user JWT required', 'api_key + JWT utilisateur requis') }}</span>
-          </div>
-          <div class="flex flex-col gap-2">
-            <div
-              v-for="ref in apiRefs"
-              :key="ref.path + ref.method"
-              class="flex items-start gap-2.5 rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
-            >
-              <span
-                class="shrink-0 rounded px-2 py-0.5 font-code-inline text-[10px] font-semibold uppercase"
-                :class="methodColor[ref.method] ?? 'bg-charcoal-base text-text-muted'"
-              >{{ ref.method }}</span>
-              <div class="flex min-w-0 flex-col gap-0.5">
-                <code class="truncate font-code-inline font-body-sm text-text-primary">{{ ref.path }}</code>
-                <span class="font-body-sm text-[11px] text-text-muted">{{ ref.description }}</span>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
+      </section>
 
       <!-- 4. Canal temps réel conv:{id} -->
       <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
