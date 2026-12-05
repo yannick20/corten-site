@@ -2,12 +2,17 @@
 definePageMeta({ layout: 'console' })
 
 const { l } = useI18n()
-const { apiBase, activeProject, isAuthenticated, usage } = useConsole()
+const { activeProject, isAuthenticated, usage } = useConsole()
 
 useHead({ title: computed(() => l('Presence & Private Messaging — Corten Console', 'Présence & Messagerie privée — Console Corten')) })
 
 // ---------------------------------------------------------------------------
-// Référence API (copiables)
+// Users (compteur réel depuis usage)
+// ---------------------------------------------------------------------------
+const usersCount = computed(() => usage.value?.users ?? 0)
+
+// ---------------------------------------------------------------------------
+// Référence API (endpoints réels — messaging.rs)
 // ---------------------------------------------------------------------------
 interface ApiRef {
   method: string
@@ -19,37 +24,37 @@ const apiRefs = computed<ApiRef[]>(() => [
   {
     method: 'POST',
     path: '/v1/conversations',
-    description: l('Create a conversation (participants = user uuids).', 'Crée une conversation (participants = uuids utilisateurs).'),
+    description: l('Create a conversation — min 2 participants (project users), sender auto-added.', 'Crée une conversation — min 2 participants (users du projet), émetteur ajouté automatiquement.'),
   },
   {
     method: 'GET',
     path: '/v1/conversations',
-    description: l('List conversations where the authenticated user is a participant.', 'Liste les conversations dont l’utilisateur authentifié est participant.'),
+    description: l('Conversations where the authenticated user is a participant (JSONB containment).', 'Conversations dont l’utilisateur authentifié est participant (containment JSONB).'),
   },
   {
     method: 'POST',
     path: '/v1/conversations/{id}/messages',
-    description: l('Send a private message to the conversation.', 'Envoie un message privé dans la conversation.'),
+    description: l('Send a message — persisted + broadcast in realtime + push trigger (cloud).', 'Envoie un message — persisté + diffusion temps réel + déclencheur push (cloud).'),
   },
   {
     method: 'GET',
     path: '/v1/conversations/{id}/messages',
-    description: l('List the messages of the conversation.', 'Liste les messages de la conversation.'),
+    description: l('History — cursor pagination ?limit= (1-200) & ?before=<created_at>.', 'Historique — pagination curseur ?limit= (1-200) & ?before=<created_at>.'),
   },
   {
     method: 'GET',
-    path: '/v1/presence?user_ids=…',
-    description: l('Presence of users — online state from the realtime hub (project-isolated).', 'Présence des utilisateurs — état en ligne depuis le hub temps réel (isolé par projet).'),
+    path: '/v1/presence?user_ids=a,b',
+    description: l('Online state from the WS hub — unknown ids are silently reported offline.', 'État en ligne depuis le hub WS — les ids inconnus sont silencieusement hors ligne.'),
   },
   {
     method: 'POST',
     path: '/v1/conversations/{id}/read',
-    description: l('Mark the conversation as read up to now.', 'Marque la conversation comme lue jusqu’à maintenant.'),
+    description: l('Mark read — sets delivered_at/read_at, broadcasts a `receipt` event.', 'Marque lu — pose delivered_at/read_at, diffuse un événement `receipt`.'),
   },
   {
     method: 'GET',
     path: '/v1/conversations/{id}/receipts',
-    description: l('Delivery / read receipts per participant.', 'Accusés de livraison / lecture par participant.'),
+    description: l('Delivery / read receipts — only for messages YOU sent.', 'Accusés de livraison / lecture — uniquement pour VOS propres messages.'),
   },
 ])
 
@@ -58,6 +63,9 @@ const methodColor: Record<string, string> = {
   GET: 'bg-rust-core/15 text-rust-light',
 }
 
+// ---------------------------------------------------------------------------
+// Snippets (copiables)
+// ---------------------------------------------------------------------------
 const sendCurl = computed(() => {
   const proj = activeProject.value?.name || 'my-project'
   return `curl -X POST https://api.corten.dev/v1/conversations \\
@@ -69,6 +77,30 @@ const sendCurl = computed(() => {
 const presenceCurl = computed(() =>
   `curl "https://api.corten.dev/v1/presence?user_ids=<usr_a>,<usr_b>" \\\n  -H "Authorization: Bearer <user_jwt>"`,
 )
+
+const wsSnippet = computed(() => {
+  const proj = activeProject.value?.name || 'my-project'
+  return `// ${proj} — realtime channel of a conversation: conv:{conversation_id}
+const ws = new WebSocket("wss://api.corten.dev/v1/realtime?token=<user_jwt>");
+
+ws.onopen = () => {
+  ws.send(JSON.stringify({
+    type: "subscribe",
+    collections: ["conv:<conversation_id>"]
+  }));
+};
+
+ws.onmessage = (event) => {
+  const evt = JSON.parse(event.data);
+  if (evt.op === "message") {
+    // evt.doc: { id, conversation_id, sender_id, data, created_at }
+    render(evt.doc);
+  } else if (evt.op === "receipt") {
+    // evt.doc: { user_id, marked, read_at } — someone read up to now
+    showReadReceipt(evt.doc);
+  }
+};`
+})
 
 // ---------------------------------------------------------------------------
 // Copies
@@ -83,9 +115,52 @@ async function copyText(key: string, text: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Documents + users (nb réaliste depuis usage)
+// Flux temps réel (réel : pg_notify → hub → conv:{id} + push trigger)
 // ---------------------------------------------------------------------------
-const usersCount = computed(() => usage.value?.users ?? 0)
+const flow = [
+  {
+    step: '1',
+    title: l('Client sends message', 'Le client envoie le message'),
+    text: 'POST /v1/conversations/{id}/messages',
+  },
+  {
+    step: '2',
+    title: l('Persisted in PostgreSQL', 'Persisté dans PostgreSQL'),
+    text: l('messages table — project isolated, participant verified', 'table messages — isolé par projet, participant vérifié'),
+  },
+  {
+    step: '3',
+    title: l('pg_notify → hub → conv:{id}', 'pg_notify → hub → conv:{id}'),
+    text: l('op "message" broadcast to subscribed participants', 'op « message » diffusé aux participants abonnés'),
+  },
+  {
+    step: '4',
+    title: l('Push trigger + receipts', 'Déclencheur push + accusés'),
+    text: l('Push to participants (excluding sender, cloud) — POST /read broadcasts op "receipt"', 'Push aux participants (hors émetteur, cloud) — POST /read diffuse op « receipt »'),
+  },
+]
+
+// ---------------------------------------------------------------------------
+// Règles d'isolation (réelles dans messaging.rs)
+// ---------------------------------------------------------------------------
+const isolationRules = [
+  {
+    icon: '🔒',
+    text: l('Only PARTICIPANTS access a conversation — everything filtered by project_id.', 'Seuls les PARTICIPANTS accèdent à une conversation — tout filtré par project_id.'),
+  },
+  {
+    icon: '🎭',
+    text: l('Non-participants get 404 (not 403) — the existence of a conversation is never revealed.', 'Les non-participants reçoivent 404 (pas 403) — l’existence d’une conversation n’est jamais révélée.'),
+  },
+  {
+    icon: '👥',
+    text: l('Sender is auto-added on creation; all participants must be users of the project.', 'L’émetteur est ajouté automatiquement ; tous les participants doivent être des users du projet.'),
+  },
+  {
+    icon: '🛰',
+    text: l('Presence resolves only YOUR project users — foreign ids silently offline.', 'La présence ne résout que les users de VOTRE projet — les ids étrangers silencieusement hors ligne.'),
+  },
+]
 </script>
 
 <template>
@@ -104,8 +179,8 @@ const usersCount = computed(() => usage.value?.users ?? 0)
       </div>
       <p class="max-w-2xl font-body-md text-body-md text-text-muted">
         {{
-          l('User-to-user private conversations with delivery / read receipts, and live presence powered by the WebSocket hub — all project-isolated.',
-            'Conversations privées entre utilisateurs avec accusés de livraison / lecture, et présence en direct via le hub WebSocket — le tout isolé par projet.')
+          l('User-to-user private conversations persisted in PostgreSQL, broadcast in realtime on the conv:{id} channel, with delivery / read receipts and live presence — all participant- and project-isolated.',
+            'Conversations privées entre utilisateurs persistées dans PostgreSQL, diffusées en temps réel sur le canal conv:{id}, avec accusés de livraison / lecture et présence en direct — le tout isolé par participant et par projet.')
         }}
       </p>
     </section>
@@ -134,11 +209,13 @@ const usersCount = computed(() => usage.value?.users ?? 0)
             <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
             <span class="font-label-caps text-label-caps uppercase text-emerald-400">{{ l('Messaging engine active', 'Moteur de messagerie actif') }}</span>
           </div>
-          <span class="font-body-sm font-code-inline text-body-sm text-text-muted">
+          <span class="font-code-inline font-body-sm text-body-sm text-text-muted">
             {{ usersCount.toLocaleString() }} {{ l('users registered', 'utilisateurs enregistrés') }}
           </span>
           <span class="text-steel-accent">•</span>
-          <span class="font-body-sm text-body-sm text-text-muted">PostgreSQL · participants JSONB</span>
+          <span class="font-code-inline font-body-sm text-body-sm text-text-muted">PostgreSQL · participants JSONB <code class="text-amber-spark">@></code></span>
+          <span class="text-steel-accent">•</span>
+          <span class="font-code-inline font-body-sm text-body-sm text-text-muted">canal <code class="text-amber-spark">conv:{id}</code></span>
         </div>
         <div class="flex items-center gap-2">
           <span class="rounded border border-steel-accent bg-surface-dim px-2.5 py-0.5 font-label-caps text-label-caps uppercase text-text-primary">
@@ -157,8 +234,8 @@ const usersCount = computed(() => usage.value?.users ?? 0)
           </div>
           <p class="mb-4 font-body-md text-body-md text-text-muted">
             {{
-              l('A user is online while a WebSocket is open under their identity. Presence resolves only users of YOUR project — unknown ids are silently reported offline (project isolation).',
-                'Un utilisateur est en ligne tant qu’un WebSocket est ouvert sous son identité. La présence ne résout que les utilisateurs de VOTRE projet — les ids inconnus sont silencieusement hors ligne (isolation par projet).')
+              l('A user is online while a WebSocket is open under their identity — truth comes from the realtime hub (in-memory, V1 mono-instance). Presence resolves only users of YOUR project: unknown ids are absent from the response, never "online".',
+                'Un utilisateur est en ligne tant qu’un WebSocket est ouvert sous son identité — la vérité vient du hub temps réel (en mémoire, V1 mono-instance). La présence ne résout que les users de VOTRE projet : les ids inconnus sont absents de la réponse, jamais « en ligne ».')
             }}
           </p>
           <div class="overflow-hidden rounded-lg border border-steel-accent bg-code-surface">
@@ -177,8 +254,8 @@ const usersCount = computed(() => usage.value?.users ?? 0)
           </div>
           <p class="mt-2 font-body-sm text-[11px] text-text-muted">
             {{
-              l('Response: [{ user_id, online, last_seen? }] — only ids belonging to the project are resolved.',
-                'Réponse : [{ user_id, online, last_seen? }] — seuls les ids appartenant au projet sont résolus.')
+              l('Response: [{ user_id, online }] — ids outside the project are silently ignored.',
+                'Réponse : [{ user_id, online }] — les ids hors projet sont silencieusement ignorés.')
             }}
           </p>
         </section>
@@ -190,38 +267,62 @@ const usersCount = computed(() => usage.value?.users ?? 0)
               <span class="text-[18px] text-rust-light">📨</span>
               <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Messaging API Reference', 'Référence API Messagerie') }}</h2>
             </div>
-            <span class="font-label-caps text-label-caps text-text-muted">{{ l('user JWT required', 'JWT utilisateur requis') }}</span>
+            <span class="font-label-caps text-label-caps text-text-muted">{{ l('api_key + user JWT required', 'api_key + JWT utilisateur requis') }}</span>
           </div>
           <div class="flex flex-col gap-2">
             <div
               v-for="ref in apiRefs"
               :key="ref.path + ref.method"
-              class="flex items-center justify-between gap-3 rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
+              class="flex items-start gap-2.5 rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
             >
-              <div class="flex min-w-0 items-center gap-2.5">
-                <span
-                  class="shrink-0 rounded px-2 py-0.5 font-code-inline text-[10px] font-semibold uppercase"
-                  :class="methodColor[ref.method] ?? 'bg-charcoal-base text-text-muted'"
-                >{{ ref.method }}</span>
+              <span
+                class="shrink-0 rounded px-2 py-0.5 font-code-inline text-[10px] font-semibold uppercase"
+                :class="methodColor[ref.method] ?? 'bg-charcoal-base text-text-muted'"
+              >{{ ref.method }}</span>
+              <div class="flex min-w-0 flex-col gap-0.5">
                 <code class="truncate font-code-inline font-body-sm text-text-primary">{{ ref.path }}</code>
+                <span class="font-body-sm text-[11px] text-text-muted">{{ ref.description }}</span>
               </div>
-              <span class="shrink-0 text-right font-body-sm text-[11px] text-text-muted">{{ ref.description }}</span>
             </div>
           </div>
-          <p class="mt-3 font-body-sm text-[11px] text-text-muted">
-            {{
-              l('All endpoints require a project api_key AND an end-user JWT — the messaging is scoped to the authenticated user (participant isolation).',
-                'Tous les endpoints exigent une api_key projet ET un JWT utilisateur final — la messagerie est scoppée sur l’utilisateur authentifié (isolation par participant).')
-            }}
-          </p>
         </section>
       </div>
 
-      <!-- 4. Exemple création conversation -->
+      <!-- 4. Canal temps réel conv:{id} -->
       <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
         <div class="mb-4 flex items-center justify-between">
           <div class="flex items-center gap-2.5">
             <span class="text-[18px] text-rust-light">⌨</span>
+            <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Realtime Channel: conv:{id}', 'Canal temps réel : conv:{id}') }}</h2>
+          </div>
+          <button
+            type="button"
+            class="flex items-center gap-1.5 rounded border border-steel-accent bg-charcoal-surface px-2.5 py-1 font-label-md text-label-md text-text-primary transition-colors hover:border-rust-core"
+            @click="copyText('ws', wsSnippet)"
+          >
+            <span class="font-code-inline text-[12px] text-amber-spark">{{ copiedKey === 'ws' ? '✓' : '⧉' }}</span>
+            {{ copiedKey === 'ws' ? l('Copied', 'Copié') : l('Copy', 'Copier') }}
+          </button>
+        </div>
+        <div class="overflow-hidden rounded-lg border border-steel-accent bg-code-surface">
+          <div class="border-b border-steel-accent bg-charcoal-base px-3 py-2">
+            <span class="font-code-inline text-[11px] text-text-muted">JavaScript — {{ l('subscribe to a conversation', 's’abonner à une conversation') }}</span>
+          </div>
+          <pre class="overflow-x-auto p-4 font-code-inline font-body-sm text-body-sm text-text-primary">{{ wsSnippet }}</pre>
+        </div>
+        <p class="mt-2 font-body-sm text-[11px] text-text-muted">
+          {{
+            l('Two event ops on the channel: "message" (new message) and "receipt" (a participant marked the conversation read). Same WebSocket hub as the Database realtime — subscribe with the conversation channel instead of a collection.',
+              'Deux op d’événements sur le canal : « message » (nouveau message) et « receipt » (un participant a marqué la conversation lue). Même hub WebSocket que le temps réel Database — abonnez-vous au canal de la conversation au lieu d’une collection.')
+          }}
+        </p>
+      </section>
+
+      <!-- 5. Exemple création conversation -->
+      <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+        <div class="mb-4 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="text-[18px] text-amber-spark">➕</span>
             <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Create a Conversation (curl)', 'Créer une conversation (curl)') }}</h2>
           </div>
           <button
@@ -239,37 +340,84 @@ const usersCount = computed(() => usage.value?.users ?? 0)
           </div>
           <pre class="overflow-x-auto p-4 font-code-inline font-body-sm text-body-sm text-text-primary">{{ sendCurl }}</pre>
         </div>
+        <p class="mt-2 font-body-sm text-[11px] text-text-muted">
+          {{
+            l('Validation: at least 2 DISTINCT participants, all users of the project — the sender is added automatically (deduplicated).',
+              'Validation : au moins 2 participants DISTINCTS, tous users du projet — l’émetteur est ajouté automatiquement (dédupliqué).')
+          }}
+        </p>
       </section>
 
-      <!-- 5. Flux temps réel -->
+      <!-- 6. Flux temps réel -->
       <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
         <div class="mb-3 flex items-center gap-2.5">
           <span class="text-[18px] text-amber-spark">⚡</span>
           <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Realtime Delivery Flow', 'Flux de diffusion temps réel') }}</h2>
         </div>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
-          <div class="rounded-lg border border-steel-accent/60 bg-code-surface p-3">
-            <div class="font-code-inline text-[10px] uppercase text-amber-spark">1</div>
-            <div class="mt-1 font-body-sm text-body-sm text-text-primary">{{ l('Client sends message', 'Le client envoie le message') }}</div>
-            <div class="mt-1 font-body-sm text-[11px] text-text-muted">POST /v1/conversations/{id}/messages</div>
-          </div>
-          <div class="rounded-lg border border-steel-accent/60 bg-code-surface p-3">
-            <div class="font-code-inline text-[10px] uppercase text-amber-spark">2</div>
-            <div class="mt-1 font-body-sm text-body-sm text-text-primary">{{ l('Persisted in PostgreSQL', 'Persisté dans PostgreSQL') }}</div>
-            <div class="mt-1 font-body-sm text-[11px] text-text-muted">{{ l('messages table — project isolated', 'table messages — isolé par projet') }}</div>
-          </div>
-          <div class="rounded-lg border border-steel-accent/60 bg-code-surface p-3">
-            <div class="font-code-inline text-[10px] uppercase text-amber-spark">3</div>
-            <div class="mt-1 font-body-sm text-body-sm text-text-primary">{{ l('Broadcast to participants', 'Diffusion aux participants') }}</div>
-            <div class="mt-1 font-body-sm text-[11px] text-text-muted">{{ l('WebSocket hub — presence-aware', 'hub WebSocket — avec présence') }}</div>
-          </div>
-          <div class="rounded-lg border border-steel-accent/60 bg-code-surface p-3">
-            <div class="font-code-inline text-[10px] uppercase text-amber-spark">4</div>
-            <div class="mt-1 font-body-sm text-body-sm text-text-primary">{{ l('Receipts updated', 'Accusés mis à jour') }}</div>
-            <div class="mt-1 font-body-sm text-[11px] text-text-muted">GET /v1/conversations/{id}/receipts</div>
+          <div v-for="f in flow" :key="f.step" class="rounded-lg border border-steel-accent/60 bg-code-surface p-3">
+            <div class="font-code-inline text-[10px] uppercase text-amber-spark">{{ f.step }}</div>
+            <div class="mt-1 font-medium font-body-sm text-body-sm text-text-primary">{{ f.title }}</div>
+            <div class="mt-1 font-body-sm text-[11px] text-text-muted">{{ f.text }}</div>
           </div>
         </div>
       </section>
+
+      <!-- 7. Isolation & receipts -->
+      <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+        <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+          <div class="mb-3 flex items-center gap-2.5">
+            <span class="text-[18px] text-amber-spark">🛡</span>
+            <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Isolation Rules', 'Règles d’isolation') }}</h2>
+          </div>
+          <div class="flex flex-col gap-2">
+            <div
+              v-for="(r, i) in isolationRules"
+              :key="i"
+              class="flex items-start gap-2.5 rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
+            >
+              <span class="text-[14px]">{{ r.icon }}</span>
+              <span class="font-body-sm text-body-sm text-text-muted">{{ r.text }}</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+          <div class="mb-3 flex items-center gap-2.5">
+            <span class="text-[18px] text-rust-light">✓✓</span>
+            <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Delivery & Read Receipts', 'Accusés de livraison & lecture') }}</h2>
+          </div>
+          <div class="flex flex-col gap-2 font-body-sm text-body-sm text-text-muted">
+            <div class="rounded-lg border border-steel-accent/60 bg-code-surface p-2.5">
+              <code class="font-code-inline text-amber-spark">POST /v1/conversations/{id}/read</code>
+              <p class="mt-1">
+                {{
+                  l('Sets delivered_at (if absent) + read_at on every message not sent by you, then broadcasts a "receipt" event to participants.',
+                    'Pose delivered_at (si absent) + read_at sur tous les messages qui ne viennent pas de vous, puis diffuse un événement « receipt » aux participants.')
+                }}
+              </p>
+            </div>
+            <div class="rounded-lg border border-steel-accent/60 bg-code-surface p-2.5">
+              <code class="font-code-inline text-amber-spark">GET /v1/conversations/{id}/receipts</code>
+              <p class="mt-1">
+                {{
+                  l('Returns receipts for YOUR OWN messages only — [{ message_id, user_id, delivered_at, read_at }].',
+                    'Renvoie les accusés de VOS propres messages uniquement — [{ message_id, user_id, delivered_at, read_at }].')
+                }}
+              </p>
+            </div>
+            <div class="rounded-lg border border-steel-accent/60 bg-code-surface p-2.5">
+              <code class="font-code-inline text-amber-spark">GET …/messages?limit=50&amp;before=&lt;created_at&gt;</code>
+              <p class="mt-1">
+                {{
+                  l('Cursor pagination, newest first — pass the oldest created_at to load history.',
+                    'Pagination curseur, du plus récent au plus ancien — passez le created_at le plus ancien pour charger l’historique.')
+                }}
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
     </template>
   </div>
 </template>
