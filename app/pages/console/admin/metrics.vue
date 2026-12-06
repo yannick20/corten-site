@@ -9,6 +9,7 @@ useHead({ title: computed(() => l('Usage Metrics — Corten Admin', 'Métriques 
 interface AdminMetric {
   project_id: string
   project_name: string | null
+  plan_code: string | null
   period: string
   requests: number
   documents: number
@@ -82,11 +83,90 @@ interface HistoryPoint {
 const history = ref<HistoryPoint[]>([])
 const globalLoading = ref(false)
 
+// Plans (limites) pour l'inspecteur de quotas + projet sélectionné
+interface AdminPlan {
+  code: string
+  max_requests: number
+  max_documents: number
+  max_storage_bytes: number
+  max_users: number
+  max_pushes: number
+  max_ws_connections: number
+}
+const plans = ref<AdminPlan[]>([])
+const selected = ref<AdminMetric | null>(null)
+
+// Sélecteur de projet (filtre la table via la recherche par nom)
+interface AdminProjectLite {
+  id: string
+  name: string
+}
+const projectOptions = ref<AdminProjectLite[]>([])
+const selectedProjectName = ref('')
+
+async function loadProjectOptions() {
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/admin/projects?per_page=100`)
+    if (res.ok) {
+      const d = (await res.json())?.data ?? {}
+      projectOptions.value = (d.items ?? []).map((p: { name: string }) => ({ id: p.id, name: p.name }))
+    }
+  } catch { /* best-effort */ }
+}
+
+function onProjectFilter(name: string) {
+  selectedProjectName.value = name
+  search.value = name
+  page.value = 1
+  loadMetrics()
+}
+
+function selectProject(m: AdminMetric) {
+  selected.value = m
+}
+
+function planOf(m: AdminMetric | null): AdminPlan | undefined {
+  if (!m?.plan_code) return undefined
+  return plans.value.find((p) => p.code === m.plan_code)
+}
+
+function pct(value: number, max?: number) {
+  if (!max || max <= 0) return 0
+  return Math.min((value / max) * 100, 100)
+}
+
+// Séries doubles (requests rust / pushes ambre) pour le graphique mockup
+const maxRequestsSeries = computed(() => Math.max(...history.value.map((h) => h.requests), 1))
+const maxPushesSeries = computed(() => Math.max(...history.value.map((h) => h.pushes), 1))
+
+function seriesPoints(key: 'requests' | 'pushes', max: number) {
+  const pts = history.value
+  if (pts.length < 2) return { line: '', area: '' }
+  const W = 720
+  const H = 180
+  const line = pts
+    .map((h, i) => {
+      const x = (i / (pts.length - 1)) * W
+      const y = H - (h[key] / max) * (H - 20)
+      return `${x.toFixed(0)},${y.toFixed(0)}`
+    })
+    .join(' L')
+  return { line: `M${line}`, area: `M${line} L${W},${H} L0,${H} Z` }
+}
+
+const requestsSeries = computed(() => seriesPoints('requests', maxRequestsSeries.value))
+const pushesSeries = computed(() => seriesPoints('pushes', maxPushesSeries.value))
+
 async function loadHistory() {
   globalLoading.value = true
   try {
-    const res = await authedFetch(`${apiBase.value}/console/admin/stats/history`)
-    if (res.ok) history.value = (await res.json())?.data ?? []
+    const [r1, r2] = await Promise.all([
+      authedFetch(`${apiBase.value}/console/admin/stats/history`),
+      authedFetch(`${apiBase.value}/console/admin/plans`),
+    ])
+    if (r1.ok) history.value = (await r1.json())?.data ?? []
+    if (r2.ok) plans.value = (await r2.json())?.data ?? []
+    if (history.value.length && !selected.value) selected.value = metrics.value[0] ?? null
   } catch { /* silencieux : les graphiques sont best-effort */ } finally {
     globalLoading.value = false
   }
@@ -126,7 +206,10 @@ const totals = computed(() => ({
   pushes: history.value.reduce((a, h) => a + h.pushes, 0),
 }))
 
-onMounted(loadHistory)
+onMounted(() => {
+  loadHistory()
+  loadProjectOptions()
+})
 </script>
 
 <template>
@@ -154,121 +237,278 @@ onMounted(loadHistory)
         :placeholder="l('Search by project name…', 'Rechercher par nom de projet…')"
         class="w-full max-w-sm rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary placeholder:text-text-muted/50 focus:border-rust-core focus:outline-none"
       >
-      <button
-        type="button"
-        class="cursor-pointer rounded border border-steel-accent bg-code-surface px-2.5 py-1 font-label-sm text-label-sm text-text-muted hover:text-text-primary"
-        @click="loadMetrics"
-      >
-        ⟳ {{ l('Refresh', 'Actualiser') }}
-      </button>
+      <div class="flex items-center gap-2">
+        <select
+          :value="selectedProjectName"
+          class="cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2.5 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
+          :aria-label="l('Filter by project', 'Filtrer par projet')"
+          @change="onProjectFilter(($event.target as HTMLSelectElement).value)"
+        >
+          <option value="">🌐 {{ l('All projects', 'Tous les projets') }}</option>
+          <option v-for="p in projectOptions" :key="p.id" :value="p.name">{{ p.name }}</option>
+        </select>
+        <button
+          type="button"
+          class="cursor-pointer rounded border border-steel-accent bg-code-surface px-2.5 py-1 font-label-sm text-label-sm text-text-muted hover:text-text-primary"
+          @click="loadMetrics"
+        >
+          ⟳ {{ l('Refresh', 'Actualiser') }}
+        </button>
+      </div>
     </section>
 
     <div v-if="error" class="rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">{{ error }}</div>
 
-    <!-- 3. Métriques GLOBALES du système -->
-    <section class="flex flex-col gap-6">
-      <!-- KPI globaux (tous projets confondus) -->
-      <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <div class="flex flex-col gap-1.5 rounded-xl border border-steel-accent bg-charcoal-surface p-4">
-          <span class="font-label-caps text-label-caps text-text-muted">{{ l('Total requests', 'Requêtes totales') }}</span>
-          <span class="font-code-inline font-headline-md text-headline-md text-text-primary">{{ fmtNum(totals.requests) }}</span>
-          <span class="font-body-sm text-[11px] text-text-muted">{{ history.length }} {{ l('periods', 'périodes') }}</span>
+    <!-- 3. KPI globaux -->
+    <section class="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div class="flex flex-col gap-1.5 rounded-xl border border-steel-accent bg-charcoal-surface p-4">
+        <div class="mb-2 flex items-center justify-between">
+          <span class="font-label-md text-label-md text-text-muted">{{ l('Total requests', 'Requêtes totales') }}</span>
+          <span class="text-[14px] text-amber-spark">⚡</span>
         </div>
-        <div class="flex flex-col gap-1.5 rounded-xl border border-steel-accent bg-charcoal-surface p-4">
-          <span class="font-label-caps text-label-caps text-text-muted">{{ l('Total documents', 'Documents totaux') }}</span>
-          <span class="font-code-inline font-headline-md text-headline-md text-text-primary">{{ fmtNum(totals.documents) }}</span>
-          <span class="font-body-sm text-[11px] text-text-muted">JSONB</span>
-        </div>
-        <div class="flex flex-col gap-1.5 rounded-xl border border-steel-accent bg-charcoal-surface p-4">
-          <span class="font-label-caps text-label-caps text-text-muted">{{ l('Peak storage', 'Stockage max') }}</span>
-          <span class="font-code-inline font-headline-md text-headline-md text-text-primary">{{ fmtBytes(totals.storage) }}</span>
-          <span class="font-body-sm text-[11px] text-text-muted">{{ l('single period peak', 'pic d’une période') }}</span>
-        </div>
-        <div class="flex flex-col gap-1.5 rounded-xl border border-steel-accent bg-charcoal-surface p-4">
-          <span class="font-label-caps text-label-caps text-text-muted">{{ l('Total pushes', 'Push totaux') }}</span>
-          <span class="font-code-inline font-headline-md text-headline-md text-text-primary">{{ fmtNum(totals.pushes) }}</span>
-          <span class="font-body-sm text-[11px] text-text-muted">Web Push</span>
-        </div>
+        <div class="font-code-inline font-headline-md text-headline-md text-text-primary">{{ fmtNum(totals.requests) }}</div>
+        <div class="mt-2 font-body-sm text-[11px] text-text-muted">{{ history.length }} {{ l('periods', 'périodes') }}</div>
       </div>
-      <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <!-- Barres globales : métrique commutable par période -->
-        <div class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
-          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-              <span class="text-[18px] text-amber-spark">🌐</span>
-              <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('System usage per period', 'Usage système par période') }}</h2>
+      <div class="flex flex-col gap-1.5 rounded-xl border border-steel-accent bg-charcoal-surface p-4">
+        <div class="mb-2 flex items-center justify-between">
+          <span class="font-label-md text-label-md text-text-muted">{{ l('Total documents', 'Documents totaux') }}</span>
+          <span class="text-[14px] text-text-muted">▦</span>
+        </div>
+        <div class="font-code-inline font-headline-md text-headline-md text-text-primary">{{ fmtNum(totals.documents) }}</div>
+        <div class="mt-2 font-body-sm text-[11px] text-text-muted">JSONB</div>
+      </div>
+      <div class="flex flex-col gap-1.5 rounded-xl border border-steel-accent bg-charcoal-surface p-4">
+        <div class="mb-2 flex items-center justify-between">
+          <span class="font-label-md text-label-md text-text-muted">{{ l('Peak storage', 'Stockage max') }}</span>
+          <span class="text-[14px] text-text-muted">▤</span>
+        </div>
+        <div class="font-code-inline font-headline-md text-headline-md text-text-primary">{{ fmtBytes(totals.storage) }}</div>
+        <div class="mt-2 font-body-sm text-[11px] text-text-muted">{{ l('single period peak', 'pic d’une période') }}</div>
+      </div>
+      <div class="flex flex-col gap-1.5 rounded-xl border border-steel-accent bg-charcoal-surface p-4">
+        <div class="mb-2 flex items-center justify-between">
+          <span class="font-label-md text-label-md text-text-muted">{{ l('Total pushes', 'Push totaux') }}</span>
+          <span class="text-[14px] text-rust-light">🔔</span>
+        </div>
+        <div class="font-code-inline font-headline-md text-headline-md text-text-primary">{{ fmtNum(totals.pushes) }}</div>
+        <div class="mt-2 font-body-sm text-[11px] text-rust-light">Web Push</div>
+      </div>
+    </section>
+
+    <!-- 4. Deux colonnes : trafic global + table sélectionnable / inspecteur quotas -->
+    <section class="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+      <!-- Gauche (8) -->
+      <div class="flex flex-col gap-6 xl:col-span-8">
+        <!-- Graphique SVG double série (mockup : aires rust/ambre + grille) -->
+        <div class="rounded-xl border border-steel-accent bg-charcoal-surface p-5">
+          <div class="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Global traffic & consumption', 'Trafic global & consommation') }}</h2>
+              <p class="mt-0.5 font-body-sm text-body-sm text-text-muted">
+                {{ l('Requests and Web Push aggregated across all projects, per period', 'Requêtes et Web Push agrégés de tous les projets, par période') }}
+              </p>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button
-                v-for="m in METRICS"
-                :key="m.key"
-                type="button"
-                class="cursor-pointer rounded border px-2 py-1 font-label-sm text-label-sm transition-colors"
-                :class="metric === m.key
-                  ? 'border-rust-core bg-rust-core/15 text-rust-light'
-                  : 'border-steel-accent bg-charcoal-base text-text-muted hover:text-text-primary'"
-                @click="metric = m.key"
-              >
-                {{ m.label }}
-              </button>
+            <span class="inline-flex items-center gap-1.5 rounded border border-steel-accent bg-code-surface px-2 py-0.5 font-label-caps text-label-caps text-amber-spark">
+              <span class="h-1.5 w-1.5 rounded-full bg-amber-spark" />
+              LIVE SYNC
+            </span>
+          </div>
+          <!-- Légende -->
+          <div class="mb-4 flex flex-wrap items-center gap-5 font-body-sm text-body-sm">
+            <div class="flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-sm bg-rust-core" />
+              <span class="text-text-primary">{{ l('Requests', 'Requêtes') }}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-sm bg-amber-spark" />
+              <span class="text-text-primary">Web Push</span>
             </div>
           </div>
-          <div v-if="!bars.length" class="rounded bg-code-surface p-4 text-center font-body-sm text-body-sm text-text-muted">
-            {{ l('No usage recorded yet.', 'Aucun usage enregistré pour l’instant.') }}
-          </div>
-          <div v-else class="flex h-48 items-end gap-2">
-            <div
-              v-for="b in bars"
-              :key="b.period"
-              class="flex h-full flex-1 flex-col items-center justify-end gap-1.5"
-            >
-              <span class="font-code-inline text-[11px] text-text-primary">{{ fmtNum(b.value) }}</span>
-              <div
-                class="w-full max-w-14 rounded-t bg-rust-core/80 transition-all duration-300 hover:bg-rust-light"
-                :style="{ height: `${b.heightPct}%` }"
-              />
-              <span class="font-code-inline text-[10px] text-text-muted">{{ b.label }}</span>
+          <div class="rounded-lg border border-steel-accent bg-code-surface p-4">
+            <div v-if="history.length < 2" class="p-4 text-center font-body-sm text-body-sm text-text-muted">
+              {{ l('Need at least 2 periods to draw the chart.', 'Il faut au moins 2 périodes pour tracer le graphique.') }}
+            </div>
+            <div v-else class="relative h-56 w-full">
+              <svg class="h-full w-full overflow-visible" viewBox="0 0 720 200" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="rustGrad" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0%" stop-color="#C0512F" stop-opacity="0.45" />
+                    <stop offset="100%" stop-color="#C0512F" stop-opacity="0.02" />
+                  </linearGradient>
+                  <linearGradient id="amberGrad" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0%" stop-color="#F2A65A" stop-opacity="0.3" />
+                    <stop offset="100%" stop-color="#F2A65A" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+                <line stroke="#4A4A52" stroke-dasharray="3 3" stroke-opacity="0.35" x1="0" x2="720" y1="30" y2="30" />
+                <line stroke="#4A4A52" stroke-dasharray="3 3" stroke-opacity="0.35" x1="0" x2="720" y1="80" y2="80" />
+                <line stroke="#4A4A52" stroke-dasharray="3 3" stroke-opacity="0.35" x1="0" x2="720" y1="130" y2="130" />
+                <line stroke="#4A4A52" stroke-opacity="0.6" x1="0" x2="720" y1="180" y2="180" />
+                <path :d="pushesSeries.area" fill="url(#amberGrad)" />
+                <path :d="pushesSeries.line" fill="none" stroke="#F2A65A" stroke-width="2" vector-effect="non-scaling-stroke" />
+                <path :d="requestsSeries.area" fill="url(#rustGrad)" />
+                <path :d="requestsSeries.line" fill="none" stroke="#E8734A" stroke-width="2.5" vector-effect="non-scaling-stroke" />
+              </svg>
+            </div>
+            <div class="mt-2 flex items-center justify-between font-code-inline font-body-sm text-[11px] text-text-muted">
+              <span v-for="b in bars" :key="b.period">{{ b.label }}</span>
             </div>
           </div>
         </div>
 
-        <!-- Courbe globale : requêtes dans le temps -->
-        <div class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
-          <div class="mb-4 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-              <span class="text-[18px] text-rust-light">📈</span>
-              <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Global requests trend', 'Tendance globale des requêtes') }}</h2>
+        <!-- Table top projets (lignes sélectionnables) -->
+        <div class="overflow-hidden rounded-xl border border-steel-accent bg-charcoal-surface">
+          <div class="flex items-center justify-between border-b border-steel-accent px-5 py-4">
+            <div>
+              <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Top projects by usage', 'Top projets par usage') }}</h2>
+              <p class="mt-0.5 font-body-sm text-body-sm text-text-muted">
+                {{ l('Select a row to inspect its quota utilization', 'Sélectionnez une ligne pour inspecter son utilisation de quota') }}
+              </p>
             </div>
-            <span class="font-code-inline text-[11px] text-text-muted">max {{ fmtNum(lineMax) }}</span>
+            <span class="font-code-inline font-body-sm text-body-sm text-text-muted">
+              {{ l('page', 'page') }} {{ page }}/{{ pages }} · {{ total }} {{ l('projects', 'projets') }}
+            </span>
           </div>
-          <div v-if="history.length < 2" class="rounded bg-code-surface p-4 text-center font-body-sm text-body-sm text-text-muted">
-            {{ l('Need at least 2 periods to draw the trend.', 'Il faut au moins 2 périodes pour tracer la tendance.') }}
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr class="border-b border-steel-accent bg-charcoal-base font-label-caps text-label-caps uppercase text-text-muted">
+                  <th class="px-4 py-3">{{ l('Project', 'Projet') }}</th>
+                  <th class="px-4 py-3">{{ l('Requests', 'Requêtes') }}</th>
+                  <th class="px-4 py-3">{{ l('Documents', 'Documents') }}</th>
+                  <th class="px-4 py-3">{{ l('Storage', 'Stockage') }}</th>
+                  <th class="px-4 py-3">{{ l('Quota req.', 'Quota req.') }}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-steel-accent font-body-md text-body-md">
+                <tr
+                  v-for="m in metrics"
+                  :key="m.project_id"
+                  class="cursor-pointer transition-colors"
+                  :class="selected?.project_id === m.project_id
+                    ? 'border-l-2 border-l-rust-core bg-charcoal-base'
+                    : 'hover:bg-charcoal-base'"
+                  @click="selectProject(m)"
+                >
+                  <td class="px-4 py-3">
+                    <div class="font-semibold" :class="selected?.project_id === m.project_id ? 'text-rust-light' : 'text-text-primary'">
+                      {{ m.project_name || m.project_id.slice(0, 8) }}
+                    </div>
+                    <code class="font-code-inline text-[11px] text-text-muted">{{ m.project_id.slice(0, 10) }}…{{ m.plan_code ? ` · ${m.plan_code}` : '' }}</code>
+                  </td>
+                  <td class="px-4 py-3 font-code-inline text-text-primary">{{ fmtNum(m.requests) }}</td>
+                  <td class="px-4 py-3 font-code-inline text-text-muted">{{ fmtNum(m.documents) }}</td>
+                  <td class="px-4 py-3 font-code-inline text-text-muted">{{ fmtBytes(m.storage_bytes) }}</td>
+                  <td class="px-4 py-3">
+                    <div class="flex items-center gap-2.5">
+                      <div class="h-1.5 w-24 overflow-hidden rounded-full border border-steel-accent bg-code-surface">
+                        <div
+                          class="h-full"
+                          :class="pct(m.requests, planOf(m)?.max_requests) >= 90 ? 'bg-rust-light' : 'bg-amber-spark'"
+                          :style="{ width: `${Math.max(pct(m.requests, planOf(m)?.max_requests), 2)}%` }"
+                        />
+                      </div>
+                      <span class="font-code-inline text-body-sm" :class="pct(m.requests, planOf(m)?.max_requests) >= 90 ? 'text-rust-light font-semibold' : 'text-text-primary'">
+                        {{ pct(m.requests, planOf(m)?.max_requests).toFixed(0) }}%
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+                <tr v-if="!metrics.length">
+                  <td colspan="5" class="px-4 py-4 text-center font-body-sm text-body-sm text-text-muted">
+                    {{ l('No usage recorded yet.', 'Aucun usage enregistré pour l’instant.') }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
-          <div v-else class="relative h-48">
-            <svg class="h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="metrics-req-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#E8734A" stop-opacity="0.35" />
-                  <stop offset="100%" stop-color="#E8734A" stop-opacity="0" />
-                </linearGradient>
-              </defs>
-              <polygon points="0,100 {{ linePoints }} 100,100" fill="url(#metrics-req-fill)" />
-              <polyline :points="linePoints" fill="none" stroke="#E8734A" stroke-width="1.5" vector-effect="non-scaling-stroke" />
-            </svg>
-            <div class="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between px-1">
-              <span
-                v-for="h in history"
-                :key="h.period"
-                class="font-code-inline text-[10px] text-text-muted"
-              >{{ new Date(`${h.period}T00:00`).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) }}</span>
+          <AdminPagination :page="page" :pages="pages" :total="total" :per-page="25" @change="(p: number) => { page = p; loadMetrics() }" />
+        </div>
+      </div>
+
+      <!-- Droite (4) : inspecteur quotas du projet sélectionné -->
+      <div class="flex flex-col gap-5 rounded-xl border border-steel-accent bg-charcoal-surface p-5 xl:col-span-4">
+        <div class="flex items-center justify-between border-b border-steel-accent pb-3">
+          <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Quota inspector', 'Inspecteur de quotas') }}</h2>
+          <span class="text-[16px] text-rust-light">⚙</span>
+        </div>
+
+        <template v-if="selected">
+          <div class="rounded-lg border border-rust-core bg-code-surface p-3.5">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold font-label-md text-label-md text-text-primary">
+                {{ selected.project_name || selected.project_id.slice(0, 8) }} · {{ selected.plan_code || l('no plan', 'sans plan') }}
+              </span>
+              <span class="h-2 w-2 animate-pulse rounded-full bg-amber-spark" />
+            </div>
+            <div class="mt-1 font-code-inline font-body-sm text-body-sm text-text-muted">{{ selected.project_id.slice(0, 12) }}…</div>
+          </div>
+
+          <div class="flex flex-col gap-3.5">
+            <div>
+              <div class="mb-1 flex items-center justify-between font-body-sm text-body-sm">
+                <span class="text-text-muted">{{ l('Requests', 'Requêtes') }}</span>
+                <span class="font-code-inline text-text-primary">
+                  {{ fmtNum(selected.requests) }} / {{ fmtNum(planOf(selected)?.max_requests ?? 0) }}
+                </span>
+              </div>
+              <div class="h-1.5 w-full overflow-hidden rounded-full border border-steel-accent bg-code-surface">
+                <div class="h-full bg-rust-light" :style="{ width: `${Math.max(pct(selected.requests, planOf(selected)?.max_requests), 1)}%` }" />
+              </div>
+            </div>
+            <div>
+              <div class="mb-1 flex items-center justify-between font-body-sm text-body-sm">
+                <span class="text-text-muted">{{ l('Documents', 'Documents') }}</span>
+                <span class="font-code-inline text-text-primary">
+                  {{ fmtNum(selected.documents) }} / {{ fmtNum(planOf(selected)?.max_documents ?? 0) }}
+                </span>
+              </div>
+              <div class="h-1.5 w-full overflow-hidden rounded-full border border-steel-accent bg-code-surface">
+                <div class="h-full bg-amber-spark" :style="{ width: `${Math.max(pct(selected.documents, planOf(selected)?.max_documents), 1)}%` }" />
+              </div>
+            </div>
+            <div>
+              <div class="mb-1 flex items-center justify-between font-body-sm text-body-sm">
+                <span class="text-text-muted">{{ l('Storage', 'Stockage') }}</span>
+                <span class="font-code-inline text-text-primary">
+                  {{ fmtBytes(selected.storage_bytes) }} / {{ fmtBytes(planOf(selected)?.max_storage_bytes ?? 0) }}
+                </span>
+              </div>
+              <div class="h-1.5 w-full overflow-hidden rounded-full border border-steel-accent bg-code-surface">
+                <div class="h-full bg-rust-light" :style="{ width: `${Math.max(pct(selected.storage_bytes, planOf(selected)?.max_storage_bytes), 1)}%` }" />
+              </div>
+            </div>
+            <div>
+              <div class="mb-1 flex items-center justify-between font-body-sm text-body-sm">
+                <span class="text-text-muted">{{ l('Users', 'Users') }}</span>
+                <span class="font-code-inline text-text-primary">
+                  {{ fmtNum(selected.users) }} / {{ fmtNum(planOf(selected)?.max_users ?? 0) }}
+                </span>
+              </div>
+              <div class="h-1.5 w-full overflow-hidden rounded-full border border-steel-accent bg-code-surface">
+                <div class="h-full bg-amber-spark" :style="{ width: `${Math.max(pct(selected.users, planOf(selected)?.max_users), 1)}%` }" />
+              </div>
+            </div>
+            <div>
+              <div class="mb-1 flex items-center justify-between font-body-sm text-body-sm">
+                <span class="text-text-muted">WS {{ l('peak', 'pic') }}</span>
+                <span class="font-code-inline text-text-primary">
+                  {{ fmtNum(selected.ws_peak) }} / {{ fmtNum(planOf(selected)?.max_ws_connections ?? 0) }}
+                </span>
+              </div>
+              <div class="h-1.5 w-full overflow-hidden rounded-full border border-steel-accent bg-code-surface">
+                <div class="h-full bg-rust-light" :style="{ width: `${Math.max(pct(selected.ws_peak, planOf(selected)?.max_ws_connections), 1)}%` }" />
+              </div>
             </div>
           </div>
-          <p class="mt-2 font-body-sm text-[11px] text-text-muted">
-            {{ l('All platform projects aggregated — global usage metrics.', 'Tous les projets de la plateforme agrégés — métriques d’usage globales.') }}
+          <p class="font-body-sm text-[11px] text-text-muted">
+            {{ l('Limits come from the project active plan (read-only V1 — quota overrides ship with Billing V2).', 'Limites issues du plan actif du projet (lecture seule V1 — les overrides arriveront avec le Billing V2).') }}
           </p>
+        </template>
+        <div v-else class="rounded bg-code-surface p-4 text-center font-body-sm text-body-sm text-text-muted">
+          {{ l('Select a project row to inspect its quotas.', 'Sélectionnez une ligne projet pour inspecter ses quotas.') }}
         </div>
       </div>
-
     </section>
 
     <!-- 4. Détail par projet -->
