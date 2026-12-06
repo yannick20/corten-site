@@ -19,6 +19,9 @@ interface AdminDeveloper {
 }
 
 const search = ref('')
+const page = ref(1)
+const pages = ref(1)
+const total = ref(0)
 const developers = ref<AdminDeveloper[]>([])
 const loading = ref(false)
 const error = ref<string | null>(null)
@@ -27,8 +30,14 @@ async function loadDevelopers() {
   loading.value = true
   error.value = null
   try {
-    const res = await authedFetch(`${apiBase.value}/console/admin/developers?search=${encodeURIComponent(search.value)}`)
-    if (res.ok) developers.value = (await res.json())?.data ?? []
+    const res = await authedFetch(`${apiBase.value}/console/admin/developers?search=${encodeURIComponent(search.value)}&page=${page.value}&per_page=25`)
+    if (res.ok) {
+        const d = (await res.json())?.data ?? {}
+        developers.value = d.items ?? []
+        page.value = d.page ?? 1
+        pages.value = d.pages ?? 1
+        total.value = d.total ?? 0
+      }
     else error.value = `HTTP ${res.status}`
   } catch {
     error.value = l('Cannot reach Corten server.', 'Impossible de joindre le serveur Corten.')
@@ -40,7 +49,7 @@ onMounted(loadDevelopers)
 let debounce: ReturnType<typeof setTimeout> | undefined
 watch(search, () => {
   clearTimeout(debounce)
-  debounce = setTimeout(loadDevelopers, 400)
+  debounce = setTimeout(() => { page.value = 1; loadDevelopers() }, 400)
 })
 
 function fmtDate(iso: string) {
@@ -134,6 +143,7 @@ function kycBadge(s: string) {
           </tbody>
         </table>
       </div>
+      <AdminPagination :page="page" :pages="pages" :total="total" :per-page="25" @change="(p: number) => { page = p; loadDevelopers() }" />
     </section>
   </div>
 </template>
