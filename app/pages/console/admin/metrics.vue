@@ -67,6 +67,15 @@ function fmtNum(n: number) {
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString(locale.value === 'fr' ? 'fr-FR' : 'en-US')
 }
+
+// ---------------------------------------------------------------------------
+// Graphiques (depuis les items de la page — comparaison entre projets)
+// ---------------------------------------------------------------------------
+const maxRequests = computed(() => Math.max(...metrics.value.map((m) => m.requests), 1))
+const maxStorage = computed(() => Math.max(...metrics.value.map((m) => m.storage_bytes), 1))
+function projName(m: AdminMetric) {
+  return m.project_name || m.project_id.slice(0, 8)
+}
 </script>
 
 <template>
@@ -104,6 +113,61 @@ function fmtDate(iso: string) {
     </section>
 
     <div v-if="error" class="rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">{{ error }}</div>
+
+    <!-- 3. Graphiques comparatifs -->
+    <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <!-- Top projets par requêtes -->
+      <div class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+        <div class="mb-4 flex items-center gap-2.5">
+          <span class="text-[18px] text-amber-spark">🏆</span>
+          <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Requests by project', 'Requêtes par projet') }}</h2>
+        </div>
+        <div v-if="!metrics.length" class="rounded bg-code-surface p-4 text-center font-body-sm text-body-sm text-text-muted">
+          {{ l('No usage recorded yet.', 'Aucun usage enregistré pour l’instant.') }}
+        </div>
+        <div v-else class="flex flex-col gap-2.5">
+          <div v-for="m in metrics" :key="`req-${m.project_id}`" class="flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="truncate font-body-sm text-body-sm text-text-primary">{{ projName(m) }}</span>
+              <span class="font-code-inline font-body-sm text-body-sm text-amber-spark">{{ fmtNum(m.requests) }}</span>
+            </div>
+            <div class="h-1.5 w-full overflow-hidden rounded-full bg-charcoal-base">
+              <div
+                class="h-full rounded-full bg-rust-core transition-all duration-300"
+                :style="{ width: `${Math.max((m.requests / maxRequests) * 100, 2)}%` }"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stockage par projet -->
+      <div class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+        <div class="mb-4 flex items-center gap-2.5">
+          <span class="text-[18px] text-rust-light">💾</span>
+          <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Storage by project', 'Stockage par projet') }}</h2>
+        </div>
+        <div v-if="!metrics.length" class="rounded bg-code-surface p-4 text-center font-body-sm text-body-sm text-text-muted">
+          {{ l('No usage recorded yet.', 'Aucun usage enregistré pour l’instant.') }}
+        </div>
+        <div v-else class="flex flex-col gap-2.5">
+          <div v-for="m in metrics" :key="`sto-${m.project_id}`" class="flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="truncate font-body-sm text-body-sm text-text-primary">{{ projName(m) }}</span>
+              <span class="font-code-inline font-body-sm text-body-sm text-amber-spark">{{ fmtBytes(m.storage_bytes) }}</span>
+            </div>
+            <div class="h-1.5 w-full overflow-hidden rounded-full bg-charcoal-base">
+              <div
+                class="h-full rounded-full bg-amber-spark/80 transition-all duration-300"
+                :style="{ width: `${Math.max((m.storage_bytes / maxStorage) * 100, 2)}%` }"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Table -->
 
     <!-- 3. Table -->
     <section class="overflow-hidden rounded-xl border border-steel-accent bg-charcoal-surface shadow-md">
