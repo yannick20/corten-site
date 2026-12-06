@@ -96,6 +96,31 @@ interface AdminPlan {
 const plans = ref<AdminPlan[]>([])
 const selected = ref<AdminMetric | null>(null)
 
+// Sélecteur de projet (filtre la table via la recherche par nom)
+interface AdminProjectLite {
+  id: string
+  name: string
+}
+const projectOptions = ref<AdminProjectLite[]>([])
+const selectedProjectName = ref('')
+
+async function loadProjectOptions() {
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/admin/projects?per_page=100`)
+    if (res.ok) {
+      const d = (await res.json())?.data ?? {}
+      projectOptions.value = (d.items ?? []).map((p: { name: string }) => ({ id: p.id, name: p.name }))
+    }
+  } catch { /* best-effort */ }
+}
+
+function onProjectFilter(name: string) {
+  selectedProjectName.value = name
+  search.value = name
+  page.value = 1
+  loadMetrics()
+}
+
 function selectProject(m: AdminMetric) {
   selected.value = m
 }
@@ -181,7 +206,10 @@ const totals = computed(() => ({
   pushes: history.value.reduce((a, h) => a + h.pushes, 0),
 }))
 
-onMounted(loadHistory)
+onMounted(() => {
+  loadHistory()
+  loadProjectOptions()
+})
 </script>
 
 <template>
@@ -209,13 +237,24 @@ onMounted(loadHistory)
         :placeholder="l('Search by project name…', 'Rechercher par nom de projet…')"
         class="w-full max-w-sm rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary placeholder:text-text-muted/50 focus:border-rust-core focus:outline-none"
       >
-      <button
-        type="button"
-        class="cursor-pointer rounded border border-steel-accent bg-code-surface px-2.5 py-1 font-label-sm text-label-sm text-text-muted hover:text-text-primary"
-        @click="loadMetrics"
-      >
-        ⟳ {{ l('Refresh', 'Actualiser') }}
-      </button>
+      <div class="flex items-center gap-2">
+        <select
+          :value="selectedProjectName"
+          class="cursor-pointer rounded-lg border border-steel-accent bg-code-surface px-2.5 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
+          :aria-label="l('Filter by project', 'Filtrer par projet')"
+          @change="onProjectFilter(($event.target as HTMLSelectElement).value)"
+        >
+          <option value="">🌐 {{ l('All projects', 'Tous les projets') }}</option>
+          <option v-for="p in projectOptions" :key="p.id" :value="p.name">{{ p.name }}</option>
+        </select>
+        <button
+          type="button"
+          class="cursor-pointer rounded border border-steel-accent bg-code-surface px-2.5 py-1 font-label-sm text-label-sm text-text-muted hover:text-text-primary"
+          @click="loadMetrics"
+        >
+          ⟳ {{ l('Refresh', 'Actualiser') }}
+        </button>
+      </div>
     </section>
 
     <div v-if="error" class="rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">{{ error }}</div>
