@@ -18,6 +18,9 @@ interface AdminSubscription {
 }
 
 const search = ref('')
+const page = ref(1)
+const pages = ref(1)
+const total = ref(0)
 const subscriptions = ref<AdminSubscription[]>([])
 const loading = ref(false)
 const error = ref<string | null>(null)
@@ -26,8 +29,14 @@ async function loadSubscriptions() {
   loading.value = true
   error.value = null
   try {
-    const res = await authedFetch(`${apiBase.value}/console/admin/subscriptions?search=${encodeURIComponent(search.value)}`)
-    if (res.ok) subscriptions.value = (await res.json())?.data ?? []
+    const res = await authedFetch(`${apiBase.value}/console/admin/subscriptions?search=${encodeURIComponent(search.value)}&page=${page.value}&per_page=25`)
+    if (res.ok) {
+        const d = (await res.json())?.data ?? {}
+        subscriptions.value = d.items ?? []
+        page.value = d.page ?? 1
+        pages.value = d.pages ?? 1
+        total.value = d.total ?? 0
+      }
     else error.value = `HTTP ${res.status}`
   } catch {
     error.value = l('Cannot reach Corten server.', 'Impossible de joindre le serveur Corten.')
@@ -39,7 +48,7 @@ onMounted(loadSubscriptions)
 let debounce: ReturnType<typeof setTimeout> | undefined
 watch(search, () => {
   clearTimeout(debounce)
-  debounce = setTimeout(loadSubscriptions, 400)
+  debounce = setTimeout(() => { page.value = 1; loadSubscriptions() }, 400)
 })
 
 function fmtDate(iso: string) {
@@ -128,6 +137,7 @@ function statusBadge(s: string) {
           </tbody>
         </table>
       </div>
+      <AdminPagination :page="page" :pages="pages" :total="total" :per-page="25" @change="(p: number) => { page = p; loadSubscriptions() }" />
     </section>
   </div>
 </template>
