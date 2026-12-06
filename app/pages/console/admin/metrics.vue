@@ -115,14 +115,13 @@ async function loadProjectOptions() {
   } catch { /* best-effort */ }
 }
 
+// Le sélecteur NE touche PAS à la table « Top projets par usage » :
+// il filtre uniquement KPI, graphiques et inspecteur (séries du projet).
 async function onProjectFilter(name: string) {
   selectedProjectName.value = name
-  search.value = name
-  page.value = 1
-  selected.value = null
-  await Promise.all([loadMetrics(), loadHistory(name)])
-  // L'inspecteur suit automatiquement le projet filtré
-  selected.value = metrics.value[0] ?? null
+  await loadHistory(name)
+  const match = metrics.value.find((m) => m.project_name === name)
+  selected.value = match ?? null
 }
 
 function selectProject(m: AdminMetric) {
