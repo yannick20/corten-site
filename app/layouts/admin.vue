@@ -31,6 +31,10 @@ const navItems = computed(() => [
   { to: '/console/admin/developers', icon: '👥', label: l('Developers', 'Développeurs'), exact: true },
   { to: '/console/admin/projects', icon: '▦', label: l('Projects', 'Projets'), exact: true },
   { to: '/console/admin/subscriptions', icon: '💳', label: l('Subscriptions', 'Abonnements'), exact: true },
+  { to: '/console/admin/plans', icon: '📐', label: l('Plans', 'Plans'), exact: true },
+  { to: '/console/admin/inquiries', icon: '📬', label: l('Contact Inquiries', 'Demandes de contact'), exact: true },
+  { to: '/console/admin/statistics', icon: '📈', label: l('Statistics', 'Statistiques'), exact: true },
+  { to: '/console/admin/metrics', icon: '📊', label: l('Usage Metrics', 'Métriques d’usage'), exact: true },
 ])
 
 function isActive(item: { to: string; exact?: boolean }) {
