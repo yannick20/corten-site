@@ -81,6 +81,7 @@ interface HistoryPoint {
 }
 
 const history = ref<HistoryPoint[]>([])
+const projectHistory = ref<HistoryPoint[]>([])
 const globalLoading = ref(false)
 
 // Plans (limites) pour l'inspecteur de quotas + projet sélectionné
@@ -114,11 +115,14 @@ async function loadProjectOptions() {
   } catch { /* best-effort */ }
 }
 
-function onProjectFilter(name: string) {
+async function onProjectFilter(name: string) {
   selectedProjectName.value = name
   search.value = name
   page.value = 1
-  loadMetrics()
+  selected.value = null
+  await Promise.all([loadMetrics(), loadHistory(name)])
+  // L'inspecteur suit automatiquement le projet filtré
+  selected.value = metrics.value[0] ?? null
 }
 
 function selectProject(m: AdminMetric) {
@@ -136,11 +140,11 @@ function pct(value: number, max?: number) {
 }
 
 // Séries doubles (requests rust / pushes ambre) pour le graphique mockup
-const maxRequestsSeries = computed(() => Math.max(...history.value.map((h) => h.requests), 1))
-const maxPushesSeries = computed(() => Math.max(...history.value.map((h) => h.pushes), 1))
+const maxRequestsSeries = computed(() => Math.max(...displayHistory.value.map((h) => h.requests), 1))
+const maxPushesSeries = computed(() => Math.max(...displayHistory.value.map((h) => h.pushes), 1))
 
 function seriesPoints(key: 'requests' | 'pushes', max: number) {
-  const pts = history.value
+  const pts = displayHistory.value
   if (pts.length < 2) return { line: '', area: '' }
   const W = 720
   const H = 180
@@ -157,20 +161,24 @@ function seriesPoints(key: 'requests' | 'pushes', max: number) {
 const requestsSeries = computed(() => seriesPoints('requests', maxRequestsSeries.value))
 const pushesSeries = computed(() => seriesPoints('pushes', maxPushesSeries.value))
 
-async function loadHistory() {
+async function loadHistory(project = '') {
   globalLoading.value = true
   try {
     const [r1, r2] = await Promise.all([
-      authedFetch(`${apiBase.value}/console/admin/stats/history`),
+      authedFetch(`${apiBase.value}/console/admin/stats/history?project=${encodeURIComponent(project)}`),
       authedFetch(`${apiBase.value}/console/admin/plans`),
     ])
-    if (r1.ok) history.value = (await r1.json())?.data ?? []
+    const d = (await r1.json())?.data ?? []
+    if (project) projectHistory.value = d
+    else history.value = d
     if (r2.ok) plans.value = (await r2.json())?.data ?? []
-    if (history.value.length && !selected.value) selected.value = metrics.value[0] ?? null
   } catch { /* silencieux : les graphiques sont best-effort */ } finally {
     globalLoading.value = false
   }
 }
+
+// Séries affichées : filtrées par projet si un projet est sélectionné, sinon global
+const displayHistory = computed(() => (selectedProjectName.value ? projectHistory.value : history.value))
 
 const metric = ref<'requests' | 'pushes' | 'documents'>('requests')
 const METRICS = computed(() => [
@@ -180,8 +188,8 @@ const METRICS = computed(() => [
 ])
 
 const bars = computed(() => {
-  const max = Math.max(...history.value.map((h) => h[metric.value]), 1)
-  return history.value.map((h) => ({
+  const max = Math.max(...displayHistory.value.map((h) => h[metric.value]), 1)
+  return displayHistory.value.map((h) => ({
     period: h.period,
     value: h[metric.value],
     heightPct: Math.max((h[metric.value] / max) * 100, 2),
@@ -190,20 +198,20 @@ const bars = computed(() => {
 })
 
 const linePoints = computed(() => {
-  const pts = history.value
+  const pts = displayHistory.value
   if (pts.length < 2) return ''
   const max = Math.max(...pts.map((h) => h.requests), 1)
   return pts
     .map((h, i) => `${((i / (pts.length - 1)) * 100).toFixed(2)},${(100 - (h.requests / max) * 100).toFixed(2)}`)
     .join(' ')
 })
-const lineMax = computed(() => Math.max(...history.value.map((h) => h.requests), 1))
+const lineMax = computed(() => Math.max(...displayHistory.value.map((h) => h.requests), 1))
 
 const totals = computed(() => ({
-  requests: history.value.reduce((a, h) => a + h.requests, 0),
-  documents: history.value.reduce((a, h) => a + h.documents, 0),
-  storage: Math.max(...history.value.map((h) => h.storage_bytes), 0),
-  pushes: history.value.reduce((a, h) => a + h.pushes, 0),
+  requests: displayHistory.value.reduce((a, h) => a + h.requests, 0),
+  documents: displayHistory.value.reduce((a, h) => a + h.documents, 0),
+  storage: Math.max(...displayHistory.value.map((h) => h.storage_bytes), 0),
+  pushes: displayHistory.value.reduce((a, h) => a + h.pushes, 0),
 }))
 
 onMounted(() => {
