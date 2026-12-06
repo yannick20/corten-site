@@ -103,6 +103,37 @@ const linePoints = computed(() => {
 const lineMax = computed(() => Math.max(...history.value.map((h) => h.requests), 1))
 
 const maxRequests = computed(() => Math.max(...top.value.map((t) => t.requests), 1))
+
+// Répartition du trafic par projet (% des requêtes du top)
+const totalTopRequests = computed(() => top.value.reduce((a, t) => a + t.requests, 0))
+const breakdown = computed(() => {
+  const total = totalTopRequests.value || 1
+  const colors = ['bg-rust-core', 'bg-rust-light', 'bg-amber-spark', 'bg-steel-accent', 'bg-steel-accent/70']
+  return top.value.slice(0, 5).map((t, i) => ({
+    name: t.project_name || t.project_id.slice(0, 8),
+    pct: Math.round((t.requests / total) * 100),
+    color: colors[i % colors.length],
+  }))
+})
+
+// Série double pour le grand graphique (requests rust / pushes ambre)
+function areaSeries(key: 'requests' | 'pushes', max: number) {
+  const pts = history.value
+  if (pts.length < 2) return { line: '', area: '' }
+  const W = 800
+  const H = 205
+  const line = pts
+    .map((h, i) => {
+      const x = ((i / (pts.length - 1)) * (W - 40)) + 20
+      const y = H - (h[key] / max) * (H - 25)
+      return `${x.toFixed(0)},${y.toFixed(0)}`
+    })
+    .join(' L')
+  return { line: `M${line}`, area: `M${line} L780,${H} L20,${H} Z` }
+}
+const maxPushesSeries = computed(() => Math.max(...history.value.map((h) => h.pushes), 1))
+const requestsArea = computed(() => areaSeries('requests', lineMax.value))
+const pushesArea = computed(() => areaSeries('pushes', maxPushesSeries.value))
 function fmtBytes(b: number) {
   if (b >= 1 << 30) return `${(b / (1 << 30)).toFixed(1)} GiB`
   if (b >= 1 << 20) return `${(b / (1 << 20)).toFixed(0)} MiB`
@@ -117,8 +148,11 @@ function fmtNum(n: number) {
   <div class="flex flex-col gap-6">
     <!-- 1. Page Header -->
     <section class="flex flex-col gap-1.5">
+      <div class="mb-2.5 inline-flex w-fit items-center gap-2 rounded-full border border-steel-accent bg-charcoal-base px-2.5 py-1">
+        <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-spark" />
+        <span class="font-label-caps text-label-caps text-text-muted">PLATFORM ANALYTICS • REAL-TIME TELEMETRY</span>
+      </div>
       <div class="flex flex-wrap items-center gap-3">
-        <span class="font-code-inline text-[22px] text-amber-spark">📈</span>
         <h1 class="font-headline-lg text-headline-lg text-text-primary">{{ l('Statistics', 'Statistiques') }}</h1>
         <span class="rounded border border-steel-accent bg-code-surface px-2 py-0.5 font-code-inline text-[11px] text-text-muted">/console/admin/stats/*</span>
       </div>
@@ -135,87 +169,86 @@ function fmtNum(n: number) {
       {{ l('Loading…', 'Chargement…') }}
     </div>
 
-    <!-- 2. Graphiques (usage_counters par période) -->
-    <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
-      <!-- Barres : métrique choisie par période -->
-      <div class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5">
-            <span class="text-[18px] text-amber-spark">📊</span>
-            <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Usage per period', 'Usage par période') }}</h2>
+    <!-- 2. Grille centrale : grand graphique + répartition -->
+    <section class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <!-- Gauche (2/3) : usage global par période — double série SVG -->
+      <div class="flex flex-col justify-between rounded-xl border border-steel-accent bg-charcoal-surface p-5 lg:col-span-2">
+        <div class="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div>
+            <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Usage & pushes per period', 'Usage & push par période') }}</h2>
+            <p class="mt-0.5 font-body-sm text-body-sm text-text-muted">
+              {{ l('All platform projects aggregated — source usage_counters', 'Tous les projets de la plateforme agrégés — source usage_counters') }}
+            </p>
           </div>
-          <div class="flex items-center gap-1.5">
-            <button
-              v-for="m in METRICS"
-              :key="m.key"
-              type="button"
-              class="cursor-pointer rounded border px-2 py-1 font-label-sm text-label-sm transition-colors"
-              :class="metric === m.key
-                ? 'border-rust-core bg-rust-core/15 text-rust-light'
-                : 'border-steel-accent bg-charcoal-base text-text-muted hover:text-text-primary'"
-              @click="metric = m.key"
-            >
-              {{ m.label }}
-            </button>
+          <div class="flex flex-wrap items-center gap-4 font-body-sm text-body-sm">
+            <div class="flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-full bg-rust-core" />
+              <span class="text-text-primary">{{ l('Requests', 'Requêtes') }}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-full bg-amber-spark" />
+              <span class="text-text-primary">Web Push</span>
+            </div>
           </div>
         </div>
 
-        <div v-if="!bars.length" class="rounded bg-code-surface p-4 text-center font-body-sm text-body-sm text-text-muted">
-          {{ l('No usage recorded yet.', 'Aucun usage enregistré pour l’instant.') }}
+        <div v-if="history.length < 2" class="rounded-lg border border-steel-accent bg-code-surface p-8 text-center font-body-sm text-body-sm text-text-muted">
+          {{ l('Need at least 2 periods to draw the chart.', 'Il faut au moins 2 périodes pour tracer le graphique.') }}
         </div>
-        <div v-else class="flex h-48 items-end gap-2">
-          <div
-            v-for="b in bars"
-            :key="b.period"
-            class="flex h-full flex-1 flex-col items-center justify-end gap-1.5"
-          >
-            <span class="font-code-inline text-[11px] text-text-primary">{{ fmtNum(b.value) }}</span>
-            <div
-              class="w-full max-w-14 rounded-t bg-rust-core/80 transition-all duration-300 hover:bg-rust-light"
-              :style="{ height: `${b.heightPct}%` }"
-            />
-            <span class="font-code-inline text-[10px] text-text-muted">{{ b.label }}</span>
-          </div>
+        <div v-else class="relative h-64 rounded-lg border border-steel-accent bg-code-surface p-4">
+          <svg class="h-full w-full overflow-visible" viewBox="0 0 800 220" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="gradRust" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stop-color="#C0512F" stop-opacity="0.35" />
+                <stop offset="100%" stop-color="#C0512F" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="gradAmber" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stop-color="#F2A65A" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="#F2A65A" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <line stroke="#4A4A52" stroke-dasharray="4 4" stroke-opacity="0.35" x1="0" x2="800" y1="40" y2="40" />
+            <line stroke="#4A4A52" stroke-dasharray="4 4" stroke-opacity="0.35" x1="0" x2="800" y1="95" y2="95" />
+            <line stroke="#4A4A52" stroke-dasharray="4 4" stroke-opacity="0.35" x1="0" x2="800" y1="150" y2="150" />
+            <line stroke="#4A4A52" stroke-opacity="0.6" x1="0" x2="800" y1="205" y2="205" />
+            <text fill="#9A9AA4" font-family="JetBrains Mono" font-size="11" x="4" y="34">{{ fmtNum(lineMax) }}</text>
+            <text fill="#9A9AA4" font-family="JetBrains Mono" font-size="11" x="4" y="199">0</text>
+            <path :d="pushesArea.area" fill="url(#gradAmber)" />
+            <path :d="pushesArea.line" fill="none" stroke="#F2A65A" stroke-width="2.5" vector-effect="non-scaling-stroke" />
+            <path :d="requestsArea.area" fill="url(#gradRust)" />
+            <path :d="requestsArea.line" fill="none" stroke="#E8734A" stroke-width="2.5" vector-effect="non-scaling-stroke" />
+          </svg>
+        </div>
+        <div class="mt-3 flex items-center justify-between font-code-inline text-[11px] text-text-muted">
+          <span v-for="b in bars" :key="b.period">{{ b.label }}</span>
         </div>
       </div>
 
-      <!-- Courbe : requêtes dans le temps -->
-      <div class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
-        <div class="mb-4 flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <span class="text-[18px] text-rust-light">📈</span>
-            <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Requests trend', 'Tendance des requêtes') }}</h2>
+      <!-- Droite (1/3) : répartition du trafic par projet -->
+      <div class="flex flex-col justify-between rounded-xl border border-steel-accent bg-charcoal-surface p-5">
+        <div>
+          <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Traffic share by project', 'Répartition du trafic par projet') }}</h2>
+          <p class="mb-6 mt-0.5 font-body-sm text-body-sm text-text-muted">
+            {{ l('Share of requests among top projects (latest period)', 'Part des requêtes des top projets (dernière période)') }}
+          </p>
+          <div class="flex flex-col gap-5">
+            <div v-for="b in breakdown" :key="b.name">
+              <div class="mb-1.5 flex items-center justify-between">
+                <span class="font-code-inline text-[13px] font-semibold text-text-primary">{{ b.name }}</span>
+                <span class="font-code-inline text-[13px] font-semibold text-amber-spark">{{ b.pct }}%</span>
+              </div>
+              <div class="h-2 w-full overflow-hidden rounded-full border border-steel-accent bg-surface-dim">
+                <div class="h-full rounded-full transition-all duration-300" :class="b.color" :style="{ width: `${b.pct}%` }" />
+              </div>
+            </div>
+            <div v-if="!breakdown.length" class="rounded bg-code-surface p-4 text-center font-body-sm text-body-sm text-text-muted">
+              {{ l('No usage recorded yet.', 'Aucun usage enregistré pour l’instant.') }}
+            </div>
           </div>
-          <span class="font-code-inline text-[11px] text-text-muted">max {{ fmtNum(lineMax) }}</span>
         </div>
-
-        <div v-if="history.length < 2" class="rounded bg-code-surface p-4 text-center font-body-sm text-body-sm text-text-muted">
-          {{ l('Need at least 2 periods to draw the trend.', 'Il faut au moins 2 périodes pour tracer la tendance.') }}
-        </div>
-        <div v-else class="relative h-48">
-          <svg class="h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="req-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#E8734A" stop-opacity="0.35" />
-                <stop offset="100%" stop-color="#E8734A" stop-opacity="0" />
-              </linearGradient>
-            </defs>
-            <polygon points="0,100 {{ linePoints }} 100,100" fill="url(#req-fill)" />
-            <polyline
-              :points="linePoints"
-              fill="none"
-              stroke="#E8734A"
-              stroke-width="1.5"
-              vector-effect="non-scaling-stroke"
-            />
-          </svg>
-          <div class="pointer-events-none absolute inset-0 flex items-end justify-between px-1">
-            <span
-              v-for="h in history"
-              :key="h.period"
-              class="font-code-inline text-[10px] text-text-muted"
-            >{{ new Date(`${h.period}T00:00`).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) }}</span>
-          </div>
+        <div class="mt-6 flex items-center justify-between border-t border-steel-accent/60 pt-4 font-body-sm text-body-sm text-text-muted">
+          <span>{{ l('Top', 'Top') }} {{ breakdown.length }} / {{ top.length }}</span>
+          <span class="font-code-inline text-text-primary">{{ fmtNum(totalTopRequests) }} req</span>
         </div>
       </div>
     </section>
