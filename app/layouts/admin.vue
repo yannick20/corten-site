@@ -25,17 +25,35 @@ const isAdmin = ref(false)
 const mobileSidebarOpen = ref(false)
 const userMenuOpen = ref(false)
 
-const navItems = computed(() => [
-  { to: '/console/admin', icon: '◧', label: l('Dashboard', 'Tableau de bord'), exact: true },
-  { to: '/console/admin/kyc', icon: '🪪', label: l('KYC Review', 'Revue KYC'), exact: true },
-  { to: '/console/admin/developers', icon: '👥', label: l('Developers', 'Développeurs'), exact: true },
-  { to: '/console/admin/projects', icon: '▦', label: l('Projects', 'Projets'), exact: true },
-  { to: '/console/admin/subscriptions', icon: '💳', label: l('Subscriptions', 'Abonnements'), exact: true },
-  { to: '/console/admin/plans', icon: '📐', label: l('Plans', 'Plans'), exact: true },
-  { to: '/console/admin/inquiries', icon: '📬', label: l('Contact Inquiries', 'Demandes de contact'), exact: true },
-  { to: '/console/admin/statistics', icon: '📈', label: l('Statistics', 'Statistiques'), exact: true },
-  { to: '/console/admin/metrics', icon: '📊', label: l('Usage Metrics', 'Métriques d’usage'), exact: true },
+// Nav catégorisée (style control-plane) — mêmes 9 menus réels.
+const navGroups = computed(() => [
+  {
+    title: l('OVERVIEW', 'OVERVIEW'),
+    items: [
+      { to: '/console/admin', icon: '◧', label: l('Dashboard', 'Tableau de bord'), exact: true },
+      { to: '/console/admin/statistics', icon: '📈', label: l('Statistics', 'Statistiques'), exact: true },
+      { to: '/console/admin/metrics', icon: '📊', label: l('Usage Metrics', 'Métriques d’usage'), exact: true },
+    ],
+  },
+  {
+    title: l('TENANTS & BILLING', 'TENANTS & BILLING'),
+    items: [
+      { to: '/console/admin/developers', icon: '👥', label: l('Developers', 'Développeurs'), exact: true },
+      { to: '/console/admin/projects', icon: '▦', label: l('Projects', 'Projets'), exact: true },
+      { to: '/console/admin/subscriptions', icon: '💳', label: l('Subscriptions', 'Abonnements'), exact: true },
+      { to: '/console/admin/plans', icon: '📐', label: l('Plans', 'Plans'), exact: true },
+    ],
+  },
+  {
+    title: l('SECURITY & OPS', 'SECURITY & OPS'),
+    items: [
+      { to: '/console/admin/kyc', icon: '🪪', label: l('KYC Review', 'Revue KYC'), exact: true },
+      { to: '/console/admin/inquiries', icon: '📬', label: l('Contact Inquiries', 'Demandes de contact'), exact: true },
+    ],
+  },
 ])
+
+const navItems = computed(() => navGroups.value.flatMap((g) => g.items))
 
 function isActive(item: { to: string; exact?: boolean }) {
   return item.exact ? route.path === item.to : route.path.startsWith(item.to)
@@ -115,15 +133,23 @@ watch(
       :class="mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'"
     >
       <div class="flex flex-col gap-4 overflow-y-auto pr-0.5">
-        <!-- Brand Header -->
-        <div class="flex items-center justify-between px-2 pt-0.5">
-          <NuxtLink to="/console/admin/kyc" class="flex items-center gap-2.5">
-            <div class="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-spark/60 bg-amber-spark/15 text-amber-spark">
-              ⚿
+        <!-- Brand Header (mockup : hexagone + SUPER-ADMIN • PROD) -->
+        <div class="mb-1 flex items-center gap-3 border-b border-steel-accent px-2 pb-4 pt-0.5">
+          <NuxtLink to="/console/admin" class="flex min-w-0 flex-1 items-center gap-3">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center">
+              <svg class="h-9 w-9" fill="none" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+                <polygon fill="#16161A" points="18,2 32,10 32,26 18,34 4,26 4,10" stroke="#C0512F" stroke-width="2" />
+                <text fill="#E8734A" font-family="Inter, sans-serif" font-size="15" font-weight="800" text-anchor="middle" x="18" y="23">C</text>
+              </svg>
             </div>
-            <div class="flex items-baseline gap-1.5">
-              <span class="font-headline-sm text-headline-sm font-bold tracking-tight text-text-primary">corten</span>
-              <span class="font-label-caps text-label-caps text-amber-spark">ADMIN</span>
+            <div class="min-w-0">
+              <div class="truncate font-bold font-headline-sm text-headline-sm leading-tight text-text-primary">Corten Admin</div>
+              <div class="mt-0.5 inline-flex items-center gap-1.5 rounded border border-steel-accent bg-code-surface px-1.5 py-0.5">
+                <span class="h-1.5 w-1.5 rounded-full bg-amber-spark" />
+                <span class="font-label-caps text-label-caps uppercase tracking-wider text-amber-spark">
+                  {{ l('ADMIN • PROD', 'ADMIN • PROD') }}
+                </span>
+              </div>
             </div>
           </NuxtLink>
           <button
@@ -136,47 +162,48 @@ watch(
           </button>
         </div>
 
-        <!-- Admin badge -->
+        <!-- Navigation catégorisée (accent rust, style control-plane) -->
+        <nav aria-label="Admin Sidebar Navigation" class="flex flex-col gap-5">
+          <div v-for="group in navGroups" :key="group.title">
+            <div class="mb-1.5 px-2.5 font-label-caps text-label-caps text-text-muted">{{ group.title }}</div>
+            <ul class="flex flex-col gap-0.5">
+              <li v-for="item in group.items" :key="item.to">
+                <NuxtLink
+                  :to="item.to"
+                  class="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 font-label-md text-label-md transition-colors duration-150"
+                  :class="isActive(item)
+                    ? 'border-l-2 border-rust-core bg-charcoal-surface font-semibold text-rust-light'
+                    : 'text-text-muted hover:bg-charcoal-surface hover:text-text-primary'"
+                >
+                  <span class="w-4 text-center font-code-inline text-[15px]">{{ item.icon }}</span>
+                  <span>{{ item.label }}</span>
+                </NuxtLink>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Footer : état plateforme + rappel zone restreinte -->
+      <div class="mt-4 flex flex-col gap-2.5 border-t border-steel-accent pt-4">
+        <NuxtLink
+          to="/status"
+          class="flex items-center gap-2 rounded-lg border border-steel-accent bg-code-surface px-2.5 py-2"
+        >
+          <span
+            class="h-2 w-2 shrink-0 rounded-full"
+            :class="health.ok ? 'animate-pulse bg-emerald-400' : 'bg-error'"
+          />
+          <span class="font-body-sm text-body-sm leading-tight text-text-primary">
+            {{ health.ok ? l('Server operational', 'Serveur opérationnel') : l('Server offline', 'Serveur hors ligne') }}
+          </span>
+        </NuxtLink>
         <div class="rounded-lg border border-amber-spark/40 bg-amber-spark/10 px-2.5 py-2">
           <div class="font-label-caps text-label-caps uppercase text-amber-spark">{{ l('Restricted area', 'Zone restreinte') }}</div>
           <p class="mt-0.5 font-body-sm text-[11px] text-text-muted">
             {{ l('Team members only (developers.is_admin).', 'Équipe Corten uniquement (developers.is_admin).') }}
           </p>
         </div>
-
-        <!-- Navigation Items -->
-        <nav aria-label="Admin Sidebar Navigation" class="flex flex-col gap-0.5">
-          <NuxtLink
-            v-for="item in navItems"
-            :key="item.to"
-            :to="item.to"
-            class="flex items-center gap-2.5 px-2.5 py-1.5 font-label-md text-label-md transition-colors duration-150"
-            :class="isActive(item)
-              ? 'rounded-r-lg border-l-2 border-amber-spark bg-charcoal-surface/60 font-semibold text-amber-spark'
-              : 'rounded-lg text-text-muted hover:bg-charcoal-surface hover:text-text-primary'"
-          >
-            <span class="w-4 text-center font-code-inline text-[15px]">{{ item.icon }}</span>
-            <span>{{ item.label }}</span>
-          </NuxtLink>
-        </nav>
-
-      </div>
-
-      <!-- Footer : environnement -->
-      <div class="flex flex-col gap-2">
-        <NuxtLink
-          to="/status"
-          class="flex items-center justify-between rounded-lg border border-steel-accent bg-code-surface px-2.5 py-2"
-        >
-          <span class="font-label-caps text-label-caps text-text-muted">ENVIRONMENT</span>
-          <span class="flex items-center gap-1.5">
-            <span
-              class="h-1.5 w-1.5 rounded-full"
-              :class="health.ok ? 'bg-emerald-400' : 'bg-error'"
-            />
-            <span class="font-code-inline text-[11px] text-text-primary">{{ health.ok ? 'UP' : 'DOWN' }}</span>
-          </span>
-        </NuxtLink>
       </div>
     </aside>
 
@@ -187,20 +214,37 @@ watch(
         <div class="flex items-center gap-4 lg:gap-6">
           <button
             type="button"
-            class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-steel-accent bg-code-surface text-text-primary hover:border-amber-spark lg:hidden"
+            class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-steel-accent bg-code-surface text-text-primary hover:border-rust-core lg:hidden"
             aria-label="Open admin menu"
             @click="mobileSidebarOpen = true"
           >
             ☰
           </button>
-          <div class="flex items-center gap-2 font-body-sm text-body-sm">
-            <span class="font-code-inline text-text-muted">Admin</span>
+          <div class="flex items-center gap-2 whitespace-nowrap font-label-md text-label-md">
+            <span class="text-text-muted">Corten Admin</span>
             <span class="text-steel-accent">/</span>
-            <span class="font-medium text-text-primary">{{ currentSectionLabel }}</span>
+            <span class="font-semibold text-text-primary">{{ currentSectionLabel }}</span>
+          </div>
+          <div class="relative hidden items-center md:flex">
+            <span class="pointer-events-none absolute left-2.5 font-code-inline text-[14px] text-text-muted">⌕</span>
+            <input
+              type="text"
+              :placeholder="l('Search developer, project, ticket…', 'Rechercher développeur, projet, ticket…')"
+              class="w-64 rounded-lg border border-steel-accent bg-code-surface py-1.5 pl-8 pr-12 font-body-sm text-body-sm text-text-primary placeholder-text-muted transition-colors focus:border-rust-core focus:ring-1 focus:ring-rust-core focus:outline-none xl:w-72"
+            >
+            <kbd class="absolute right-2 rounded border border-steel-accent bg-charcoal-surface px-1.5 py-0.5 font-code-inline text-[10px] text-text-muted">⌘K</kbd>
           </div>
         </div>
 
         <div class="flex items-center gap-3 lg:gap-5">
+          <NuxtLink
+            to="/status"
+            class="hidden font-label-md text-label-md text-text-muted transition-colors hover:text-text-primary lg:inline"
+          >Status</NuxtLink>
+          <div class="hidden items-center gap-2 rounded-lg border border-steel-accent bg-charcoal-surface px-2.5 py-1 sm:flex">
+            <span class="h-2 w-2 rounded-full bg-rust-core" />
+            <span class="font-label-caps text-label-caps text-text-primary">ADMIN</span>
+          </div>
           <LangSwitcher class="hidden sm:inline-flex" />
           <div class="relative border-l border-steel-accent pl-3">
             <button
