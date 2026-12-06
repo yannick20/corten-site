@@ -165,7 +165,7 @@ async function loadHistory(project = '') {
   globalLoading.value = true
   try {
     const [r1, r2] = await Promise.all([
-      authedFetch(`${apiBase.value}/console/admin/stats/history?project=${encodeURIComponent(project)}`),
+      authedFetch(`${apiBase.value}/console/admin/stats/history?search=${encodeURIComponent(project)}`),
       authedFetch(`${apiBase.value}/console/admin/plans`),
     ])
     const d = (await r1.json())?.data ?? []
