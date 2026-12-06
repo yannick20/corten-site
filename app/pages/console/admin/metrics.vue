@@ -92,6 +92,33 @@ async function loadHistory() {
   }
 }
 
+const metric = ref<'requests' | 'pushes' | 'documents'>('requests')
+const METRICS = computed(() => [
+  { key: 'requests' as const, label: l('Requests', 'Requêtes') },
+  { key: 'pushes' as const, label: 'Push' },
+  { key: 'documents' as const, label: l('Documents', 'Documents') },
+])
+
+const bars = computed(() => {
+  const max = Math.max(...history.value.map((h) => h[metric.value]), 1)
+  return history.value.map((h) => ({
+    period: h.period,
+    value: h[metric.value],
+    heightPct: Math.max((h[metric.value] / max) * 100, 2),
+    label: new Date(`${h.period}T00:00`).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }),
+  }))
+})
+
+const linePoints = computed(() => {
+  const pts = history.value
+  if (pts.length < 2) return ''
+  const max = Math.max(...pts.map((h) => h.requests), 1)
+  return pts
+    .map((h, i) => `${((i / (pts.length - 1)) * 100).toFixed(2)},${(100 - (h.requests / max) * 100).toFixed(2)}`)
+    .join(' ')
+})
+const lineMax = computed(() => Math.max(...history.value.map((h) => h.requests), 1))
+
 const totals = computed(() => ({
   requests: history.value.reduce((a, h) => a + h.requests, 0),
   documents: history.value.reduce((a, h) => a + h.documents, 0),
@@ -163,13 +190,84 @@ onMounted(loadHistory)
           <span class="font-body-sm text-[11px] text-text-muted">Web Push</span>
         </div>
       </div>
-      <NuxtLink
-        to="/console/admin/statistics"
-        class="inline-flex items-center gap-2 self-start rounded-lg border border-steel-accent bg-charcoal-surface px-3.5 py-2 font-label-md text-label-md text-text-primary transition-colors hover:border-rust-core"
-      >
-        📈 {{ l('See charts on Statistics', 'Voir les graphiques sur Statistiques') }}
-        <span class="text-text-muted">→</span>
-      </NuxtLink>
+      <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <!-- Barres globales : métrique commutable par période -->
+        <div class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span class="text-[18px] text-amber-spark">🌐</span>
+              <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('System usage per period', 'Usage système par période') }}</h2>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button
+                v-for="m in METRICS"
+                :key="m.key"
+                type="button"
+                class="cursor-pointer rounded border px-2 py-1 font-label-sm text-label-sm transition-colors"
+                :class="metric === m.key
+                  ? 'border-rust-core bg-rust-core/15 text-rust-light'
+                  : 'border-steel-accent bg-charcoal-base text-text-muted hover:text-text-primary'"
+                @click="metric = m.key"
+              >
+                {{ m.label }}
+              </button>
+            </div>
+          </div>
+          <div v-if="!bars.length" class="rounded bg-code-surface p-4 text-center font-body-sm text-body-sm text-text-muted">
+            {{ l('No usage recorded yet.', 'Aucun usage enregistré pour l’instant.') }}
+          </div>
+          <div v-else class="flex h-48 items-end gap-2">
+            <div
+              v-for="b in bars"
+              :key="b.period"
+              class="flex h-full flex-1 flex-col items-center justify-end gap-1.5"
+            >
+              <span class="font-code-inline text-[11px] text-text-primary">{{ fmtNum(b.value) }}</span>
+              <div
+                class="w-full max-w-14 rounded-t bg-rust-core/80 transition-all duration-300 hover:bg-rust-light"
+                :style="{ height: `${b.heightPct}%` }"
+              />
+              <span class="font-code-inline text-[10px] text-text-muted">{{ b.label }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Courbe globale : requêtes dans le temps -->
+        <div class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+          <div class="mb-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="text-[18px] text-rust-light">📈</span>
+              <h2 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Global requests trend', 'Tendance globale des requêtes') }}</h2>
+            </div>
+            <span class="font-code-inline text-[11px] text-text-muted">max {{ fmtNum(lineMax) }}</span>
+          </div>
+          <div v-if="history.length < 2" class="rounded bg-code-surface p-4 text-center font-body-sm text-body-sm text-text-muted">
+            {{ l('Need at least 2 periods to draw the trend.', 'Il faut au moins 2 périodes pour tracer la tendance.') }}
+          </div>
+          <div v-else class="relative h-48">
+            <svg class="h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="metrics-req-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#E8734A" stop-opacity="0.35" />
+                  <stop offset="100%" stop-color="#E8734A" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <polygon points="0,100 {{ linePoints }} 100,100" fill="url(#metrics-req-fill)" />
+              <polyline :points="linePoints" fill="none" stroke="#E8734A" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+            </svg>
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between px-1">
+              <span
+                v-for="h in history"
+                :key="h.period"
+                class="font-code-inline text-[10px] text-text-muted"
+              >{{ new Date(`${h.period}T00:00`).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) }}</span>
+            </div>
+          </div>
+          <p class="mt-2 font-body-sm text-[11px] text-text-muted">
+            {{ l('All platform projects aggregated — global usage metrics.', 'Tous les projets de la plateforme agrégés — métriques d’usage globales.') }}
+          </p>
+        </div>
+      </div>
 
     </section>
 
