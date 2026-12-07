@@ -12,7 +12,10 @@ useHead({ title: computed(() => l('KYC Review — Corten Admin', 'Revue KYC — 
 interface AdminKyc {
   id: string
   developer_id: string
+  email: string
+  developer_name: string | null
   status: string
+  rejection_reason: string | null
   account_type: string
   document_type: string | null
   document_front_id: string | null
@@ -91,6 +94,29 @@ function reject(developerId: string) {
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleString('fr-FR')
 }
+
+// Aperçus de documents — fetch authentifié → blob URL (les <img> ne
+// peuvent pas envoyer le header Bearer).
+const docPreviews = ref<Record<string, string>>({})
+const docTypes = ref<Record<string, string>>({})
+const docErrors = ref<Record<string, boolean>>({})
+
+async function loadDocPreview(id: string) {
+  if (docPreviews.value[id] || docErrors.value[id]) return
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/admin/kyc/docs/${id}`)
+    if (!res.ok) {
+      docErrors.value[id] = true
+      return
+    }
+    const mime = res.headers.get('content-type') ?? 'application/octet-stream'
+    docTypes.value[id] = mime
+    docErrors.value[id] = false
+    docPreviews.value[id] = URL.createObjectURL(await res.blob())
+  } catch {
+    docErrors.value[id] = true
+  }
+}
 function accountLabel(t: string) {
   return t === 'individual' ? l('Individual', 'Particulier') : l('Company', 'Entreprise')
 }
@@ -159,8 +185,10 @@ function accountLabel(t: string) {
               {{ d.account_type === 'individual' ? '👤' : '🏢' }}
             </div>
             <div>
-              <div class="font-headline-sm text-headline-sm text-text-primary">{{ accountLabel(d.account_type) }}</div>
-              <code class="font-code-inline text-[11px] text-text-muted">{{ d.developer_id }}</code>
+              <div class="font-headline-sm text-headline-sm text-text-primary">{{ accountLabel(d.account_type) }} — {{ d.developer_name || d.email }}</div>
+              <code class="font-code-inline text-[11px] text-text-muted">
+                <a :href="`mailto:${d.email}`" class="text-rust-light hover:underline">{{ d.email }}</a> · {{ d.developer_id }}
+              </code>
             </div>
           </div>
           <div class="flex items-center gap-2">
@@ -196,12 +224,49 @@ function accountLabel(t: string) {
           </div>
         </div>
 
-        <!-- Pièces (ids des fichiers du STORAGE chiffré) -->
-        <div class="flex flex-wrap items-center gap-2 font-body-sm text-[11px] text-text-muted">
-          <span>{{ l('Documents on file:', 'Pièces enregistrées :') }}</span>
-          <code v-if="d.document_front_id" class="rounded bg-charcoal-base px-1.5 py-0.5 font-code-inline">front: {{ d.document_front_id.slice(0, 8) }}…</code>
-          <code v-if="d.document_back_id" class="rounded bg-charcoal-base px-1.5 py-0.5 font-code-inline">back: {{ d.document_back_id.slice(0, 8) }}…</code>
-          <span v-if="!d.document_front_id && !d.document_back_id">—</span>
+        <!-- Motif de rejet précédent -->
+        <div
+          v-if="d.rejection_reason"
+          class="rounded-lg border border-error/50 bg-error-container/30 px-3 py-2 font-body-sm text-body-sm text-error"
+        >
+          ⚠ {{ l('Previous rejection reason:', 'Motif du rejet précédent :') }} <strong>{{ d.rejection_reason }}</strong>
+        </div>
+
+        <!-- Pièces avec aperçus (GET /console/admin/kyc/docs/{id}) -->
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div v-for="docId in [d.document_front_id, d.document_back_id].filter(Boolean)" :key="docId" class="rounded-lg border border-steel-accent/60 bg-code-surface p-2.5">
+            <div class="mb-1.5 flex items-center justify-between gap-2">
+              <span class="font-code-inline text-[11px] text-text-muted">{{ docId === d.document_front_id ? 'FRONT' : 'BACK' }} · {{ docId?.slice(0, 8) }}…</span>
+              <a
+                v-if="docPreviews[docId!]"
+                :href="docPreviews[docId!]"
+                target="_blank"
+                class="font-label-sm text-label-sm text-rust-light hover:underline"
+              >{{ l('Open', 'Ouvrir') }} ↗</a>
+            </div>
+            <button
+              v-if="!docPreviews[docId!] && !docErrors[docId!]"
+              type="button"
+              class="w-full cursor-pointer rounded border border-steel-accent bg-charcoal-base px-2.5 py-2 font-label-sm text-label-sm text-text-muted hover:border-rust-core hover:text-text-primary"
+              @click="loadDocPreview(docId!)"
+            >
+              {{ l('Decrypt & preview document', 'Déchiffrer et afficher le document') }}
+            </button>
+            <div v-else-if="docErrors[docId!]" class="py-2 text-center font-body-sm text-[11px] text-error">
+              {{ l('Cannot load document.', 'Impossible de charger le document.') }}
+            </div>
+            <div v-else class="overflow-hidden rounded border border-steel-accent/40 bg-charcoal-base">
+              <img
+                v-if="(docTypes[docId!] ?? '').startsWith('image/')"
+                :src="docPreviews[docId!]"
+                :alt="l('KYC document', 'Document KYC')"
+                class="max-h-72 w-full object-contain"
+              >
+              <a v-else :href="docPreviews[docId!]" target="_blank" class="block p-3 text-center font-label-md text-label-md text-rust-light hover:underline">
+                {{ l('Open PDF document', 'Ouvrir le document PDF') }}
+              </a>
+            </div>
+          </div>
         </div>
 
         <!-- Décision (jamais sur son propre dossier — refusé par le backend) -->
