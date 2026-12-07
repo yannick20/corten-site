@@ -300,13 +300,29 @@ function accountLabel(t: string) {
           </div>
         </div>
 
-        <!-- Décision (jamais sur son propre dossier — refusé par le backend) -->
+        <!-- Décision — uniquement sur les dossiers en attente (jamais son
+             propre dossier : refusé par le backend ; verified/rejected :
+             déjà examinés, le backend refuse toute re-décision) -->
         <div
           v-if="d.developer_id === developerId"
           class="flex items-center gap-2 border-t border-steel-accent/60 pt-3 font-body-sm text-[11px] text-amber-spark"
         >
           <span>🔒</span>
           {{ l('Your own dossier — another admin must review it (self-review is blocked).', 'Votre propre dossier — un autre admin doit l’examiner (auto-revue bloquée).') }}
+        </div>
+        <div
+          v-else-if="d.status === 'verified'"
+          class="flex items-center gap-2 border-t border-steel-accent/60 pt-3 font-body-sm text-[11px] text-emerald-400"
+        >
+          <span>✓</span>
+          {{ l('Dossier approved — actions locked (create a new submission to update).', 'Dossier approuvé — actions verrouillées (une nouvelle soumission mettra à jour).') }}
+        </div>
+        <div
+          v-else-if="d.status === 'rejected'"
+          class="flex items-center gap-2 border-t border-steel-accent/60 pt-3 font-body-sm text-[11px] text-text-muted"
+        >
+          <span>ℹ</span>
+          {{ l('Dossier rejected — the developer can submit a corrected version.', 'Dossier rejeté — le développeur peut soumettre une version corrigée.') }}
         </div>
         <div
           v-else
