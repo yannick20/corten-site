@@ -20,6 +20,10 @@ interface AdminKyc {
   document_type: string | null
   document_front_id: string | null
   document_back_id: string | null
+  selfie_file_id: string | null
+  company_rccm_doc_id: string | null
+  company_nui_doc_id: string | null
+  company_scien_sciet_doc_id: string | null
   company_name: string | null
   company_reg_number: string | null
   company_vat_number: string | null
@@ -93,6 +97,29 @@ function reject(developerId: string) {
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleString('fr-FR')
+}
+
+// Documents selon le type de compte :
+// - Particulier : FRONT + BACK + SELFIE
+// - Entreprise : RCCM + NUI + SCIEN/SCIET
+const DOCS = {
+  individual: [
+    { key: 'document_front_id', label: 'FRONT' },
+    { key: 'document_back_id', label: 'BACK' },
+    { key: 'selfie_file_id', label: 'SELFIE' },
+  ],
+  company: [
+    { key: 'company_rccm_doc_id', label: 'RCCM' },
+    { key: 'company_nui_doc_id', label: 'NUI' },
+    { key: 'company_scien_sciet_doc_id', label: 'SCIEN / SCIET' },
+  ],
+} as const
+
+function docsOf(d: AdminKyc): { id: string; label: string }[] {
+  const keys = DOCS[d.account_type === 'company' ? 'company' : 'individual']
+  return keys
+    .map((doc) => ({ id: d[doc.key], label: doc.label }))
+    .filter((x): x is { id: string; label: string } => Boolean(x.id))
 }
 
 // Aperçus de documents — fetch authentifié → blob URL (les <img> ne
@@ -232,37 +259,41 @@ function accountLabel(t: string) {
           ⚠ {{ l('Previous rejection reason:', 'Motif du rejet précédent :') }} <strong>{{ d.rejection_reason }}</strong>
         </div>
 
-        <!-- Pièces avec aperçus (GET /console/admin/kyc/docs/{id}) -->
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div v-for="docId in [d.document_front_id, d.document_back_id].filter(Boolean)" :key="docId" class="rounded-lg border border-steel-accent/60 bg-code-surface p-2.5">
+        <!-- Pièces avec aperçus — selon le type de compte -->
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div
+            v-for="doc in docsOf(d)"
+            :key="doc.id"
+            class="rounded-lg border border-steel-accent/60 bg-code-surface p-2.5"
+          >
             <div class="mb-1.5 flex items-center justify-between gap-2">
-              <span class="font-code-inline text-[11px] text-text-muted">{{ docId === d.document_front_id ? 'FRONT' : 'BACK' }} · {{ docId?.slice(0, 8) }}…</span>
+              <span class="font-code-inline text-[11px] text-text-muted">{{ doc.label }} · {{ doc.id.slice(0, 8) }}…</span>
               <a
-                v-if="docPreviews[docId!]"
-                :href="docPreviews[docId!]"
+                v-if="docPreviews[doc.id]"
+                :href="docPreviews[doc.id]"
                 target="_blank"
                 class="font-label-sm text-label-sm text-rust-light hover:underline"
               >{{ l('Open', 'Ouvrir') }} ↗</a>
             </div>
             <button
-              v-if="!docPreviews[docId!] && !docErrors[docId!]"
+              v-if="!docPreviews[doc.id] && !docErrors[doc.id]"
               type="button"
               class="w-full cursor-pointer rounded border border-steel-accent bg-charcoal-base px-2.5 py-2 font-label-sm text-label-sm text-text-muted hover:border-rust-core hover:text-text-primary"
-              @click="loadDocPreview(docId!)"
+              @click="loadDocPreview(doc.id)"
             >
               {{ l('Decrypt & preview document', 'Déchiffrer et afficher le document') }}
             </button>
-            <div v-else-if="docErrors[docId!]" class="py-2 text-center font-body-sm text-[11px] text-error">
+            <div v-else-if="docErrors[doc.id]" class="py-2 text-center font-body-sm text-[11px] text-error">
               {{ l('Cannot load document.', 'Impossible de charger le document.') }}
             </div>
             <div v-else class="overflow-hidden rounded border border-steel-accent/40 bg-charcoal-base">
               <img
-                v-if="(docTypes[docId!] ?? '').startsWith('image/')"
-                :src="docPreviews[docId!]"
+                v-if="(docTypes[doc.id] ?? '').startsWith('image/')"
+                :src="docPreviews[doc.id]"
                 :alt="l('KYC document', 'Document KYC')"
                 class="max-h-72 w-full object-contain"
               >
-              <a v-else :href="docPreviews[docId!]" target="_blank" class="block p-3 text-center font-label-md text-label-md text-rust-light hover:underline">
+              <a v-else :href="docPreviews[doc.id]" target="_blank" class="block p-3 text-center font-label-md text-label-md text-rust-light hover:underline">
                 {{ l('Open PDF document', 'Ouvrir le document PDF') }}
               </a>
             </div>
