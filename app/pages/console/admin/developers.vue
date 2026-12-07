@@ -49,6 +49,42 @@ onMounted(loadDevelopers)
 const detail = ref<AdminDeveloper | null>(null)
 const savingStatus = ref<string | null>(null)
 
+// Fiche complète (profil + projets) — GET /console/admin/developers/{id}
+interface AdminProjectLite {
+  id: string
+  name: string
+  status: string
+  plan_code: string | null
+}
+interface DeveloperProfile {
+  full_name: string | null
+  company: string | null
+  country: string | null
+  city: string | null
+  phone: string | null
+  website: string | null
+  bio: string | null
+  timezone: string | null
+}
+interface DeveloperDetail extends AdminDeveloper {
+  profile: DeveloperProfile | null
+  projects: AdminProjectLite[]
+}
+const detailFull = ref<DeveloperDetail | null>(null)
+const detailLoading = ref(false)
+
+async function openDetail(d: AdminDeveloper) {
+  detail.value = d
+  detailFull.value = null
+  detailLoading.value = true
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/admin/developers/${d.id}`)
+    if (res.ok) detailFull.value = (await res.json())?.data ?? null
+  } catch { /* le modal de base reste affiché */ } finally {
+    detailLoading.value = false
+  }
+}
+
 async function setStatus(d: AdminDeveloper, status: string) {
   savingStatus.value = d.id
   error.value = null
@@ -60,6 +96,7 @@ async function setStatus(d: AdminDeveloper, status: string) {
     })
     if (res.ok || res.status === 204) {
       if (detail.value?.id === d.id) detail.value = { ...d, status }
+      if (detailFull.value?.id === d.id) detailFull.value = { ...detailFull.value, status }
       await loadDevelopers()
     } else {
       error.value = `HTTP ${res.status}`
@@ -172,7 +209,7 @@ function kycBadge(s: string) {
                   <button
                     type="button"
                     class="cursor-pointer rounded border border-steel-accent bg-charcoal-base px-2 py-1 font-label-sm text-label-sm text-text-primary transition-colors hover:border-rust-core"
-                    @click="detail = d"
+                    @click="openDetail(d)"
                   >
                     {{ l('Details', 'Détails') }}
                   </button>
@@ -263,6 +300,51 @@ function kycBadge(s: string) {
               </div>
             </div>
 
+            <!-- Fiche complète (profil + projets) -->
+            <div v-if="detailLoading" class="rounded-lg border border-steel-accent bg-code-surface p-3 text-center font-body-sm text-body-sm text-text-muted">
+              {{ l('Loading full profile…', 'Chargement du profil complet…') }}
+            </div>
+            <template v-else-if="detailFull">
+              <div v-if="detailFull.profile" class="rounded-lg border border-steel-accent bg-code-surface p-3">
+                <div class="mb-2 font-label-caps text-label-caps uppercase text-amber-spark">{{ l('Profile', 'Profil') }}</div>
+                <div class="flex flex-col gap-1 font-body-sm text-body-sm">
+                  <div class="flex justify-between gap-2"><span class="text-text-muted">{{ l('Full name', 'Nom complet') }}</span><span class="text-text-primary">{{ detailFull.profile.full_name || '—' }}</span></div>
+                  <div class="flex justify-between gap-2"><span class="text-text-muted">{{ l('Company', 'Société') }}</span><span class="text-text-primary">{{ detailFull.profile.company || '—' }}</span></div>
+                  <div class="flex justify-between gap-2"><span class="text-text-muted">{{ l('Phone', 'Téléphone') }}</span><span class="font-code-inline text-[12px] text-text-primary">{{ detailFull.profile.phone || '—' }}</span></div>
+                  <div class="flex justify-between gap-2"><span class="text-text-muted">{{ l('Location', 'Localisation') }}</span><span class="text-text-primary">{{ [detailFull.profile.city, detailFull.profile.country].filter(Boolean).join(', ') || '—' }}</span></div>
+                  <div class="flex justify-between gap-2"><span class="text-text-muted">{{ l('Website', 'Site web') }}</span><span class="text-text-primary">{{ detailFull.profile.website || '—' }}</span></div>
+                  <div class="flex justify-between gap-2"><span class="text-text-muted">{{ l('Timezone', 'Fuseau') }}</span><span class="font-code-inline text-[12px] text-text-primary">{{ detailFull.profile.timezone || '—' }}</span></div>
+                  <div v-if="detailFull.profile.bio" class="mt-1 border-t border-steel-accent/40 pt-1.5 text-text-muted">{{ detailFull.profile.bio }}</div>
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-steel-accent bg-code-surface p-3">
+                <div class="mb-2 font-label-caps text-label-caps uppercase text-amber-spark">{{ l('Projects', 'Projets') }} ({{ detailFull.projects.length }})</div>
+                <div class="flex flex-col gap-1.5">
+                  <div
+                    v-for="p in detailFull.projects"
+                    :key="p.id"
+                    class="flex items-center justify-between gap-2 rounded border border-steel-accent/60 bg-charcoal-base px-2.5 py-1.5 font-body-sm text-body-sm"
+                  >
+                    <div class="min-w-0">
+                      <div class="truncate text-text-primary">{{ p.name }}</div>
+                      <code class="font-code-inline text-[10px] text-text-muted">{{ p.id.slice(0, 10) }}…</code>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-1.5">
+                      <span class="rounded border border-steel-accent bg-charcoal-base px-1.5 py-0.5 font-code-inline text-[10px] text-text-primary">{{ p.plan_code || '—' }}</span>
+                      <span
+                        class="rounded px-1.5 py-0.5 font-label-caps text-[10px] uppercase"
+                        :class="p.status === 'archived' ? 'bg-charcoal-base text-text-muted' : 'bg-emerald-400/15 text-emerald-400'"
+                      >{{ p.status }}</span>
+                    </div>
+                  </div>
+                  <div v-if="!detailFull.projects.length" class="text-center text-text-muted">
+                    {{ l('No projects.', 'Aucun projet.') }}
+                  </div>
+                </div>
+              </div>
+
+            </template>
             <div class="flex items-center justify-between gap-2 border-t border-steel-accent/60 pt-3">
               <p class="font-body-sm text-[11px] text-text-muted">
                 {{ l('Blocking prevents new logins immediately (existing JWTs stay valid until expiry).', 'Le blocage empêche immédiatement les nouvelles connexions (les JWT existants restent valides jusqu’à expiration).') }}
