@@ -5,6 +5,19 @@ useHead({ title: computed(() => l('Pricing — Corten', 'Tarifs — Corten')) })
 
 const billingYearly = ref(false)
 
+// Plans réels depuis le backend (GET /v1/plans) — les prix affichés
+// suivent la table plans (source de vérité ajustable côté admin).
+interface LivePlan {
+  code: string
+  price_monthly_cents: number
+}
+const livePlans = ref<LivePlan[]>([])
+
+function liveMonthly(code: string, fallback: number): number {
+  const lp = livePlans.value.find((p) => p.code === code)
+  return lp ? Math.round(lp.price_monthly_cents / 100) : fallback
+}
+
 const plans = computed(() => [
   {
     key: 'free',
@@ -39,8 +52,8 @@ const plans = computed(() => [
     badgeClass: 'bg-rust-deep/30 text-rust-light',
     name: 'Pro',
     desc: l('For indie hackers and growing customer-facing apps.', 'Pour les développeurs indépendants et les applications en croissance.'),
-    monthly: 25,
-    yearly: 20,
+    monthly: liveMonthly('pro', 25),
+    yearly: Math.round(liveMonthly('pro', 25) * 0.8),
     period: l('/ month', '/ mois'),
     priceNote: null as string | null,
     features: [
@@ -65,8 +78,8 @@ const plans = computed(() => [
     badgeClass: 'bg-rust-core/30 text-amber-spark',
     name: 'Business',
     desc: l('Engineered for high-volume streaming, SaaS, & enterprise traffic.', 'Conçu pour le streaming à fort volume, le SaaS et le trafic entreprise.'),
-    monthly: 99,
-    yearly: 79,
+    monthly: liveMonthly('business', 99),
+    yearly: Math.round(liveMonthly('business', 99) * 0.8),
     period: l('/ month', '/ mois'),
     priceNote: null as string | null,
     priceNoteClass: 'text-amber-spark',
@@ -112,6 +125,16 @@ const plans = computed(() => [
     featured: false,
   },
 ])
+
+async function loadLivePlans() {
+  try {
+    const apiBase = useRuntimeConfig().public.apiBase ?? 'http://127.0.0.1:8080'
+    const res = await fetch(`${apiBase}/v1/plans`)
+    if (res.ok) livePlans.value = (await res.json())?.data ?? []
+  } catch { /* fallback prix par défaut */ }
+}
+
+onMounted(loadLivePlans)
 
 function planPrice(p: typeof plans.value[number]) {
   if (p.price) return p.price
