@@ -123,7 +123,7 @@ interface MfaStatus {
 const mfa = ref<MfaStatus>({ email_2fa_enabled: false, totp_enabled: false })
 const mfaLoading = ref(false)
 const mfaError = ref<string | null>(null)
-const totpSetup = ref<{ secret_base32: string; otpauth_url: string } | null>(null)
+const totpSetup = ref<{ secret_base32: string; otpauth_url: string; qr_svg: string } | null>(null)
 const totpCode = ref('')
 const totpVerifyOk = ref(false)
 const totpDisableCode = ref('')
@@ -475,6 +475,16 @@ onMounted(() => {
           <div v-if="totpSetup" class="mt-3 rounded-lg border border-rust-core/60 bg-charcoal-base p-3.5">
             <div class="mb-2 font-label-caps text-label-caps uppercase text-amber-spark">
               {{ l('Step 1 — add the secret to your app', 'Étape 1 — ajoutez le secret dans votre application') }}
+            </div>
+            <div class="flex flex-col items-center gap-2">
+              <!-- QR généré côté backend (SVG) -->
+              <div
+                class="w-44 rounded border border-steel-accent bg-code-surface [&>svg]:h-full [&>svg]:w-full"
+                v-html="totpSetup.qr_svg"
+              />
+              <span class="font-body-sm text-[11px] text-text-muted">
+                {{ l('Scan with your Authenticator app', 'Scannez avec votre application Authenticator') }}
+              </span>
             </div>
             <div class="rounded border border-steel-accent bg-code-surface p-2.5">
               <code class="block break-all font-code-inline text-[11px] text-text-primary">{{ totpSetup.otpauth_url }}</code>
