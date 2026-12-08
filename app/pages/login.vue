@@ -39,14 +39,6 @@ async function submitMfaChallenge() {
     }
     const body = await res.json()
     const data = body?.data ?? body
-    // Double authentification active : passer à l'étape code.
-    if (data.mfa_required) {
-      mfaPending.value = { mfa_token: data.mfa_token, email_2fa: data.email_2fa === true }
-      mfaCode.value = ''
-      password.value = ''
-      submitting.value = false
-      return
-    }
     consoleTokenCookie.value = data.access_token
     consoleRefreshCookie.value = keepSignedIn.value ? data.refresh_token : null
     consoleDevIdCookie.value = data.developer_id
@@ -228,6 +220,14 @@ async function submitLogin() {
 
     const body = await res.json()
     const data = body?.data ?? body
+    // 2FA active : le login renvoie mfa_required — passer à l'étape code.
+    if (data.mfa_required) {
+      mfaPending.value = { mfa_token: data.mfa_token, email_2fa: data.email_2fa === true }
+      mfaCode.value = ''
+      password.value = ''
+      submitting.value = false
+      return
+    }
     consoleTokenCookie.value = data.access_token
     consoleRefreshCookie.value = keepSignedIn.value ? data.refresh_token : null
     consoleDevIdCookie.value = data.developer_id
