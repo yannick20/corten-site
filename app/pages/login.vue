@@ -11,6 +11,58 @@ const password = ref('')
 const showPassword = ref(false)
 const keepSignedIn = ref(true)
 const submitting = ref(false)
+// Étape 2FA : si le login renvoie mfa_required, on stocke le mfa_token
+// et on demande le code (email ou TOTP) avant d'établir la session.
+const mfaPending = ref<{ mfa_token: string; email_2fa: boolean } | null>(null)
+const mfaCode = ref('')
+const mfaError = ref<string | null>(null)
+const mfaSubmitting = ref(false)
+
+async function submitMfaChallenge() {
+  if (!mfaPending.value || mfaCode.value.trim().length < 6) return
+  mfaSubmitting.value = true
+  mfaError.value = null
+  try {
+    const res = await fetch(`${apiBase.value}/console/auth/mfa/challenge`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mfa_token: mfaPending.value.mfa_token,
+        code: mfaCode.value.trim(),
+      }),
+    })
+    if (!res.ok) {
+      mfaError.value = res.status === 401
+        ? l('Invalid verification code.', 'Code de vérification invalide.')
+        : l(`Server error (HTTP ${res.status}).`, `Erreur serveur (HTTP ${res.status}).`)
+      return
+    }
+    const body = await res.json()
+    const data = body?.data ?? body
+    // Double authentification active : passer à l'étape code.
+    if (data.mfa_required) {
+      mfaPending.value = { mfa_token: data.mfa_token, email_2fa: data.email_2fa === true }
+      mfaCode.value = ''
+      password.value = ''
+      submitting.value = false
+      return
+    }
+    consoleTokenCookie.value = data.access_token
+    consoleRefreshCookie.value = keepSignedIn.value ? data.refresh_token : null
+    consoleDevIdCookie.value = data.developer_id
+    mfaPending.value = null
+    mfaCode.value = ''
+    showToast(l('Authenticated to Corten Console.', 'Authentifié sur la Console Corten.'))
+    await navigateTo('/console')
+  } catch {
+    mfaError.value = l(
+      `Cannot reach Corten server at ${apiBase.value}.`,
+      `Impossible de joindre le serveur Corten à ${apiBase.value}.`,
+    )
+  } finally {
+    mfaSubmitting.value = false
+  }
+}
 const errorMsg = ref<string | null>(
   route.query.expired === '1'
     ? l('Your session expired. Please sign in again.', 'Votre session a expiré. Veuillez vous reconnecter.')
@@ -296,8 +348,53 @@ async function submitLogin() {
           {{ errorMsg }}
         </div>
 
+        <!-- MFA code step -->
+        <div
+          v-if="mfaPending"
+          class="flex w-full max-w-md flex-col gap-space-md rounded-xl border border-amber-spark/50 bg-charcoal-surface p-space-lg"
+        >
+          <div class="flex items-center gap-2.5">
+            <span class="text-[20px] text-amber-spark">🛡</span>
+            <h2 class="font-headline-sm text-headline-sm text-text-primary">
+              {{ mfaPending.email_2fa
+                ? l('Two-Factor Authentication — code sent by email', 'Double authentification — code envoyé par email')
+                : l('Two-Factor Authentication — Authenticator code', 'Double authentification — code Authenticator') }}
+            </h2>
+          </div>
+          <p class="font-body-sm text-body-sm text-text-muted">
+            {{ mfaPending.email_2fa
+              ? l('Enter the 6-digit code emailed to you (valid 10 minutes).', 'Saisissez le code à 6 chiffres reçu par email (valable 10 minutes).')
+              : l('Enter the 6-digit code from your Authenticator app.', 'Saisissez le code à 6 chiffres de votre application Authenticator.') }}
+          </p>
+          <input
+            v-model="mfaCode"
+            type="text"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="000000"
+            class="rounded border border-steel-accent bg-code-surface px-3 py-2 text-center font-mono-code text-[22px] tracking-[0.4em] text-text-primary focus:border-rust-core focus:outline-none"
+            @keydown.enter="submitMfaChallenge"
+          >
+          <div v-if="mfaError" class="rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">{{ mfaError }}</div>
+          <button
+            type="button"
+            :disabled="mfaSubmitting || mfaCode.trim().length < 6"
+            class="w-full cursor-pointer rounded-lg rust-glow-btn px-4 py-2.5 font-label-md text-label-md font-semibold text-text-primary transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+            @click="submitMfaChallenge"
+          >
+            {{ mfaSubmitting ? '…' : l('Verify & sign in', 'Vérifier et se connecter') }}
+          </button>
+          <button
+            type="button"
+            class="cursor-pointer font-body-sm text-body-sm text-text-muted underline-offset-2 hover:text-text-primary hover:underline"
+            @click="mfaPending = null; mfaCode = ''; mfaError = null"
+          >
+            ← {{ l('Back to login', 'Retour à la connexion') }}
+          </button>
+        </div>
+
         <!-- Credentials form -->
-        <form class="flex flex-col gap-space-md" @submit.prevent="submitLogin">
+        <form v-show="!mfaPending" class="flex flex-col gap-space-md" @submit.prevent="submitLogin">
           <div class="flex flex-col gap-1.5">
             <label for="work-email" class="font-label-caps text-label-caps flex justify-between uppercase text-on-surface-variant">
               <span>{{ l('Email Address', 'Adresse e-mail') }}</span>
