@@ -13,6 +13,7 @@ const {
   avatarUrl,
   refreshAvatar,
   health,
+  checkHealth,
   logout,
 } = useConsole()
 
@@ -89,6 +90,7 @@ async function probeAdmin() {
 
 onMounted(() => {
   probeAdmin()
+  checkHealth()
 })
 watch(() => isAuthenticated.value, () => probeAdmin())
 
