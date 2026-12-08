@@ -355,11 +355,18 @@ onMounted(() => {
     <!-- 5. Providers Corten -->
     <section v-else-if="tab === 'providers'" class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
       <h2 class="mb-1 font-headline-sm text-headline-sm text-text-primary">{{ l('Corten Providers', 'Providers Corten') }}</h2>
-      <p class="mb-4 max-w-2xl font-body-md text-body-md text-text-muted">
+      <p class="mb-2 max-w-2xl font-body-md text-body-md text-text-muted">
         {{
           l('Link a GitHub or Google identity to sign in to the Admin console without a password.',
             'Liez une identité GitHub ou Google pour vous connecter à la console Admin sans mot de passe.')
         }}
+      </p>
+      <p class="mb-4 rounded-lg border border-amber-spark/40 bg-amber-spark/10 px-3 py-2 font-body-sm text-[12px] text-text-muted">
+        ℹ {{
+          l('These are YOUR admin sign-in providers — different from the project OAuth providers (Google, Apple, GitHub) your end-users sign in with, which are configured in the Authentication page.',
+            'Ce sont VOS providers de connexion admin — différents des providers OAuth des projets (Google, Apple, GitHub) avec lesquels vos utilisateurs finaux se connectent, configurés dans la page Authentication.')
+        }}
+        <NuxtLink to="/console/auth" class="text-rust-light hover:underline">{{ l('Go to Authentication →', 'Aller à Authentication →') }}</NuxtLink>
       </p>
       <div class="flex max-w-2xl flex-col gap-2.5">
         <div class="flex items-center justify-between rounded-lg border border-steel-accent bg-code-surface p-3">
