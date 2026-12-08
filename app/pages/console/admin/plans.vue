@@ -119,8 +119,8 @@ async function savePlan() {
       </div>
       <p class="max-w-2xl font-body-md text-body-md text-text-muted">
         {{
-          l('All plans with their quotas and prices — subscription counts are live. Plan editing ships with Billing Stripe V2 (read-only for now).',
-            'Tous les plans avec leurs quotas et prix — compteurs d’abonnements en direct. La modification des plans arrivera avec le Billing Stripe V2 (lecture seule pour l’instant).')
+          l('All plans with their quotas and prices — subscription counts are live. Edits apply immediately to every active subscription of the plan.',
+            'Tous les plans avec leurs quotas et prix — compteurs d’abonnements en direct. Les modifications s’appliquent immédiatement à tous les abonnements actifs du plan.')
         }}
       </p>
     </section>
