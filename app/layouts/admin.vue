@@ -49,6 +49,7 @@ const navGroups = computed(() => [
     items: [
       { to: '/console/admin/kyc', icon: '🪪', label: l('KYC Review', 'Revue KYC'), exact: true },
       { to: '/console/admin/inquiries', icon: '📬', label: l('Contact Inquiries', 'Demandes de contact'), exact: true },
+      { to: '/console/admin/settings', icon: '⚙', label: l('Settings', 'Paramètres'), exact: true },
     ],
   },
 ])
