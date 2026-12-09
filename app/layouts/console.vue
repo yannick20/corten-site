@@ -54,6 +54,7 @@ const navItems = computed(() => [
   { to: '/console/realtime', icon: '⚡', label: l('Realtime', 'Temps réel') },
   { to: '/console/functions', icon: 'ƒ', label: 'Edge Functions' },
   { to: '/console/cron', icon: '⏱', label: l('Cron Jobs', 'Tâches Cron') },
+  { to: '/console/webhooks', icon: '🔗', label: l('Webhooks', 'Webhooks'), exact: true },
   { to: '/console/push', icon: '🔔', label: l('Push Notifications', 'Notifications Push') },
   { to: '/console/storage', icon: '▤', label: l('Storage', 'Stockage') },
   { to: '/console/rules', icon: '🛡', label: l('Security Rules', 'Règles de sécurité') },
