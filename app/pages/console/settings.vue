@@ -26,7 +26,7 @@ const { formatCurrency } = useI18n()
 
 useHead({ title: computed(() => l('Settings — Corten Console', 'Paramètres — Console Corten')) })
 
-type SettingsTab = 'profile' | 'password' | 'kyc' | 'sessions' | 'team' | 'billing'
+type SettingsTab = 'profile' | 'password' | 'kyc' | 'sessions' | 'team' | 'billing' | 'security'
 const activeTab = ref<SettingsTab>('profile')
 
 // Résumé en lecture seule du dossier KYC soumis (pending / in_review).
@@ -61,6 +61,7 @@ const tabs = computed(() => [
   { key: 'profile' as const, icon: '◍', label: l('Profile', 'Profil') },
   { key: 'password' as const, icon: '🔒', label: l('Password', 'Mot de passe') },
   { key: 'kyc' as const, icon: '🛡', label: l('Identity (KYC)', 'Identité (KYC)') },
+  { key: 'security' as const, icon: '🔐', label: l('Security (2FA)', 'Sécurité (2FA)') },
   { key: 'sessions' as const, icon: '▤', label: l('Sessions', 'Sessions') },
   { key: 'team' as const, icon: '👥', label: l('Team & Access', 'Équipe & Accès') },
   { key: 'billing' as const, icon: '💳', label: l('Billing & Plan', 'Facturation & Plan') },
@@ -591,11 +592,159 @@ async function refreshAll() {
 }
 
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Sécurité — 2FA (email + TOTP) + codes de secours
+// ---------------------------------------------------------------------------
+const mfa = ref({ email_2fa_enabled: false, totp_enabled: false, recovery_codes_remaining: 0 })
+const mfaLoading = ref(false)
+const mfaError = ref<string | null>(null)
+const totpSetup = ref<{ secret_base32: string; otpauth_url: string; qr_svg: string } | null>(null)
+const totpCode = ref('')
+const totpVerifyOk = ref(false)
+const totpDisableCode = ref('')
+const mfaAction = ref<string | null>(null)
+const recoveryCodes = ref<string[]>([])
+const recoveryRegenCode = ref('')
+
+async function loadMfa() {
+  mfaLoading.value = true
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/auth/mfa`)
+    if (res.ok) mfa.value = (await res.json())?.data ?? { email_2fa_enabled: false, totp_enabled: false, recovery_codes_remaining: 0 }
+  } catch {
+    mfaError.value = l('Cannot reach Corten server.', 'Impossible de joindre le serveur Corten.')
+  } finally {
+    mfaLoading.value = false
+  }
+}
+
+async function toggleEmailMfa() {
+  mfaAction.value = 'email'
+  mfaError.value = null
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/auth/mfa/email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: !mfa.value.email_2fa_enabled }),
+    })
+    if (!res.ok) mfaError.value = `HTTP ${res.status}`
+    else await loadMfa()
+  } catch {
+    mfaError.value = l('Cannot reach Corten server.', 'Impossible de joindre le serveur Corten.')
+  } finally {
+    mfaAction.value = null
+  }
+}
+
+async function totpSetupStart() {
+  mfaAction.value = 'setup'
+  mfaError.value = null
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/auth/mfa/totp/setup`, { method: 'POST' })
+    if (res.ok) totpSetup.value = (await res.json())?.data ?? null
+    else mfaError.value = `HTTP ${res.status}`
+  } catch {
+    mfaError.value = l('Cannot reach Corten server.', 'Impossible de joindre le serveur Corten.')
+  } finally {
+    mfaAction.value = null
+  }
+}
+
+async function totpVerify() {
+  mfaAction.value = 'verify'
+  mfaError.value = null
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/auth/mfa/totp/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: totpCode.value.trim() }),
+    })
+    if (res.ok) {
+      totpSetup.value = null
+      totpCode.value = ''
+      totpVerifyOk.value = true
+      try {
+        const d = (await res.json())?.data
+        if (d?.recovery_codes?.length) recoveryCodes.value = d.recovery_codes
+      } catch {}
+      await loadMfa()
+      setTimeout(() => (totpVerifyOk.value = false), 2500)
+    } else {
+      mfaError.value = res.status === 400
+        ? l('Invalid TOTP code.', 'Code TOTP invalide.')
+        : `HTTP ${res.status}`
+    }
+  } catch {
+    mfaError.value = l('Cannot reach Corten server.', 'Impossible de joindre le serveur Corten.')
+  } finally {
+    mfaAction.value = null
+  }
+}
+
+async function recoveryRegenerate() {
+  mfaAction.value = 'regen'
+  mfaError.value = null
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/auth/mfa/recovery/regenerate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: recoveryRegenCode.value.trim() }),
+    })
+    if (res.ok) {
+      recoveryCodes.value = (await res.json())?.data?.recovery_codes ?? []
+      recoveryRegenCode.value = ''
+      await loadMfa()
+    } else {
+      mfaError.value = res.status === 400
+        ? l('Invalid TOTP code.', 'Code TOTP invalide.')
+        : `HTTP ${res.status}`
+    }
+  } catch {
+    mfaError.value = l('Cannot reach Corten server.', 'Impossible de joindre le serveur Corten.')
+  } finally {
+    mfaAction.value = null
+  }
+}
+
+function copyTotpSecret() {
+  if (totpSetup.value) navigator.clipboard.writeText(totpSetup.value.secret_base32)
+}
+
+function copyRecoveryCodes() {
+  navigator.clipboard.writeText(recoveryCodes.value.join('\n'))
+}
+
+async function totpDisable() {
+  mfaAction.value = 'disable'
+  mfaError.value = null
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/auth/mfa/totp/disable`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: totpDisableCode.value.trim() }),
+    })
+    if (res.ok || res.status === 204) {
+      totpDisableCode.value = ''
+      recoveryCodes.value = []
+      await loadMfa()
+    } else if (res.status === 400) {
+      mfaError.value = l('Invalid TOTP code.', 'Code TOTP invalide.')
+    } else {
+      mfaError.value = `HTTP ${res.status}`
+    }
+  } catch {
+    mfaError.value = l('Cannot reach Corten server.', 'Impossible de joindre le serveur Corten.')
+  } finally {
+    mfaAction.value = null
+  }
+}
+
 // Init
 // ---------------------------------------------------------------------------
 onMounted(() => {
   if (isAuthenticated.value) {
     loadProfile()
+    loadMfa()
     loadSessions()
     loadTeam()
     loadMyRole()
@@ -1244,6 +1393,155 @@ watch(isAuthenticated, (v) => {
         </template>
       </div>
     </div>
+
+    <!-- Sécurité — 2FA -->
+    <section v-show="activeTab === 'security'" class="rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-md">
+      <h2 class="mb-1 font-headline-sm text-headline-sm text-text-primary">{{ l('Security — Two-Factor Authentication', 'Sécurité — Double authentification') }}</h2>
+      <p class="mb-space-md font-body-sm text-body-sm text-text-muted">
+        {{ l('Protect your developer account: a second factor is required at every login.', 'Protégez votre compte développeur : un second facteur sera requis à chaque connexion.') }}
+      </p>
+
+      <div v-if="mfaLoading" class="font-body-md text-body-md text-text-muted">{{ l('Loading…', 'Chargement…') }}</div>
+      <div v-else class="flex flex-col gap-space-md">
+        <p v-if="mfaError" class="rounded bg-error-container/40 px-space-sm py-space-xs font-body-sm text-body-sm text-error">{{ mfaError }}</p>
+
+        <!-- 2FA Email -->
+        <div class="flex flex-wrap items-center justify-between gap-space-sm rounded-lg bg-surface-container-low p-space-md">
+          <div>
+            <p class="font-label-md text-label-md text-on-surface">✉ {{ l('Email code', 'Code par email') }}</p>
+            <p class="font-body-sm text-body-sm text-text-muted">{{ l('A 6-digit code is emailed at each login.', 'Un code à 6 chiffres est envoyé par email à chaque connexion.') }}</p>
+          </div>
+          <button
+            type="button"
+            :disabled="mfaAction === 'email'"
+            class="cursor-pointer rounded-lg border px-3 py-1.5 font-label-md text-label-md transition-colors disabled:opacity-50"
+            :class="mfa.email_2fa_enabled ? 'border-error/60 bg-error-container/40 text-error hover:bg-error-container/70' : 'border-steel-accent bg-surface-container-lowest text-on-surface-variant hover:text-on-surface'"
+            @click="toggleEmailMfa"
+          >
+            {{ mfaAction === 'email' ? '…' : (mfa.email_2fa_enabled ? l('Disable', 'Désactiver') : l('Enable', 'Activer')) }}
+          </button>
+        </div>
+
+        <!-- 2FA TOTP -->
+        <div class="flex flex-col gap-space-md rounded-lg bg-surface-container-low p-space-md">
+          <div class="flex flex-wrap items-center justify-between gap-space-sm">
+            <div>
+              <p class="font-label-md text-label-md text-on-surface">📱 Authenticator (TOTP)</p>
+              <p class="font-body-sm text-body-sm text-text-muted">{{ l('Google Authenticator, 1Password, Authy… (RFC 6238).', 'Google Authenticator, 1Password, Authy… (RFC 6238).') }}</p>
+            </div>
+            <span v-if="mfa.totp_enabled" class="rounded-full bg-emerald-900/40 px-2 py-0.5 font-label-caps text-label-caps text-emerald-400">✓ {{ l('Enabled', 'Activée') }}</span>
+          </div>
+
+          <template v-if="!mfa.totp_enabled">
+            <button
+              type="button"
+              :disabled="mfaAction === 'setup'"
+              class="w-fit cursor-pointer rounded-lg border border-steel-accent bg-surface-container-lowest px-3 py-1.5 font-label-md text-label-md text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-50"
+              @click="totpSetupStart"
+            >
+              {{ mfaAction === 'setup' ? '…' : l('Set up Authenticator', 'Configurer l’Authenticator') }}
+            </button>
+
+            <div v-if="totpSetup" class="flex flex-col gap-space-sm">
+              <div class="flex flex-wrap items-center gap-space-md">
+                <div class="rounded-lg bg-white p-2" v-html="totpSetup.qr_svg" />
+                <div class="flex flex-col gap-1">
+                  <code class="font-code-inline text-code-inline text-amber-spark">{{ totpSetup.secret_base32 }}</code>
+                  <button
+                    type="button"
+                    class="w-fit cursor-pointer rounded border border-steel-accent px-2 py-0.5 font-label-sm text-label-sm text-text-muted hover:text-on-surface"
+                    @click="copyTotpSecret"
+                  >
+                    {{ l('Copy secret', 'Copier le secret') }}
+                  </button>
+                </div>
+              </div>
+              <div class="flex items-center gap-space-sm">
+                <input
+                  v-model="totpCode"
+                  inputmode="numeric"
+                  maxlength="6"
+                  :placeholder="l('6-digit code', 'Code à 6 chiffres')"
+                  class="w-28 rounded-lg border border-steel-accent bg-surface-container-lowest px-2 py-1.5 font-code-inline text-code-inline text-on-surface outline-none focus:border-amber-spark"
+                />
+                <button
+                  type="button"
+                  :disabled="mfaAction === 'verify' || totpCode.trim().length !== 6"
+                  class="cursor-pointer rounded-lg border border-emerald-500/60 bg-emerald-900/30 px-3 py-1.5 font-label-md text-label-md text-emerald-400 transition-colors hover:bg-emerald-900/50 disabled:opacity-50"
+                  @click="totpVerify"
+                >
+                  {{ mfaAction === 'verify' ? '…' : l('Verify & enable', 'Vérifier & activer') }}
+                </button>
+              </div>
+            </div>
+          </template>
+
+          <template v-else>
+            <div class="flex flex-wrap items-center gap-space-sm">
+              <input
+                v-model="totpDisableCode"
+                inputmode="numeric"
+                maxlength="6"
+                :placeholder="l('Current code to disable', 'Code actuel pour désactiver')"
+                class="w-40 rounded-lg border border-steel-accent bg-surface-container-lowest px-2 py-1.5 font-code-inline text-code-inline text-on-surface outline-none focus:border-error"
+              />
+              <button
+                type="button"
+                :disabled="mfaAction === 'disable' || totpDisableCode.trim().length !== 6"
+                class="cursor-pointer rounded-lg border border-error/60 bg-error-container/40 px-3 py-1.5 font-label-md text-label-md text-error transition-colors hover:bg-error-container/70 disabled:opacity-50"
+                @click="totpDisable"
+              >
+                {{ mfaAction === 'disable' ? '…' : l('Disable TOTP', 'Désactiver le TOTP') }}
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-space-sm">
+              <input
+                v-model="recoveryRegenCode"
+                inputmode="numeric"
+                maxlength="6"
+                :placeholder="l('Current TOTP code', 'Code TOTP actuel')"
+                class="w-28 rounded-lg border border-steel-accent bg-surface-container-lowest px-2 py-1.5 font-code-inline text-code-inline text-on-surface outline-none focus:border-amber-spark"
+              />
+              <button
+                type="button"
+                :disabled="mfaAction === 'regen' || recoveryRegenCode.trim().length !== 6"
+                class="cursor-pointer rounded-lg border border-steel-accent bg-surface-container-low px-3 py-1.5 font-label-md text-label-md text-on-surface-variant transition-colors hover:text-on-surface disabled:opacity-50"
+                @click="recoveryRegenerate"
+              >
+                {{ mfaAction === 'regen' ? '…' : l('Regenerate recovery codes', 'Régénérer les codes de secours') }}
+              </button>
+              <span class="font-body-sm text-body-sm text-text-muted">
+                {{ mfa.recovery_codes_remaining }} {{ l('recovery codes remaining', 'codes de secours restants') }}
+              </span>
+            </div>
+          </template>
+        </div>
+
+        <!-- Codes de secours : affichés une seule fois -->
+        <div v-if="recoveryCodes.length" class="rounded-lg border border-amber-spark/40 bg-surface-container-lowest p-space-md">
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <p class="font-label-md text-label-md text-amber-spark">
+              ⚠ {{ l('Save your recovery codes now — shown only once', 'Sauvegardez vos codes de secours maintenant — affichés une seule fois') }}
+            </p>
+            <button
+              type="button"
+              class="cursor-pointer rounded-lg border border-steel-accent px-2 py-1 font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface"
+              @click="copyRecoveryCodes"
+            >
+              {{ l('Copy all', 'Tout copier') }}
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-1 font-code-inline text-code-inline text-on-surface sm:grid-cols-5">
+            <span v-for="c in recoveryCodes" :key="c">{{ c }}</span>
+          </div>
+        </div>
+
+        <span v-if="totpVerifyOk && !recoveryCodes.length" class="font-body-sm text-body-sm text-emerald-400">
+          ✓ {{ l('TOTP 2FA enabled — a code will be required at every login.', '2FA TOTP activée — un code sera requis à chaque connexion.') }}
+        </span>
+      </div>
+    </section>
 
     <!-- Modal partagé : Choisissez votre plan (aussi ouvert depuis la sidebar) -->
     <UpgradePlansModal />
