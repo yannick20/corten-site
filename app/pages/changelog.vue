@@ -35,11 +35,43 @@ const filters = computed(() => [
 
 const releases = computed<ReleaseEntry[]>(() => [
   {
+    id: 'v1-2-0',
+    version: 'v1.2.0',
+    date: l('Dec 9, 2026', '9 déc. 2026'),
+    shortDate: l('Dec 9', '9 déc.'),
+    latest: true,
+    badge: l('ADMIN V2 & 2FA', 'ADMIN V2 & 2FA'),
+    categories: ['engine', 'security', 'console'],
+    title: l('Admin console V2, full developer 2FA, Redis scalability (multi-instances & push workers)', 'Console admin V2, 2FA développeur complète, scalabilité Redis (multi-instances & workers push)'),
+    items: [
+      {
+        type: 'NEW',
+        text: l('Admin console V2: full KYC review with decrypted documents (selfie + business, anti self-review guard), developer management (block/activate + complete profile), paginated projects & subscriptions, editable plans with instant effect, contact inquiries, statistics and usage metrics with SVG charts.', 'Console admin V2 : revue KYC complète avec pièces déchiffrées (selfie + entreprise, garde anti auto-revue), gestion des développeurs (blocage/activation + fiche complète), projets et abonnements paginés, plans éditables à effet immédiat, demandes de contact, statistiques et métriques d\'usage avec graphiques SVG.'),
+      },
+      {
+        type: 'SECURITY',
+        text: l('Developer 2FA completed: email + TOTP codes (RFC 6238, QR code) with a blocking login challenge, 10 single-use recovery codes (SHA-256 hashed, shown once, TOTP-protected regeneration), and a dedicated Security tab in the developer console. Exclusive Developer/Admin roles enforced server-side.', '2FA développeur complétée : codes email + TOTP (RFC 6238, QR code) avec login bloquant (challenge), 10 codes de secours à usage unique (hashés SHA-256, affichés une fois, régénération protégée par TOTP), onglet Sécurité dédié dans la console développeur. Rôles exclusifs Développeur/Admin garantis côté serveur.'),
+      },
+      {
+        type: 'NEW',
+        text: l('Multi-instances: the realtime WebSocket hub now relays events via Redis pub/sub (channel corten:realtime) — run as many instances as needed with zero sticky sessions, presence included, payload-hash deduplication.', 'Multi-instances : le hub WebSocket temps réel relaie désormais les événements via Redis pub/sub (canal corten:realtime) — autant d\'instances que nécessaire sans sticky sessions, présence incluse, dédoublonnage par hash de payload.'),
+      },
+      {
+        type: 'NEW',
+        text: l('Extracted push workers (CORTEN_PUSH_QUEUE=redis): jobs flow through a Redis Stream consumed by independent corten-worker processes in a push-workers consumer group — orphaned-message recovery via XAUTOCLAIM, dead-letter stream after 3 attempts. Default postgres mode unchanged; automatic PG fallback if Redis is down.', 'Workers push extraits (CORTEN_PUSH_QUEUE=redis) : les jobs transitent par un stream Redis consommé par des processus corten-worker indépendants (consumer group push-workers) — reprise des messages orphelins via XAUTOCLAIM, stream dead-letter après 3 tentatives. Mode postgres par défaut inchangé ; fallback PG automatique si Redis est KO.'),
+      },
+      {
+        type: 'IMPROVED',
+        text: l('Pricing page now runs on live plan data (GET /v1/plans — XAF pricing + quotas) with an Enterprise / Self-Hosted inquiry modal that opens a tracked ticket (CRT-xxxx).', 'La page Pricing s\'appuie désormais sur les données réelles des plans (GET /v1/plans — prix XAF + quotas) avec un modal Enterprise / Self-Hosted qui ouvre un ticket suivi (CRT-xxxx).'),
+      },
+    ],
+    command: 'docker compose pull && docker compose up -d',
+  },
+  {
     id: 'v1-1-0',
     version: 'v1.1.0',
     date: l('Dec 3, 2026', '3 déc. 2026'),
     shortDate: l('Dec 3', '3 déc.'),
-    latest: true,
     badge: l('EDGE & CRON', 'EDGE & CRON'),
     categories: ['engine', 'sdk', 'console'],
     title: l('Cron Jobs (all editions) & Edge Functions (embedded Boa JS sandbox)', 'Tâches Cron (toutes les éditions) & Edge Functions (sandbox JS Boa embarqué)'),
