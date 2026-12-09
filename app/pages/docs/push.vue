@@ -156,7 +156,7 @@ const feedbackGiven = ref(false)
         <div class="flex flex-wrap items-center gap-space-sm">
           <span class="inline-flex items-center gap-1.5 rounded-full bg-surface-container-high px-space-sm py-1 font-label-caps text-label-caps text-amber-spark">
             <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-spark" />
-            WORKER QUEUE · SKIP LOCKED
+            WORKER QUEUE · SKIP LOCKED / REDIS STREAMS
           </span>
           <span class="rounded bg-surface-container-low px-space-sm py-1 font-label-caps text-label-caps text-on-surface-variant">APNs HTTP/2</span>
           <span class="rounded bg-surface-container-low px-space-sm py-1 font-label-caps text-label-caps text-on-surface-variant">FCM v1</span>
@@ -391,7 +391,7 @@ curl -X PUT <span class="text-amber-spark">"$CORTEN_URL/console/push/credentials
           <div>
             <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">Job Queue &amp; Delivery Status</h3>
             <p class="mb-space-md font-body-md text-body-md text-on-surface-variant">
-              Push jobs are stored in <code class="font-code-inline text-amber-spark">push_jobs</code> and consumed by workers with <code class="font-code-inline text-amber-spark">FOR UPDATE SKIP LOCKED</code>. Transient failures retry up to 3 attempts before being marked failed.
+              Push jobs are stored in <code class="font-code-inline text-amber-spark">push_jobs</code> (audit trail) and consumed by workers. Two queue backends are available: the default PostgreSQL queue (<code class="font-code-inline text-amber-spark">FOR UPDATE SKIP LOCKED</code> — mono-instance) and Redis Streams (<code class="font-code-inline text-amber-spark">XREADGROUP</code> consumer groups — scale-out). Transient failures retry up to 3 attempts before being marked failed and copied to a dead-letter stream.
             </p>
           </div>
           <div class="grid grid-cols-2 gap-space-sm sm:grid-cols-4">
@@ -402,6 +402,10 @@ curl -X PUT <span class="text-amber-spark">"$CORTEN_URL/console/push/credentials
             <div class="rounded-lg bg-surface-container-lowest p-space-sm">
               <span class="mb-1 block font-code-inline text-code-inline text-primary">pending</span>
               <span class="font-body-sm text-body-sm text-text-muted">Retry scheduled</span>
+            </div>
+            <div class="rounded-lg bg-surface-container-lowest p-space-sm">
+              <span class="mb-1 block font-code-inline text-code-inline text-on-surface-variant">redis</span>
+              <span class="font-body-sm text-body-sm text-text-muted">In Redis stream queue</span>
             </div>
             <div class="rounded-lg bg-surface-container-lowest p-space-sm">
               <span class="mb-1 block font-code-inline text-code-inline text-rust-light">failed</span>
@@ -426,9 +430,47 @@ curl -X PUT <span class="text-amber-spark">"$CORTEN_URL/console/push/credentials
           </div>
           <div class="flex items-center justify-between rounded bg-surface-container-lowest px-space-sm py-space-xs">
             <span class="font-label-caps text-label-caps text-text-muted">MAX ATTEMPTS</span>
-            <span class="font-code-inline text-code-inline text-amber-spark">3 (SKIP LOCKED)</span>
+            <span class="font-code-inline text-code-inline text-amber-spark">3 (then dead-letter)</span>
           </div>
         </div>
+      </div>
+
+      <!-- Queue Backends (PostgreSQL vs Redis Streams) -->
+      <div class="mt-space-lg rounded-xl bg-surface-container-low p-space-lg shadow-sm">
+        <div class="mb-space-xs flex flex-wrap items-center justify-between gap-space-sm">
+          <h3 class="font-headline-sm text-headline-sm text-text-primary">Queue Backends &amp; Horizontal Scaling</h3>
+          <span class="rounded bg-surface-container-high px-space-sm py-0.5 font-label-caps text-label-caps text-amber-spark">CORTEN_PUSH_QUEUE=postgres|redis</span>
+        </div>
+        <p class="mb-space-md font-body-md text-body-md text-on-surface-variant">
+          By default, jobs flow through PostgreSQL (<code class="font-code-inline text-amber-spark">SKIP LOCKED</code>) with an in-process dispatcher — perfect for self-hosted and mono-instance deployments. Set <code class="font-code-inline text-amber-spark">CORTEN_PUSH_QUEUE=redis</code> to extract delivery into independent worker processes: jobs are published to the <code class="font-code-inline text-amber-spark">corten:push:queue</code> stream and consumed via <code class="font-code-inline text-amber-spark">XREADGROUP</code> consumer groups — run as many <code class="font-code-inline text-code-inline text-rust-light">corten-worker</code> processes as you need, zero sticky sessions.
+        </p>
+        <div class="grid grid-cols-1 gap-space-sm md:grid-cols-2">
+          <div class="rounded-lg bg-surface-container-lowest p-space-md">
+            <div class="mb-space-xs flex items-center justify-between">
+              <span class="font-label-caps text-label-caps text-amber-spark">POSTGRES (DEFAULT)</span>
+              <span class="font-label-caps text-label-caps text-text-muted">MONO-INSTANCE</span>
+            </div>
+            <ul class="list-inside list-disc font-body-sm text-body-sm text-on-surface-variant">
+              <li>Dispatcher interne dans <code class="font-code-inline text-code-inline">corten-server</code></li>
+              <li>Poll 1 s, <code class="font-code-inline text-code-inline">FOR UPDATE SKIP LOCKED</code></li>
+              <li>Zéro dépendance supplémentaire — idéal self-hosted</li>
+            </ul>
+          </div>
+          <div class="rounded-lg bg-surface-container-lowest p-space-md">
+            <div class="mb-space-xs flex items-center justify-between">
+              <span class="font-label-caps text-label-caps text-rust-light">REDIS STREAMS</span>
+              <span class="font-label-caps text-label-caps text-text-muted">SCALE-OUT</span>
+            </div>
+            <ul class="list-inside list-disc font-body-sm text-body-sm text-on-surface-variant">
+              <li><code class="font-code-inline text-code-inline">XREADGROUP</code> group <code class="font-code-inline text-code-inline">push-workers</code></li>
+              <li><code class="font-code-inline text-code-inline">XAUTOCLAIM</code> : reprise des workers morts (&gt; 60 s)</li>
+              <li>Dead-letter <code class="font-code-inline text-code-inline">corten:push:queue:dead</code> après 3 essais</li>
+            </ul>
+          </div>
+        </div>
+        <p class="mt-space-md font-body-sm text-body-sm text-text-muted">
+          Resilience note: if Redis is unavailable when a job is enqueued, the job automatically falls back to the PostgreSQL queue (<code class="font-code-inline text-amber-spark">status='pending'</code>) — no notification is ever lost.
+        </p>
       </div>
 
       <!-- Rule-Based Triggers Callout -->
