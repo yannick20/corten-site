@@ -35,11 +35,39 @@ const filters = computed(() => [
 
 const releases = computed<ReleaseEntry[]>(() => [
   {
+    id: 'v1-3-0',
+    version: 'v1.3.0',
+    date: l('Dec 9, 2026', '9 déc. 2026'),
+    shortDate: l('Dec 9', '9 déc.'),
+    latest: true,
+    badge: l('SECURITY', 'SÉCURITÉ'),
+    categories: ['security', 'engine', 'console'],
+    title: l('Auth brute-force throttling, append-only audit log, zero-downtime master key rotation', 'Throttling anti brute-force, journal d\'audit append-only, rotation de la master key sans downtime'),
+    items: [
+      {
+        type: 'SECURITY',
+        text: l('Auth brute-force protection: login limited to 5 attempts per 15 min per (IP + email), 2FA challenge 10 per 15 min per IP, signup 3 accounts per hour per IP, password change 5 per 15 min. Counters shared via Redis across instances (in-memory fallback), reset on success, 429 on breach.', 'Protection anti brute-force : login limité à 5 essais par 15 min par (IP + email), challenge 2FA 10 par 15 min par IP, signup 3 comptes par heure par IP, mot de passe 5 par 15 min. Compteurs partagés via Redis entre instances (fallback mémoire), réinitialisés au succès, 429 en cas de dépassement.'),
+      },
+      {
+        type: 'SECURITY',
+        text: l('Append-only audit log: UPDATE and DELETE are no-ops at the database level — the security trail cannot be rewritten even with full SQL access. Logins, 2FA challenges, recovery-code usage, MFA changes, admin actions (blocks, plans, KYC reviews) are recorded with client IP. Paginated admin view with filters.', 'Journal d\'audit append-only : UPDATE et DELETE sont des no-ops au niveau base — la piste de sécurité ne peut pas être réécrite, même avec un accès SQL complet. Connexions, challenges 2FA, usage des recovery codes, changements MFA et actions admin (blocages, plans, revues KYC) sont enregistrés avec l\'IP client. Vue admin paginée avec filtres.'),
+      },
+      {
+        type: 'NEW',
+        text: l('Zero-downtime master key rotation: set CORTEN_ENCRYPTION_MASTER_KEYS=new,old — the first key seals everything new, all keys open existing data. 20 decryption sites covered (documents, files, push tokens, VAPID, APNs/FCM, TOTP secrets, OAuth, cron, edge functions).', 'Rotation de la master key sans downtime : CORTEN_ENCRYPTION_MASTER_KEYS=nouvelle,ancienne — la première clé scelle tout le nouveau, toutes les clés ouvrent l\'existant. 20 sites de déchiffrement couverts (documents, fichiers, tokens push, VAPID, APNs/FCM, secrets TOTP, OAuth, cron, edge functions).'),
+      },
+      {
+        type: 'IMPROVED',
+        text: l('New admin Audit Log page: paginated trail with per-action filters, failures highlighted in red, recovery/blocked actions in amber.', 'Nouvelle page admin Journal d\'audit : piste paginée avec filtres par action, échecs en rouge, actions recovery/blocage en ambre.'),
+      },
+    ],
+    command: 'docker compose pull && docker compose up -d',
+  },
+  {
     id: 'v1-2-0',
     version: 'v1.2.0',
     date: l('Dec 9, 2026', '9 déc. 2026'),
     shortDate: l('Dec 9', '9 déc.'),
-    latest: true,
     badge: l('ADMIN V2 & 2FA', 'ADMIN V2 & 2FA'),
     categories: ['engine', 'security', 'console'],
     title: l('Admin console V2, full developer 2FA, Redis scalability (multi-instances & push workers)', 'Console admin V2, 2FA développeur complète, scalabilité Redis (multi-instances & workers push)'),
