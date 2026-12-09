@@ -126,6 +126,55 @@ const plans = computed(() => [
   },
 ])
 
+// Modal Enterprise : soumission directe dans contact_inquiries
+const entModal = ref(false)
+const entForm = ref({ full_name: '', work_email: '', company: '', message: '', nda_requested: false })
+const entSubmitting = ref(false)
+const entTicket = ref<string | null>(null)
+const entError = ref<string | null>(null)
+
+function openEntModal() {
+  entModal.value = true
+  entTicket.value = null
+  entError.value = null
+  entForm.value = { full_name: '', work_email: '', company: '', message: '', nda_requested: false }
+}
+
+async function submitEntInquiry() {
+  if (!entForm.value.full_name.trim() || !entForm.value.work_email.trim() || !entForm.value.company.trim() || !entForm.value.message.trim()) {
+    entError.value = l('Please fill in all required fields.', 'Veuillez remplir tous les champs requis.')
+    return
+  }
+  entSubmitting.value = true
+  entError.value = null
+  try {
+    const apiBase = useRuntimeConfig().public.apiBase ?? 'http://127.0.0.1:8080'
+    const res = await fetch(`${apiBase}/contact/inquiry`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        topic: 'enterprise',
+        full_name: entForm.value.full_name.trim(),
+        work_email: entForm.value.work_email.trim(),
+        company: entForm.value.company.trim(),
+        message: entForm.value.message.trim(),
+        nda_requested: entForm.value.nda_requested,
+      }),
+    })
+    if (!res.ok) {
+      entError.value = l(`Server error (HTTP ${res.status}).`, `Erreur serveur (HTTP ${res.status}).`)
+      return
+    }
+    const body = await res.json()
+    entTicket.value = body?.data?.ticket_number ?? null
+    entForm.value = { full_name: '', work_email: '', company: '', message: '', nda_requested: false }
+  } catch {
+    entError.value = l('Cannot reach Corten server.', 'Impossible de joindre le serveur Corten.')
+  } finally {
+    entSubmitting.value = false
+  }
+}
+
 async function loadLivePlans() {
   try {
     const apiBase = useRuntimeConfig().public.apiBase ?? 'http://127.0.0.1:8080'
@@ -391,15 +440,104 @@ async function copySnippet() {
           </div>
 
           <div class="mt-space-xl">
-            <a
-              href="#"
+            <NuxtLink
+              v-if="p.ctaHref"
+              :to="p.ctaHref"
               class="inline-flex w-full items-center justify-center rounded px-space-md py-2.5 font-label-md text-label-md font-semibold transition-all"
               :class="p.ctaClass"
-            >{{ p.cta }}</a>
+            >{{ p.cta }}</NuxtLink>
+            <button
+              v-else
+              type="button"
+              class="inline-flex w-full cursor-pointer items-center justify-center rounded px-space-md py-2.5 font-label-md text-label-md font-semibold transition-all"
+              :class="p.ctaClass"
+              @click="openEntModal"
+            >{{ p.cta }}</button>
           </div>
         </div>
       </div>
     </div>
+
+    <!-- Modal Enterprise : demande enregistrée dans contact_inquiries -->
+    <Teleport to="body">
+      <div
+        v-if="entModal"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+        @click.self="entModal = false"
+      >
+        <div class="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl border border-steel-accent bg-charcoal-surface p-space-lg shadow-2xl">
+          <template v-if="entTicket">
+            <div class="flex flex-col items-center gap-2 py-space-lg text-center">
+              <span class="font-code-inline text-[28px] text-emerald-400">✓</span>
+              <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Inquiry recorded', 'Demande enregistrée') }}</h3>
+              <p class="max-w-sm font-body-md text-body-md text-text-muted">
+                {{ l('Your Enterprise request has been recorded — our team will get back to you shortly.', 'Votre demande Enterprise a été enregistrée — notre équipe vous répondra rapidement.') }}
+              </p>
+              <code class="rounded border border-steel-accent bg-code-surface px-2.5 py-1 font-code-inline text-[13px] text-amber-spark">{{ entTicket }}</code>
+              <button
+                type="button"
+                class="mt-2 cursor-pointer rounded-lg bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container hover:bg-rust-light"
+                @click="entModal = false"
+              >
+                {{ l('Close', 'Fermer') }}
+              </button>
+            </div>
+          </template>
+          <template v-else>
+            <div class="mb-4 flex items-center justify-between">
+              <div>
+                <span class="font-label-caps text-[10px] uppercase text-amber-spark">POST /contact/inquiry</span>
+                <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Enterprise — contact our team', 'Enterprise — contacter notre équipe') }}</h3>
+              </div>
+              <button type="button" class="cursor-pointer text-text-muted hover:text-text-primary" @click="entModal = false">✕</button>
+            </div>
+
+            <div class="flex flex-col gap-2.5">
+              <label class="flex flex-col gap-1">
+                <span class="font-label-sm text-label-sm text-text-muted">{{ l('Full name', 'Nom complet') }} *</span>
+                <input v-model="entForm.full_name" type="text" class="rounded border border-steel-accent bg-charcoal-base px-2.5 py-1.5 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="font-label-sm text-label-sm text-text-muted">{{ l('Work email', 'Email professionnel') }} *</span>
+                <input v-model="entForm.work_email" type="email" class="rounded border border-steel-accent bg-charcoal-base px-2.5 py-1.5 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="font-label-sm text-label-sm text-text-muted">{{ l('Company', 'Société') }} *</span>
+                <input v-model="entForm.company" type="text" class="rounded border border-steel-accent bg-charcoal-base px-2.5 py-1.5 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none">
+              </label>
+              <label class="flex flex-col gap-1">
+                <span class="font-label-sm text-label-sm text-text-muted">{{ l('Message', 'Message') }} *</span>
+                <textarea v-model="entForm.message" rows="3" class="rounded border border-steel-accent bg-charcoal-base px-2.5 py-1.5 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none" />
+              </label>
+              <label class="flex items-center gap-2 font-body-sm text-body-sm text-text-muted">
+                <input v-model="entForm.nda_requested" type="checkbox" class="accent-rust-core">
+                {{ l('I request an NDA', 'Je demande un NDA') }}
+              </label>
+            </div>
+
+            <div v-if="entError" class="mt-3 rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">{{ entError }}</div>
+
+            <div class="mt-4 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                class="cursor-pointer rounded-lg border border-steel-accent bg-charcoal-base px-3.5 py-2 font-label-md text-label-md text-text-muted transition-colors hover:text-text-primary"
+                @click="entModal = false"
+              >
+                {{ l('Cancel', 'Annuler') }}
+              </button>
+              <button
+                type="button"
+                :disabled="entSubmitting || !entForm.full_name.trim() || !entForm.work_email.trim() || !entForm.company.trim() || !entForm.message.trim()"
+                class="cursor-pointer rounded-lg bg-rust-core px-4 py-2 font-label-md text-label-md font-semibold text-on-primary-container transition-colors hover:bg-rust-light disabled:cursor-not-allowed disabled:opacity-50"
+                @click="submitEntInquiry"
+              >
+                {{ entSubmitting ? '…' : l('Submit inquiry', 'Envoyer la demande') }}
+              </button>
+            </div>
+          </template>
+        </div>
+      </div>
+    </Teleport>
 
     <!-- 3. SELF-HOSTED SHOWCASE -->
     <div class="relative mx-auto w-full max-w-[1200px] px-margin py-space-2xl">
