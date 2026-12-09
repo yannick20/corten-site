@@ -128,12 +128,14 @@ const plans = computed(() => [
 
 // Modal Enterprise : soumission directe dans contact_inquiries
 const entModal = ref(false)
+const inquiryTopic = ref<'enterprise' | 'selfhosted'>('enterprise')
 const entForm = ref({ full_name: '', work_email: '', company: '', message: '', nda_requested: false })
 const entSubmitting = ref(false)
 const entTicket = ref<string | null>(null)
 const entError = ref<string | null>(null)
 
-function openEntModal() {
+function openEntModal(topic: 'enterprise' | 'selfhosted' = 'enterprise') {
+  inquiryTopic.value = topic
   entModal.value = true
   entTicket.value = null
   entError.value = null
@@ -153,7 +155,7 @@ async function submitEntInquiry() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        topic: 'enterprise',
+        topic: inquiryTopic.value,
         full_name: entForm.value.full_name.trim(),
         work_email: entForm.value.work_email.trim(),
         company: entForm.value.company.trim(),
@@ -451,7 +453,7 @@ async function copySnippet() {
               type="button"
               class="inline-flex w-full cursor-pointer items-center justify-center rounded px-space-md py-2.5 font-label-md text-label-md font-semibold transition-all"
               :class="p.ctaClass"
-              @click="openEntModal"
+              @click="openEntModal('enterprise')"
             >{{ p.cta }}</button>
           </div>
         </div>
@@ -487,7 +489,11 @@ async function copySnippet() {
             <div class="mb-4 flex items-center justify-between">
               <div>
                 <span class="font-label-caps text-[10px] uppercase text-amber-spark">POST /contact/inquiry</span>
-                <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Enterprise — contact our team', 'Enterprise — contacter notre équipe') }}</h3>
+                <h3 class="font-headline-sm text-headline-sm text-text-primary">
+                  {{ inquiryTopic === 'selfhosted'
+                    ? l('Self-Hosted Enterprise — contact our team', 'Self-Hosted Enterprise — contacter notre équipe')
+                    : l('Enterprise — contact our team', 'Enterprise — contacter notre équipe') }}
+                </h3>
               </div>
               <button type="button" class="cursor-pointer text-text-muted hover:text-text-primary" @click="entModal = false">✕</button>
             </div>
@@ -649,9 +655,13 @@ docker run -d \
             </ul>
           </div>
           <div class="mt-space-xl pt-space-md">
-            <a href="#" class="inline-flex w-full items-center justify-center rounded bg-rust-core px-space-md py-2.5 font-label-md text-label-md font-semibold text-on-primary-container shadow-md transition-all hover:bg-rust-light">
+            <button
+              type="button"
+              class="inline-flex w-full cursor-pointer items-center justify-center rounded bg-rust-core px-space-md py-2.5 font-label-md text-label-md font-semibold text-on-primary-container shadow-md transition-all hover:bg-rust-light"
+              @click="openEntModal('selfhosted')"
+            >
               {{ l('Inquire About Enterprise License', 'Demander une licence Enterprise') }}
-            </a>
+            </button>
           </div>
         </div>
       </div>
