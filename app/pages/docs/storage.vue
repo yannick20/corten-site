@@ -11,6 +11,7 @@ const toc = computed(() => [
   { label: l('Overview', 'Aperçu'), anchor: '#overview' },
   { label: l('01 · Upload & Signed URLs', '01 · Upload & URLs signées'), anchor: '#presigned-urls' },
   { label: l('02 · Encryption & Dataflow', '02 · Chiffrement & flux de données'), anchor: '#architecture' },
+  { label: l('02b · Encryption Modes & Image Transforms', '02b · Modes de chiffrement & transformations d’images'), anchor: '#encryption-transform' },
   { label: l('03 · Storage Simulator', '03 · Simulateur de stockage'), anchor: '#interactive-simulator' },
   { label: l('04 · Storage Endpoints', '04 · Endpoints de stockage'), anchor: '#endpoints' },
   { label: l('05 · Comparison Matrix', '05 · Matrice comparative'), anchor: '#matrix-comparison' },
@@ -299,7 +300,7 @@ const feedbackGiven = ref(false)
           class="inline-flex items-center gap-space-xs rounded bg-surface-container px-space-md py-2 font-label-md text-label-md text-on-surface transition-colors hover:bg-surface-container-high"
         >
           <span>⇄</span>
-          <span>{{ l('API Endpoints (3)', 'Endpoints API (3)') }}</span>
+          <span>{{ l('API Endpoints (4)', 'Endpoints API (4)') }}</span>
         </a>
       </div>
 
@@ -485,6 +486,97 @@ const feedbackGiven = ref(false)
           </svg>
         </div>
       </div>
+
+      <!-- Encryption trade-off warning -->
+      <div class="mt-space-md flex flex-col gap-space-sm rounded border border-error/30 bg-error-container/20 p-space-md">
+        <div class="flex items-center gap-space-xs font-label-caps text-label-caps font-semibold uppercase text-error">
+          <span>⚠</span>
+          <span>{{ l('Encryption Trade-Off', 'Contrepartie du chiffrement') }}</span>
+        </div>
+        <p class="max-w-3xl font-body-sm text-body-sm leading-relaxed text-on-surface-variant">
+          {{ l('Encrypted files are NOT transformable: the server cannot read a sealed', 'Les fichiers chiffrés ne sont PAS transformables : le serveur ne peut pas lire un blob scellé') }} <code class="font-code-inline text-code-inline text-on-surface">.enc</code> {{ l('blob — that is the deliberate cost of end-to-end encryption. Assets you intend to resize or re-encode server-side (product images, avatars) must be uploaded with', ' — c’est la contrepartie volontaire du chiffrement de bout en bout. Les assets destinés aux transformations côté serveur (images produits, avatars) doivent être envoyés avec') }} <code class="font-code-inline text-code-inline text-amber-spark">encrypt=false</code>.
+        </p>
+      </div>
+    </section>
+
+    <div class="my-space-lg h-px w-full bg-surface-container-high" />
+
+    <!-- SECTION 02b: Encryption Modes & Image Transforms -->
+    <section id="encryption-transform" class="flex scroll-mt-24 flex-col gap-space-md py-space-md">
+      <div class="flex items-center gap-space-sm">
+        <span class="rounded bg-surface-container-high px-space-xs py-0.5 font-mono font-label-caps text-label-caps text-rust-light">02b // MODES & TRANSFORMS</span>
+        <h2 class="font-headline-md text-headline-md tracking-tight text-text-primary">
+          {{ l('Encryption Modes & Server-Side Image Transforms', 'Modes de chiffrement & transformations d’images côté serveur') }}
+        </h2>
+      </div>
+      <p class="max-w-3xl font-body-md text-body-md leading-relaxed text-on-surface-variant">
+        {{ l('The upload endpoint accepts an optional', 'L’endpoint d’upload accepte un champ multipart facultatif') }} <code class="font-code-inline text-amber-spark">encrypt</code> {{ l('multipart field (default', '(défaut') }} <code class="font-code-inline text-code-inline text-on-surface">true</code>{{ l(', fully backward-compatible) and exposes a transform route that resizes and re-encodes raw images on the fly.', ', entièrement rétro-compatible) et expose une route de transformation qui redimensionne et ré-encode à la volée les images brutes.') }}
+      </p>
+
+      <div class="mt-space-xs grid grid-cols-1 gap-space-md md:grid-cols-2">
+        <!-- encrypt=true -->
+        <div class="flex flex-col rounded bg-surface-container-low p-space-lg shadow-sm">
+          <div class="mb-space-sm flex items-center justify-between">
+            <h3 class="font-headline-sm text-headline-sm text-text-primary">
+              <code class="font-code-inline text-amber-spark">encrypt=true</code> {{ l('(default)', '(défaut)') }}
+            </h3>
+            <span class="rounded bg-surface-container-high px-space-xs py-0.5 font-label-caps text-label-caps text-amber-spark">AES-256-GCM</span>
+          </div>
+          <p class="font-body-sm text-body-sm leading-relaxed text-on-surface-variant">
+            {{ l('The historical behavior: bytes are sealed with the per-project AES-256-GCM key and stored as an opaque', 'Le comportement historique : les octets sont scellés avec la clé AES-256-GCM du projet et stockés sous forme de blob') }} <code class="font-code-inline text-code-inline text-on-surface">.enc</code> {{ l('blob that is unreadable by the server. Maximum confidentiality — but the file cannot be transformed or re-encoded.', 'illisible par le serveur. Confidentialité maximale — mais le fichier ne peut être ni transformé ni ré-encodé.') }}
+          </p>
+          <div class="mt-auto flex items-center gap-space-xs pt-space-md font-label-caps text-label-caps text-rust-light">
+            <span class="h-1.5 w-1.5 rounded-full bg-rust-light" />
+            <span>E2E CIPHER // SERVER-BLIND</span>
+          </div>
+        </div>
+
+        <!-- encrypt=false -->
+        <div class="flex flex-col rounded bg-surface-container-low p-space-lg shadow-sm">
+          <div class="mb-space-sm flex items-center justify-between">
+            <h3 class="font-headline-sm text-headline-sm text-text-primary">
+              <code class="font-code-inline text-rust-light">encrypt=false</code>
+            </h3>
+            <span class="rounded bg-surface-container-high px-space-xs py-0.5 font-label-caps text-label-caps text-rust-light">RAW ASSET</span>
+          </div>
+          <p class="font-body-sm text-body-sm leading-relaxed text-on-surface-variant">
+            {{ l('Opt-in raw asset: bytes are stored unencrypted and implicitly treated as', 'Asset brut opt-in : les octets sont stockés sans chiffrement et implicitement considérés comme') }} <code class="font-code-inline text-code-inline text-on-surface">is_public</code>{{ l('. Use it for content meant to be displayed publicly — product images, avatars, marketing visuals — that need server-side transforms.', '. À réserver aux contenus destinés à l’affichage public — images produits, avatars, visuels marketing — qui nécessitent des transformations côté serveur.') }}
+          </p>
+          <div class="mt-auto flex items-center gap-space-xs pt-space-md font-label-caps text-label-caps text-amber-spark">
+            <span class="h-1.5 w-1.5 rounded-full bg-amber-spark" />
+            <span>PLAINTEXT // TRANSFORMABLE</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transform endpoint example -->
+      <div class="mt-space-md flex flex-col gap-space-sm rounded bg-surface-container-low p-space-lg shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-space-xs">
+          <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('On-the-Fly Image Transforms', 'Transformations d’images à la volée') }}</h3>
+          <span class="font-code-inline text-code-inline text-amber-spark">GET /v1/storage/files/&#123;id&#125;/transform</span>
+        </div>
+        <p class="max-w-3xl font-body-sm text-body-sm leading-relaxed text-on-surface-variant">
+          {{ l('Unencrypted images only: the pipeline decodes the raw bytes, resizes with the Lanczos3 kernel, and re-encodes the result. The variant is cached in the bucket under', 'Images non chiffrées uniquement : le pipeline décode les octets bruts, redimensionne avec le noyau Lanczos3 et ré-encode le résultat. Le variant est mis en cache dans le bucket sous') }} <code class="font-code-inline text-code-inline text-on-surface">&#123;s3_key&#125;.t/…</code> {{ l('with immutable caching. Access is guarded exactly like a download: a signed HMAC token or the owner’s JWT/api_key. Requesting a transform on an encrypted blob fails with an explicit 400.', 'avec un cache immuable. L’accès est gardé exactement comme un téléchargement : token HMAC signé ou JWT/api_key du propriétaire. Une transformation sur un blob chiffré échoue avec un 400 explicite.') }}
+        </p>
+        <div class="flex flex-col overflow-hidden rounded bg-code-surface shadow-sm">
+          <div class="flex items-center justify-between bg-surface-container-low px-space-md py-2">
+            <span class="font-code-inline text-code-inline font-semibold text-text-muted">cURL — resize product image to 320×240 WebP</span>
+            <span class="font-label-caps text-label-caps text-amber-spark">200 OK</span>
+          </div>
+          <div class="overflow-x-auto p-space-md font-code-inline text-code-inline leading-relaxed text-on-surface">
+            <pre class="text-text-primary"><code>curl "$CORTEN_URL/v1/storage/files/$FILE_ID/transform?w=320&h=240&fit=cover&format=webp&token=$HMAC_TOKEN" \
+  --output avatar_320x240.webp
+
+# w, h      : target dimensions in pixels (optional, one may be omitted)
+# fit       : "cover" (fills and center-crops) | "contain" (letterboxes)
+# format    : "webp" | "jpeg" | "png" (re-encode output)
+# token     : same 1-hour HMAC signed token as the download endpoint
+
+# 400 on encrypted files:
+# { "error": { "code": "bad_request", "message": "transformations unavailable on encrypted files" } }</code></pre>
+          </div>
+        </div>
+      </div>
     </section>
 
     <div class="my-space-lg h-px w-full bg-surface-container-high" />
@@ -627,7 +719,7 @@ const feedbackGiven = ref(false)
       <div class="flex items-center gap-space-sm">
         <span class="rounded bg-surface-container-high px-space-xs py-0.5 font-mono font-label-caps text-label-caps text-rust-light">04 // API REFERENCE</span>
         <h2 class="font-headline-md text-headline-md tracking-tight text-text-primary">
-          {{ l('Storage Endpoints (3 Routes)', 'Endpoints de stockage (3 routes)') }}
+          {{ l('Storage Endpoints (4 Routes)', 'Endpoints de stockage (4 routes)') }}
         </h2>
       </div>
       <p class="max-w-3xl font-body-md text-body-md leading-relaxed text-on-surface-variant">
