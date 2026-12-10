@@ -35,11 +35,43 @@ const filters = computed(() => [
 
 const releases = computed<ReleaseEntry[]>(() => [
   {
+    id: 'v1-5-0',
+    version: 'v1.5.0',
+    date: l('Dec 10, 2026', '10 déc. 2026'),
+    shortDate: l('Dec 10', '10 déc.'),
+    latest: true,
+    badge: l('OUTBOUND WEBHOOKS', 'WEBHOOKS SORTANTS'),
+    categories: ['engine', 'sdk', 'security', 'console'],
+    title: l('Signed outbound webhooks — HMAC delivery, official SDK modules, console & docs', 'Webhooks sortants signés — livraison HMAC, modules SDK officiels, console & docs'),
+    items: [
+      {
+        type: 'NEW',
+        text: l('Outbound webhooks on every data event: each created/updated/deleted write can POST to your own infrastructure — filtered per collection (collection:event, collection:*, *), signed with X-Corten-Signature: HMAC-SHA256(secret, "<t>.<body>") (Stripe-style, anti-replay), delivered asynchronously so a down receiver never blocks writes.', 'Webhooks sortants sur chaque événement data : chaque écriture created/updated/deleted peut POSTer vers votre infrastructure — filtrage par collection (collection:event, collection:*, *), signature X-Corten-Signature : HMAC-SHA256(secret, "<t>.<body>") (type Stripe, anti-replay), livraison asynchrone — un récepteur en panne ne bloque jamais les écritures.'),
+      },
+      {
+        type: 'SECURITY',
+        text: l('SSRF guard at endpoint creation: private/internal hosts rejected (10/8, 172.16/12, 192.168/16, 169.254/16 cloud metadata, *.internal, *.local, IPv6 ULA), https required for public URLs, secrets encrypted at rest (AES-256-GCM per project) and shown only once, with console-side rotation.', 'Garde SSRF à la création : hôtes privés/interne rejetés (10/8, 172.16/12, 192.168/16, 169.254/16 metadata cloud, *.internal, *.local, ULA IPv6), https requis pour les URL publiques, secrets chiffrés au repos (AES-256-GCM par projet) et affichés une seule fois, rotation côté console.'),
+      },
+      {
+        type: 'NEW',
+        text: l('Official webhook modules in all three SDKs: @corten/sdk, corten-sdk (Python, mypy --strict) and corten_sdk_flutter gain corten.webhooks — list/create/delete/deliveries/rotateSecret behind setConsoleToken, with full docs examples (receiver HMAC verification in Node, Flask and Dart).', 'Modules webhooks officiels dans les trois SDK : @corten/sdk, corten-sdk (Python, mypy --strict) et corten_sdk_flutter gagnent corten.webhooks — list/create/delete/deliveries/rotateSecret derrière setConsoleToken, avec exemples complets dans la doc (vérification HMAC côté récepteur en Node, Flask et Dart).'),
+      },
+      {
+        type: 'IMPROVED',
+        text: l('Delivery reliability: async SKIP LOCKED dispatcher, 10 s timeout per attempt, 5 retries with exponential backoff (30 s × 2ⁿ, max 15 min), dead-letter visible in the console with status code and error, 7-day retention. New console page (/console/webhooks) with endpoints CRUD, one-time secret display and delivery history.', 'Fiabilité de livraison : dispatcher asynchrone SKIP LOCKED, timeout 10 s par essai, 5 retries avec backoff exponentiel (30 s × 2ⁿ, max 15 min), dead-letter visible en console avec code HTTP et erreur, rétention 7 jours. Nouvelle page console (/console/webhooks) avec CRUD des endpoints, affichage unique du secret et historique des livraisons.'),
+      },
+      {
+        type: 'SECURITY',
+        text: l('Webhook endpoint creations and secret rotations are recorded in the append-only audit log (v1.3.0) with project and developer attribution.', 'Les créations d\'endpoints webhook et rotations de secret sont enregistrées dans le journal d\'audit append-only (v1.3.0) avec attribution projet et développeur.'),
+      },
+    ],
+    command: 'docker compose pull && docker compose up -d',
+  },
+  {
     id: 'v1-3-0',
     version: 'v1.3.0',
     date: l('Dec 9, 2026', '9 déc. 2026'),
     shortDate: l('Dec 9', '9 déc.'),
-    latest: true,
     badge: l('SECURITY', 'SÉCURITÉ'),
     categories: ['security', 'engine', 'console'],
     title: l('Auth brute-force throttling, append-only audit log, zero-downtime master key rotation', 'Throttling anti brute-force, journal d\'audit append-only, rotation de la master key sans downtime'),
