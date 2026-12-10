@@ -35,11 +35,39 @@ const filters = computed(() => [
 
 const releases = computed<ReleaseEntry[]>(() => [
   {
+    id: 'v1-6-1',
+    version: 'v1.6.1',
+    date: l('Dec 10, 2026', '10 déc. 2026'),
+    shortDate: l('Dec 10', '10 déc.'),
+    latest: true,
+    badge: l('STORAGE', 'STORAGE'),
+    categories: ['engine', 'security'],
+    title: l('Storage: opt-in encryption + server-side image transformations (resize/WebP)', 'Storage : chiffrement opt-in + transformations d’images côté serveur (resize/WebP)'),
+    items: [
+      {
+        type: 'NEW',
+        text: l('Two upload modes: encrypt=true (default, unchanged) seals every file with AES-256-GCM under the project key — server-blind; encrypt=false opts an asset out for public serving (product images, avatars), making it eligible for server-side transforms.', 'Deux modes d’upload : encrypt=true (défaut, inchangé) scelle chaque fichier en AES-256-GCM avec la clé du projet — illisible serveur ; encrypt=false exclut un asset du chiffrement pour l’affichage public (images produits, avatars), le rendant éligible aux transformations côté serveur.'),
+      },
+      {
+        type: 'NEW',
+        text: l('Server-side image transformations: GET /v1/storage/files/{id}/transform?w=&h=&fit=cover|contain&format=webp|jpeg|png — decode, Lanczos3 resize and encode in Rust, with per-variant caching in the bucket (immutable cache headers). Same access guard as download (signed HMAC token or owner JWT/api_key).', 'Transformations d’images côté serveur : GET /v1/storage/files/{id}/transform?w=&h=&fit=cover|contain&format=webp|jpeg|png — décodage, redimensionnement Lanczos3 et encodage en Rust, avec cache par variant dans le bucket (en-têtes immutables). Même garde d’accès que le download (token HMAC signé ou JWT/api_key du propriétaire).'),
+      },
+      {
+        type: 'SECURITY',
+        text: l('Encrypted files are never transformable (400 explicit) — the trade-off of end-to-end encryption is documented in the storage docs, along with the encrypt=false opt-in for public assets.', 'Les fichiers chiffrés ne sont jamais transformables (400 explicite) — la contrepartie du chiffrement de bout en bout est documentée dans la page Storage, avec l’opt-in encrypt=false pour les assets publics.'),
+      },
+      {
+        type: 'IMPROVED',
+        text: l('Docs: new “02b · Encryption Modes & Image Transforms” section on the Storage page (bilingual EN/FR) with upload modes, transform parameters and the updated endpoints table.', 'Docs : nouvelle section « 02b · Modes de chiffrement & transformations d’images » sur la page Storage (bilingue EN/FR) avec les modes d’upload, les paramètres de transformation et le tableau des endpoints à jour.'),
+      },
+    ],
+    command: 'docker compose pull && docker compose up -d',
+  },
+  {
     id: 'v1-6-0',
     version: 'v1.6.0',
     date: l('Dec 10, 2026', '10 déc. 2026'),
     shortDate: l('Dec 10', '10 déc.'),
-    latest: true,
     badge: l('IN-APP MESSAGING', 'IN-APP MESSAGING'),
     categories: ['engine', 'sdk', 'console'],
     title: l('In-App Messaging — targeted campaigns rendered inside your app, no notification permission required', 'In-App Messaging — campagnes ciblées affichées dans l’app, sans permission notifications'),
