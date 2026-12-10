@@ -74,6 +74,15 @@ const features = computed(() => [
     ),
     foot: l('All Editions · SKIP LOCKED', 'Toutes éditions · SKIP LOCKED'),
   },
+  {
+    icon: '🔗',
+    title: l('Outbound Webhooks', 'Webhooks sortants'),
+    desc: l(
+      'Signed HMAC-SHA256 HTTP callbacks on every data event, with exponential-backoff retries, dead-letter and SSRF protection.',
+      'Callbacks HTTP signés HMAC-SHA256 à chaque événement data, avec retries à backoff exponentiel, dead-letter et protection SSRF.',
+    ),
+    foot: l('HMAC-SHA256 · All editions', 'HMAC-SHA256 · Toutes éditions'),
+  },
 ])
 
 const steps = computed(() => [
@@ -107,7 +116,7 @@ const steps = computed(() => [
 ])
 
 const todos = computed(() => [
-  { id: '01', text: l('Launch Corten v1.1', 'Lancer Corten v1.1'), done: true },
+  { id: '01', text: l('Launch Corten v1.5', 'Lancer Corten v1.5'), done: true },
   { id: '02', text: l('Migrate from Firebase', 'Migrer depuis Firebase'), done: true },
   { id: '03', text: l('Benchmark real-time sync', 'Benchmarker la synchro temps réel'), done: false, fresh: true },
 ])
@@ -200,7 +209,7 @@ const pricingPlans = computed(() => [
           <div class="flex flex-col items-start lg:col-span-7">
             <div class="mb-space-lg inline-flex items-center gap-space-xs rounded border border-steel-accent bg-charcoal-surface px-space-sm py-1 shadow-sm">
               <span class="h-2 w-2 animate-ping rounded-full bg-amber-spark" />
-              <span class="font-label-caps text-label-caps uppercase tracking-wider text-amber-spark">{{ l('v1.1 Now Available', 'v1.1 Disponible') }}</span>
+              <span class="font-label-caps text-label-caps uppercase tracking-wider text-amber-spark">{{ l('v1.5 Now Available', 'v1.5 Disponible') }}</span>
               <span class="text-steel-accent">•</span>
               <span class="font-label-caps text-label-caps uppercase tracking-wider text-text-muted">{{ l('100% Rust Engine', 'Moteur 100 % Rust') }}</span>
               <span class="text-steel-accent">•</span>
@@ -214,7 +223,7 @@ const pricingPlans = computed(() => [
 
             <p class="mb-space-xl max-w-xl font-body-lg text-body-lg text-text-muted">
               {{ l(
-                'Auth, real-time database, push notifications, edge functions, cron jobs and storage — one SDK, zero servers. Free plan resets every day at midnight.',
+                'Auth, real-time database, push notifications, edge functions, cron jobs, storage and signed outbound webhooks — one SDK, zero servers. Free plan resets every day at midnight.',
                 'Auth, base temps réel, push, edge functions, tâches cron et stockage — un seul SDK, zéro serveur à maintenir. Le plan gratuit se réinitialise chaque nuit à minuit.',
               ) }}
             </p>
