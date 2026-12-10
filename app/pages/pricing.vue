@@ -91,6 +91,7 @@ const plans = computed(() => [
       { strong: '', rest: l('SIMD WebP asset transformations', 'Transformations d’assets WebP SIMD') },
       { strong: l('1-hour', '1 heure'), rest: l(' urgent SLA response', ' de réponse SLA urgente') },
       { strong: '', rest: l('5 Team seats & RBAC privileges', '5 sièges d’équipe & privilèges RBAC') },
+      { strong: l('7-day', '7 jours'), rest: l('managed backups + PITR', 'de sauvegardes managées + PITR') },
     ],
     excluded: [],
     cta: l('Get Business', 'Choisir Business'),
@@ -249,6 +250,7 @@ const matrixGroups = computed(() => [
       { label: l('Per-collection AES-256-GCM', 'AES-256-GCM par collection'), free: '✓', pro: '✓', biz: '✓', ent: '✓', allCheck: true },
       { label: 'SOC2 Type II & HIPAA BAA', free: '—', pro: '—', biz: l('Add-on available', 'Option disponible'), bizClass: 'text-text-muted', ent: '✓', entClass: 'text-amber-spark' },
       { label: l('Custom SAML / SSO Integration', 'Intégration SAML / SSO personnalisée'), free: '—', pro: '—', biz: '✓', bizClass: 'text-amber-spark', ent: '✓', entClass: 'text-amber-spark' },
+      { label: l('Managed Backups + PITR (point-in-time recovery)', 'Sauvegardes managées + PITR (récupération à un instant T)'), free: '—', pro: '—', biz: l('7-day', '7 jours'), bizClass: 'text-amber-spark', ent: l('30-day', '30 jours'), entClass: 'text-amber-spark' },
     ],
   },
   {
