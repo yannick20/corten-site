@@ -18,62 +18,77 @@ const toc = [
 
 const codeSnippets = [
   {
-    label: 'cURL (Console API)',
-    badge: 'CONSOLE API',
-    code: `# 1. Create a webhook endpoint (console token) — secret shown ONCE
-curl -X POST "$CORTEN_URL/console/webhooks?project=$PROJECT_ID" \\
-  -H "Authorization: Bearer $CONSOLE_TOKEN" \\
-  -H "Content-Type: application/json" \\
-  -d '{"url":"https://chez-moi.com/hooks/corten","events":["orders:*","notes:created"]}'
-# → {"data":{"id":"…","secret":"<64 hex chars>"}}
+    label: 'TypeScript (@corten/sdk)',
+    badge: '@corten/sdk',
+    code: `import { init } from '@corten/sdk';
+import { createHmac } from 'node:crypto';
 
-# 2. List deliveries (last 30)
-curl "$CORTEN_URL/console/webhooks/$ENDPOINT_ID/deliveries?project=$PROJECT_ID" \\
-  -H "Authorization: Bearer $CONSOLE_TOKEN"
+const corten = init({
+  url: 'http://localhost:8080',
+  apiKey: process.env.CORTEN_API_KEY,
+});
 
-# 3. Rotate the secret (old one invalidated immediately)
-curl -X POST "$CORTEN_URL/console/webhooks/$ENDPOINT_ID/rotate?project=$PROJECT_ID" \\
-  -H "Authorization: Bearer $CONSOLE_TOKEN"`,
-  },
-  {
-    label: 'TypeScript (Node.js)',
-    badge: 'RECEIVER · VERIFY HMAC',
-    code: `import { createHmac, timingSafeEqual } from 'node:crypto'
+// 1. Manage endpoints (console JWT required)
+corten.setConsoleToken(process.env.CORTEN_CONSOLE_TOKEN!);
 
-// Express-style handler — verify X-Corten-Signature (anti-replay: 5 min window)
+const { id, secret } = await corten.webhooks.create(projectId, {
+  url: 'https://chez-moi.com/hooks/corten',
+  events: ['orders:*', 'notes:created'],   // or ['*']
+});
+console.log('save this secret now:', secret);   // shown ONCE
+
+await corten.webhooks.list(projectId);
+await corten.webhooks.deliveries(projectId, id);
+await corten.webhooks.rotateSecret(projectId, id);
+
+// 2. Receiver — verify X-Corten-Signature (anti-replay: 5 min window)
 app.post('/hooks/corten', (req, res) => {
-  const sig = req.get('x-corten-signature') ?? ''   // "t=1699999999,v1=<hex>"
-  const [tPart, v1Part] = sig.split(',')
-  const t = tPart.split('=')[1]
-  const v1 = v1Part.split('=')[1]
-
+  const [tPart, v1Part] = (req.get('x-corten-signature') ?? '').split(',');
+  const t = tPart.split('=')[1];
   if (Math.abs(Date.now() / 1000 - Number(t)) > 300) {
-    return res.status(400).send('stale timestamp')
+    return res.status(400).send('stale timestamp');
   }
-  const expected = createHmac('sha256', process.env.CORTEN_WEBHOOK_SECRET)
-    .update(t + '.' + req.rawBody)                  // raw body, not parsed JSON
-    .digest('hex')
-  if (!timingSafeEqual(Buffer.from(expected), Buffer.from(v1))) {
-    return res.status(401).send('bad signature')
+  const expected = createHmac('sha256', secret)
+    .update(t + '.' + req.rawBody)          // raw body, not parsed JSON
+    .digest('hex');
+  if (expected !== v1Part.split('=')[1]) {
+    return res.status(401).send('bad signature');
   }
-
-  const { event, data } = JSON.parse(req.rawBody)   // "orders:created", {…}
-  console.log(event, data)
-  res.sendStatus(200)
-})`,
+  const { event, data } = JSON.parse(req.rawBody);
+  console.log(event, data);
+  res.sendStatus(200);
+});`,
   },
   {
-    label: 'Python (Flask)',
-    badge: 'RECEIVER · VERIFY HMAC',
-    code: `import hashlib, hmac, time
+    label: 'Python (corten-sdk)',
+    badge: 'corten-sdk',
+    code: `import asyncio, hashlib, hmac, time
 from flask import Flask, request, abort
+from corten import AsyncCortenClient
 
+client = AsyncCortenClient(url="http://localhost:8080", api_key="corten_…")
+client.set_console_token(os.environ["CORTEN_CONSOLE_TOKEN"])
+
+async def manage():
+    # 1. Create an endpoint — secret returned ONCE
+    created = await client.webhooks.create(
+        project_id,
+        url="https://chez-moi.com/hooks/corten",
+        events=["orders:*", "notes:created"],  # or ["*"]
+    )
+    print("save this secret now:", created.secret)
+
+    await client.webhooks.list(project_id)
+    await client.webhooks.deliveries(project_id, created.id)
+    await client.webhooks.rotate_secret(project_id, created.id)
+
+# 2. Receiver — verify X-Corten-Signature (anti-replay: 5 min window)
 app = Flask(__name__)
-SECRET = bytes.fromhex("<your-webhook-secret>")
+SECRET = bytes.fromhex(created.secret)
 
 @app.post("/hooks/corten")
 def hook():
-    sig = request.headers.get("X-Corten-Signature", "")  # "t=…,v1=…"
+    sig = request.headers.get("X-Corten-Signature", "")   # "t=…,v1=…"
     t, v1 = sig.split(",") if "," in sig else ("", "")
     ts = t.split("=")[-1]
     if abs(time.time() - int(ts or 0)) > 300:
@@ -81,10 +96,38 @@ def hook():
     expected = hmac.new(SECRET, ts.encode() + b"." + request.get_data(), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, v1.split("=")[-1]):
         abort(401, "bad signature")
-
-    payload = request.get_json()
-    print(payload["event"], payload["data"])
+    print(request.get_json()["event"])
     return "", 200`,
+  },
+  {
+    label: 'Flutter (corten_sdk_flutter)',
+    badge: 'corten_sdk_flutter',
+    code: `import 'package:corten_sdk_flutter/corten_sdk_flutter.dart';
+
+final corten = CortenClient(
+  url: 'http://localhost:8080',
+  apiKey: 'corten_…',
+);
+
+// 1. Manage endpoints (console JWT required — e.g. stored after console login)
+corten.setConsoleToken(consoleJwt);
+await corten.webhooks.create(
+  projectId,
+  CreateWebhookInput(
+    url: 'https://chez-moi.com/hooks/corten',
+    events: ['orders:*', 'notes:created'],  // or ['*']
+  ),
+);
+// → WebhookSecret.secret : shown ONCE — persist it securely
+
+final endpoints = await corten.webhooks.list(projectId);
+final deliveries = await corten.webhooks.deliveries(projectId, endpoints.first.id);
+await corten.webhooks.rotateSecret(projectId, endpoints.first.id);
+
+// 2. Flutter apps usually consume webhooks server-side; to verify a
+//    delivery inside Dart (e.g. a Dart shelf receiver):
+final expected = Hmac(sha256, secretCodeUnits)
+    .convert('\${t}.\${rawBody}');   // compare constant-time with v1`,
   },
 ]
 
