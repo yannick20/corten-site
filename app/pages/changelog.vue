@@ -35,11 +35,43 @@ const filters = computed(() => [
 
 const releases = computed<ReleaseEntry[]>(() => [
   {
+    id: 'v1-6-0',
+    version: 'v1.6.0',
+    date: l('Dec 10, 2026', '10 déc. 2026'),
+    shortDate: l('Dec 10', '10 déc.'),
+    latest: true,
+    badge: l('IN-APP MESSAGING', 'IN-APP MESSAGING'),
+    categories: ['engine', 'sdk', 'console'],
+    title: l('In-App Messaging — targeted campaigns rendered inside your app, no notification permission required', 'In-App Messaging — campagnes ciblées affichées dans l’app, sans permission notifications'),
+    items: [
+      {
+        type: 'NEW',
+        text: l('Targeted in-app campaigns: cards, banners and modals rendered inside your users\' apps. Two trigger families — app_open (SDK pull at launch) and event:collection:op (reserved by every matching data write for the document owner). Audience resolved server-side: all users or an explicit user_ids list.', 'Campagnes in-app ciblées : cartes, bannières et modales affichées dans l\'app de vos utilisateurs. Deux familles de déclencheurs — app_open (pull au lancement par le SDK) et event:collection:op (réservé par chaque écriture data correspondante pour le propriétaire du document). Audience résolue côté serveur : tous les utilisateurs ou une liste user_ids explicite.'),
+      },
+      {
+        type: 'NEW',
+        text: l('Per-user frequency cap enforced server-side (unique index campaign × user): show a campaign exactly once per user, or 0 = unlimited. Click tracking via POST /v1/inapp/track feeds console analytics.', 'Plafond de fréquence par utilisateur appliqué côté serveur (index unique campagne × utilisateur) : affichez une campagne exactement une fois par utilisateur, ou 0 = illimité. Le tracking des clics via POST /v1/inapp/track alimente les stats console.'),
+      },
+      {
+        type: 'IMPROVED',
+        text: l('Console page /console/inapp: campaign CRUD (name, trigger, audience, JSONB content with CTA, frequency cap), pause/resume toggle, and per-campaign impression/click stats. Creations recorded in the append-only audit log.', 'Page console /console/inapp : CRUD des campagnes (nom, déclencheur, audience, contenu JSONB avec CTA, plafond de fréquence), pause/reprise, et stats impressions/clics par campagne. Créations enregistrées dans le journal d\'audit append-only.'),
+      },
+      {
+        type: 'NEW',
+        text: l('Official inapp modules in all three SDKs: @corten/sdk, corten-sdk (Python, mypy --strict) and corten_sdk_flutter — messages() and track() for the data plane, full campaign management behind setConsoleToken.', 'Modules inapp officiels dans les trois SDK : @corten/sdk, corten-sdk (Python, mypy --strict) et corten_sdk_flutter — messages() et track() pour le data-plane, gestion complète des campagnes derrière setConsoleToken.'),
+      },
+      {
+        type: 'IMPROVED',
+        text: l('Shard-aware by design: campaigns and impressions live on the project shard (migration 0031), consistent with the v1.4.0 sharding model.', 'Shardé par conception : campagnes et impressions vivent sur le shard du projet (migration 0031), cohérent avec le modèle de sharding v1.4.0.'),
+      },
+    ],
+    command: 'docker compose pull && docker compose up -d',
+  },
+  {
     id: 'v1-5-0',
     version: 'v1.5.0',
     date: l('Dec 10, 2026', '10 déc. 2026'),
     shortDate: l('Dec 10', '10 déc.'),
-    latest: true,
     badge: l('OUTBOUND WEBHOOKS', 'WEBHOOKS SORTANTS'),
     categories: ['engine', 'sdk', 'security', 'console'],
     title: l('Signed outbound webhooks — HMAC delivery, official SDK modules, console & docs', 'Webhooks sortants signés — livraison HMAC, modules SDK officiels, console & docs'),
