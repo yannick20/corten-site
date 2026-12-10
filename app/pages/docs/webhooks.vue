@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import type { EndpointDoc } from '~/components/EndpointDetailModal.vue'
+import { webhookEndpoints } from '~/data/webhookEndpoints'
+
 useHead({ title: 'Docs — Webhooks — Corten' })
 definePageMeta({ layout: 'docs' })
 
@@ -15,7 +18,7 @@ const toc = [
 
 const codeSnippets = [
   {
-    label: 'cURL',
+    label: 'cURL (Console API)',
     badge: 'CONSOLE API',
     code: `# 1. Create a webhook endpoint (console token) — secret shown ONCE
 curl -X POST "$CORTEN_URL/console/webhooks?project=$PROJECT_ID" \\
@@ -33,7 +36,7 @@ curl -X POST "$CORTEN_URL/console/webhooks/$ENDPOINT_ID/rotate?project=$PROJECT_
   -H "Authorization: Bearer $CONSOLE_TOKEN"`,
   },
   {
-    label: 'Node.js',
+    label: 'TypeScript (Node.js)',
     badge: 'RECEIVER · VERIFY HMAC',
     code: `import { createHmac, timingSafeEqual } from 'node:crypto'
 
@@ -60,7 +63,7 @@ app.post('/hooks/corten', (req, res) => {
 })`,
   },
   {
-    label: 'Python',
+    label: 'Python (Flask)',
     badge: 'RECEIVER · VERIFY HMAC',
     code: `import hashlib, hmac, time
 from flask import Flask, request, abort
@@ -85,7 +88,15 @@ def hook():
   },
 ]
 
-const activeLang = ref('cURL')
+const activeLang = ref('cURL (Console API)')
+const selectedEndpoint = ref<EndpointDoc | null>(null)
+
+function methodBadgeClass(method: EndpointDoc['method']) {
+  if (method === 'GET') return 'bg-surface-container-high text-amber-spark'
+  if (method === 'DELETE') return 'bg-error-container/60 text-error'
+  if (method === 'PUT') return 'bg-secondary-container/40 text-secondary'
+  return 'bg-primary-container/25 text-rust-light'
+}
 const codeCopied = ref(false)
 async function copyActiveCode() {
   const snip = codeSnippets.find((s) => s.label === activeLang.value)
@@ -339,24 +350,62 @@ async function copyActiveCode() {
           Console Endpoints
         </h2>
       </div>
-      <div class="overflow-x-auto rounded bg-surface-container-low shadow-sm">
-        <table class="w-full min-w-[640px] text-left">
-          <thead>
-            <tr class="border-b border-surface-container-high">
-              <th class="px-space-md py-space-xs font-label-caps text-label-caps text-text-muted">Method</th>
-              <th class="px-space-md py-space-xs font-label-caps text-label-caps text-text-muted">Path</th>
-              <th class="px-space-md py-space-xs font-label-caps text-label-caps text-text-muted">{{ l('Description', 'Description') }}</th>
+      <p class="max-w-3xl font-body-md text-body-md text-on-surface-variant">
+        Complete reference of every webhook console route: endpoint CRUD, delivery history and secret rotation. <strong class="text-text-primary">Click any row</strong> to open the scrollable detail modal with full URL, method, required headers, params, body fields, response and error codes.
+      </p>
+
+      <div class="mt-space-xs overflow-x-auto rounded-xl bg-surface-container-low shadow-sm">
+        <table class="w-full text-left font-body-sm text-body-sm">
+          <thead class="bg-surface-container-lowest font-label-caps text-label-caps text-text-muted">
+            <tr>
+              <th class="px-space-md py-space-sm">METHOD</th>
+              <th class="px-space-md py-space-sm">ENDPOINT</th>
+              <th class="px-space-md py-space-sm">AUTH</th>
+              <th class="px-space-md py-space-sm">BODY / PARAMS</th>
+              <th class="px-space-md py-space-sm">STATUS</th>
+              <th class="px-space-md py-space-sm">DESCRIPTION</th>
             </tr>
           </thead>
-          <tbody class="font-body-sm text-body-sm">
-            <tr class="border-b border-surface-container-high/50"><td class="px-space-md py-space-xs font-code-inline text-code-inline text-rust-light">GET</td><td class="px-space-md py-space-xs font-code-inline text-code-inline text-on-surface">/console/webhooks?project={id}</td><td class="px-space-md py-space-xs text-on-surface-variant">{{ l('List endpoints', 'Liste des endpoints') }}</td></tr>
-            <tr class="border-b border-surface-container-high/50"><td class="px-space-md py-space-xs font-code-inline text-code-inline text-rust-light">POST</td><td class="px-space-md py-space-xs font-code-inline text-code-inline text-on-surface">/console/webhooks?project={id}</td><td class="px-space-md py-space-xs text-on-surface-variant">{{ l('Create — returns the secret once', 'Créer — retourne le secret une fois') }}</td></tr>
-            <tr class="border-b border-surface-container-high/50"><td class="px-space-md py-space-xs font-code-inline text-code-inline text-error">DELETE</td><td class="px-space-md py-space-xs font-code-inline text-code-inline text-on-surface">/console/webhooks/{id}?project={id}</td><td class="px-space-md py-space-xs text-on-surface-variant">{{ l('Delete endpoint', 'Supprimer l’endpoint') }}</td></tr>
-            <tr class="border-b border-surface-container-high/50"><td class="px-space-md py-space-xs font-code-inline text-code-inline text-rust-light">GET</td><td class="px-space-md py-space-xs font-code-inline text-code-inline text-on-surface">/console/webhooks/{id}/deliveries</td><td class="px-space-md py-space-xs text-on-surface-variant">{{ l('Last 30 deliveries', '30 dernières livraisons') }}</td></tr>
-            <tr><td class="px-space-md py-space-xs font-code-inline text-code-inline text-rust-light">POST</td><td class="px-space-md py-space-xs font-code-inline text-code-inline text-on-surface">/console/webhooks/{id}/rotate</td><td class="px-space-md py-space-xs text-on-surface-variant">{{ l('Rotate secret (returned once)', 'Rotation du secret (retourné une fois)') }}</td></tr>
+          <tbody>
+            <tr
+              v-for="ep in webhookEndpoints"
+              :key="ep.method + ep.path"
+              role="button"
+              tabindex="0"
+              class="group cursor-pointer border-t border-surface-container-high/40 transition-colors hover:bg-primary/10"
+              @click="selectedEndpoint = ep"
+              @keydown.enter="selectedEndpoint = ep"
+            >
+              <td class="px-space-md py-space-sm">
+                <span
+                  class="inline-block rounded px-2 py-0.5 font-code-inline text-[11px] font-bold"
+                  :class="methodBadgeClass(ep.method)"
+                >{{ ep.method }}</span>
+              </td>
+              <td class="whitespace-nowrap px-space-md py-space-sm font-code-inline font-semibold text-text-primary group-hover:text-amber-spark">
+                {{ ep.path }}
+              </td>
+              <td class="whitespace-nowrap px-space-md py-space-sm font-code-inline text-[12px] text-amber-spark">
+                {{ ep.auth }}
+              </td>
+              <td class="px-space-md py-space-sm font-code-inline text-[12px] text-on-surface-variant">
+                {{ ep.bodySummary }}
+              </td>
+              <td class="whitespace-nowrap px-space-md py-space-sm font-code-inline text-[12px] text-primary">
+                {{ ep.status }}
+              </td>
+              <td class="px-space-md py-space-sm text-text-muted">
+                <div class="flex items-center justify-between gap-space-sm">
+                  <span>{{ ep.desc }}</span>
+                  <span class="shrink-0 font-label-caps text-[10px] text-rust-light opacity-70 transition-opacity group-hover:opacity-100">DETAILS →</span>
+                </div>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
+
+      <EndpointDetailModal :endpoint="selectedEndpoint" @close="selectedEndpoint = null" />
     </section>
   </DocsShell>
 </template>
