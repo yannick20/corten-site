@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import type { EndpointDoc } from '~/components/EndpointDetailModal.vue'
+import { inappEndpoints } from '~/data/inappEndpoints'
+
 useHead({ title: 'Docs — In-App Messaging — Corten' })
 definePageMeta({ layout: 'docs' })
 
@@ -118,6 +121,14 @@ for (final m in messages) {
 
 const activeLang = ref('TypeScript (@corten/sdk)')
 const codeCopied = ref(false)
+const selectedEndpoint = ref<EndpointDoc | null>(null)
+
+function methodBadgeClass(method: EndpointDoc['method']) {
+  if (method === 'GET') return 'bg-surface-container-high text-amber-spark'
+  if (method === 'DELETE') return 'bg-error-container/60 text-error'
+  if (method === 'PUT') return 'bg-secondary-container/40 text-secondary'
+  return 'bg-primary-container/25 text-rust-light'
+}
 async function copyActiveCode() {
   const snip = codeSnippets.find((s) => s.label === activeLang.value)
   if (snip) await navigator.clipboard.writeText(snip.code)
@@ -356,26 +367,64 @@ async function copyActiveCode() {
         <h2 class="font-headline-md text-headline-md text-text-primary">
           Endpoints
         </h2>
-        <div class="overflow-x-auto rounded bg-surface-container-low shadow-sm">
-          <table class="w-full min-w-[640px] text-left">
-            <thead>
-              <tr class="border-b border-surface-container-high">
-                <th class="px-space-md py-space-xs font-label-caps text-label-caps text-text-muted">Method</th>
-                <th class="px-space-md py-space-xs font-label-caps text-label-caps text-text-muted">Path</th>
-                <th class="px-space-md py-space-xs font-label-caps text-label-caps text-text-muted">{{ l('Auth', 'Authentification') }}</th>
-                <th class="px-space-md py-space-xs font-label-caps text-label-caps text-text-muted">{{ l('Description', 'Description') }}</th>
+        <p class="max-w-3xl font-body-md text-body-md text-on-surface-variant">
+          {{ l('Complete reference of every In-App Messaging route: two data-plane endpoints (user JWT) and four console routes (campaign CRUD + pause/resume).', 'Référence complète de chaque route In-App Messaging : deux endpoints data-plane (JWT utilisateur) et quatre routes console (CRUD des campagnes + pause/reprise).') }}
+          <strong class="text-text-primary">{{ l('Click any row', 'Cliquez sur une ligne') }}</strong>
+          {{ l('to open the scrollable detail modal with full URL, method, headers, params, body fields, response and error codes.', 'pour ouvrir la modale de détails avec URL complète, méthode, en-têtes, paramètres, corps, réponse et codes d’erreur.') }}
+        </p>
+
+        <div class="mt-space-xs overflow-x-auto rounded-xl bg-surface-container-low shadow-sm">
+          <table class="w-full text-left font-body-sm text-body-sm">
+            <thead class="bg-surface-container-lowest font-label-caps text-label-caps text-text-muted">
+              <tr>
+                <th class="px-space-md py-space-sm">METHOD</th>
+                <th class="px-space-md py-space-sm">ENDPOINT</th>
+                <th class="px-space-md py-space-sm">AUTH</th>
+                <th class="px-space-md py-space-sm">BODY / PARAMS</th>
+                <th class="px-space-md py-space-sm">STATUS</th>
+                <th class="px-space-md py-space-sm">DESCRIPTION</th>
               </tr>
             </thead>
-            <tbody class="font-body-sm text-body-sm">
-              <tr class="border-b border-surface-container-high/50"><td class="px-space-md py-space-xs font-code-inline text-code-inline text-rust-light">GET</td><td class="px-space-md py-space-xs font-code-inline text-code-inline text-on-surface">/v1/inapp</td><td class="px-space-md py-space-xs font-code-inline text-code-inline text-amber-spark">{{ l('User JWT', 'JWT utilisateur') }}</td><td class="px-space-md py-space-xs text-on-surface-variant">{{ l('Targeted visible campaigns + impression', 'Campagnes ciblées visibles + impression') }}</td></tr>
-              <tr class="border-b border-surface-container-high/50"><td class="px-space-md py-space-xs font-code-inline text-code-inline text-rust-light">POST</td><td class="px-space-md py-space-xs font-code-inline text-code-inline text-on-surface">/v1/inapp/track</td><td class="px-space-md py-space-xs font-code-inline text-code-inline text-amber-spark">{{ l('User JWT', 'JWT utilisateur') }}</td><td class="px-space-md py-space-xs text-on-surface-variant">{{ l('Mark a click', 'Marquer un clic') }}</td></tr>
-              <tr class="border-b border-surface-container-high/50"><td class="px-space-md py-space-xs font-code-inline text-code-inline text-rust-light">GET</td><td class="px-space-md py-space-xs font-code-inline text-code-inline text-on-surface">/console/inapp?project={id}</td><td class="px-space-md py-space-xs font-code-inline text-code-inline text-amber-spark">{{ l('Console JWT', 'JWT console') }}</td><td class="px-space-md py-space-xs text-on-surface-variant">{{ l('Campaigns + impression/click stats', 'Campagnes + stats impressions/clics') }}</td></tr>
-              <tr class="border-b border-surface-container-high/50"><td class="px-space-md py-space-xs font-code-inline text-code-inline text-rust-light">POST</td><td class="px-space-md py-space-xs font-code-inline text-code-inline text-on-surface">/console/inapp?project={id}</td><td class="px-space-md py-space-xs font-code-inline text-code-inline text-amber-spark">{{ l('Console JWT', 'JWT console') }}</td><td class="px-space-md py-space-xs text-on-surface-variant">{{ l('Create a campaign', 'Créer une campagne') }}</td></tr>
-              <tr class="border-b border-surface-container-high/50"><td class="px-space-md py-space-xs font-code-inline text-code-inline text-error">DELETE</td><td class="px-space-md py-space-xs font-code-inline text-code-inline text-on-surface">/console/inapp/{id}?project={id}</td><td class="px-space-md py-space-xs font-code-inline text-code-inline text-amber-spark">{{ l('Console JWT', 'JWT console') }}</td><td class="px-space-md py-space-xs text-on-surface-variant">{{ l('Delete a campaign', 'Supprimer une campagne') }}</td></tr>
-              <tr><td class="px-space-md py-space-xs font-code-inline text-code-inline text-rust-light">POST</td><td class="px-space-md py-space-xs font-code-inline text-code-inline text-on-surface">/console/inapp/{id}/toggle</td><td class="px-space-md py-space-xs font-code-inline text-code-inline text-amber-spark">{{ l('Console JWT', 'JWT console') }}</td><td class="px-space-md py-space-xs text-on-surface-variant">{{ l('Pause / resume', 'Pause / reprise') }}</td></tr>
+            <tbody>
+              <tr
+                v-for="ep in inappEndpoints"
+                :key="ep.method + ep.path"
+                role="button"
+                tabindex="0"
+                class="group cursor-pointer border-t border-surface-container-high/40 transition-colors hover:bg-primary/10"
+                @click="selectedEndpoint = ep"
+                @keydown.enter="selectedEndpoint = ep"
+              >
+                <td class="px-space-md py-space-sm">
+                  <span
+                    class="inline-block rounded px-2 py-0.5 font-code-inline text-[11px] font-bold"
+                    :class="methodBadgeClass(ep.method)"
+                  >{{ ep.method }}</span>
+                </td>
+                <td class="whitespace-nowrap px-space-md py-space-sm font-code-inline font-semibold text-text-primary group-hover:text-amber-spark">
+                  {{ ep.path }}
+                </td>
+                <td class="whitespace-nowrap px-space-md py-space-sm font-code-inline text-[12px] text-amber-spark">
+                  {{ ep.auth }}
+                </td>
+                <td class="px-space-md py-space-sm font-code-inline text-[12px] text-on-surface-variant">
+                  {{ ep.bodySummary }}
+                </td>
+                <td class="whitespace-nowrap px-space-md py-space-sm font-code-inline text-[12px] text-primary">
+                  {{ ep.status }}
+                </td>
+                <td class="px-space-md py-space-sm text-text-muted">
+                  <div class="flex items-center justify-between gap-space-sm">
+                    <span>{{ ep.desc }}</span>
+                    <span class="shrink-0 font-label-caps text-[10px] text-rust-light opacity-70 transition-opacity group-hover:opacity-100">DETAILS →</span>
+                  </div>
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
+
+        <EndpointDetailModal :endpoint="selectedEndpoint" @close="selectedEndpoint = null" />
       </div>
     </section>
 
