@@ -129,9 +129,27 @@ await corten.webhooks.rotateSecret(projectId, endpoints.first.id);
 final expected = Hmac(sha256, secretCodeUnits)
     .convert('\${t}.\${rawBody}');   // compare constant-time with v1`,
   },
+  {
+    label: 'cURL (Console API)',
+    badge: 'CONSOLE API',
+    code: `# 1. Create a webhook endpoint (console token) — secret shown ONCE
+curl -X POST "$CORTEN_URL/console/webhooks?project=$PROJECT_ID" \
+  -H "Authorization: Bearer $CONSOLE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://chez-moi.com/hooks/corten","events":["orders:*","notes:created"]}'
+# → {"data":{"id":"…","secret":"<64 hex chars>"}}
+
+# 2. List deliveries (last 30)
+curl "$CORTEN_URL/console/webhooks/$ENDPOINT_ID/deliveries?project=$PROJECT_ID" \
+  -H "Authorization: Bearer $CONSOLE_TOKEN"
+
+# 3. Rotate the secret (old one invalidated immediately)
+curl -X POST "$CORTEN_URL/console/webhooks/$ENDPOINT_ID/rotate?project=$PROJECT_ID" \
+  -H "Authorization: Bearer $CONSOLE_TOKEN"`,
+  },
 ]
 
-const activeLang = ref('cURL (Console API)')
+const activeLang = ref('TypeScript (@corten/sdk)')
 const selectedEndpoint = ref<EndpointDoc | null>(null)
 
 function methodBadgeClass(method: EndpointDoc['method']) {
