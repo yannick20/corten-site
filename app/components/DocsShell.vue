@@ -26,6 +26,7 @@ const sections = [
   { key: 'docs.nav.messaging' as const, to: '/docs/messaging' },
   { key: 'docs.nav.push' as const, to: '/docs/push' },
   { key: 'docs.nav.webhooks' as const, to: '/docs/webhooks' },
+  { key: 'docs.nav.inapp' as const, to: '/docs/inapp' },
   { key: 'docs.nav.storage' as const, to: '/docs/storage' },
   { key: 'docs.nav.functions' as const, to: '/docs/functions' },
   { key: 'docs.nav.cron' as const, to: '/docs/cron' },
