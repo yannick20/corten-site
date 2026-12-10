@@ -100,7 +100,7 @@ export const messages = {
     'nav.selfHosted': 'Auto-hébergé',
     'nav.migration': 'Migration',
     'nav.signIn': 'Connexion',
-    'nav.startFree': 'Démarrer gratuitement',
+    'nav.startFree': 'Essai gratuit',
     'nav.myWorkspace': 'Mon Espace',
     'nav.consoleStartFree': 'Console / Essai gratuit',
     'nav.searchDocs': 'Rechercher dans la documentation...',
