@@ -5,16 +5,18 @@ import { consoleAuthEndpoints, userAuthEndpoints } from '~/data/authEndpoints'
 useHead({ title: 'Docs — Authentication — Corten' })
 definePageMeta({ layout: 'docs' })
 
-const toc = [
-  { label: 'Overview', anchor: '#overview' },
-  { label: '01 · Identity Lifecycle', anchor: '#identity-lifecycle' },
-  { label: '02 · OAuth & SDKs', anchor: '#oauth-flows' },
-  { label: '03 · JWT Inspector', anchor: '#jwt-inspector' },
-  { label: '04 · Project API Keys', anchor: '#api-keys' },
-  { label: '05 · Auth Endpoints', anchor: '#endpoints' },
-  { label: '06 · Comparison Matrix', anchor: '#comparison-matrix' },
-  { label: '07 · Related Modules', anchor: '#related' },
-]
+const { l } = useI18n()
+
+const toc = computed(() => [
+  { label: l('Overview', 'Aperçu'), anchor: '#overview' },
+  { label: l('01 · Identity Lifecycle', '01 · Cycle de vie des identités'), anchor: '#identity-lifecycle' },
+  { label: l('02 · OAuth & SDKs', '02 · OAuth et SDKs'), anchor: '#oauth-flows' },
+  { label: l('03 · JWT Inspector', '03 · Inspecteur JWT'), anchor: '#jwt-inspector' },
+  { label: l('04 · Project API Keys', '04 · Clés API de projet'), anchor: '#api-keys' },
+  { label: l('05 · Auth Endpoints', '05 · Endpoints d’authentification'), anchor: '#endpoints' },
+  { label: l('06 · Comparison Matrix', '06 · Matrice comparative'), anchor: '#comparison-matrix' },
+  { label: l('07 · Related Modules', '07 · Modules associés'), anchor: '#related' },
+])
 
 // Section 05: Complete Auth Endpoints Reference (Level 2 & Level 1) + Detail Modal
 const activeEndpointScope = ref<'user' | 'console'>('user')
@@ -221,10 +223,10 @@ const feedbackGiven = ref(false)
       <!-- Title & Abstract -->
       <div class="mt-space-sm flex flex-col gap-space-xs">
         <h1 class="font-headline-lg text-headline-lg tracking-tight text-text-primary">
-          Authentication System — OAuth, JWT &amp; Key Management
+          {{ l('Authentication System — OAuth, JWT & Key Management', 'Système d’authentification — OAuth, JWT et gestion des clés') }}
         </h1>
         <p class="max-w-4xl font-body-lg text-body-lg text-text-muted">
-          Two strictly isolated identity levels (developers on <code class="font-code-inline text-amber-spark">/console/*</code>, end-users on <code class="font-code-inline text-amber-spark">/v1/*</code>), Argon2id password hashing, 15-minute JWTs with rotating 30-day SHA-256 refresh tokens, multi-device session revocation, and OAuth 2.0 (Google, Apple, GitHub).
+          {{ l('Two strictly isolated identity levels (developers on ', 'Deux niveaux d’identité strictement isolés (développeurs sur ') }}<code class="font-code-inline text-amber-spark">/console/*</code>{{ l(', end-users on ', ', utilisateurs finaux sur ') }}<code class="font-code-inline text-amber-spark">/v1/*</code>{{ l('), Argon2id password hashing, 15-minute JWTs with rotating 30-day SHA-256 refresh tokens, multi-device session revocation, and OAuth 2.0 (Google, Apple, GitHub).', '), hachage de mots de passe Argon2id, JWT de 15 minutes avec refresh tokens SHA-256 rotatifs de 30 jours, révocation de session multi-appareils et OAuth 2.0 (Google, Apple, GitHub).') }}
         </p>
       </div>
 
@@ -238,7 +240,7 @@ const feedbackGiven = ref(false)
             class="ml-auto flex shrink-0 cursor-pointer items-center gap-1 rounded bg-surface-container-high px-space-xs py-1 text-body-sm text-on-surface transition-all hover:bg-primary-container hover:text-on-primary-container"
             @click="copyQuickCmd"
           >
-            <span class="font-label-caps text-label-caps">{{ quickCopied ? 'COPIED' : 'COPY' }}</span>
+            <span class="font-label-caps text-label-caps">{{ quickCopied ? l('COPIED', 'COPIÉ') : l('COPY', 'COPIER') }}</span>
           </button>
         </div>
         <div class="flex shrink-0 items-center gap-space-xs">
@@ -247,14 +249,14 @@ const feedbackGiven = ref(false)
             class="flex items-center gap-1.5 rounded bg-primary-container px-space-md py-2 font-label-md text-label-md text-on-primary-container shadow-sm transition-colors hover:bg-rust-light"
           >
             <span class="font-code-inline text-[15px]">⚿</span>
-            <span>Interactive JWT Inspector</span>
+            <span>{{ l('Interactive JWT Inspector', 'Inspecteur JWT interactif') }}</span>
           </a>
           <a
             href="#oauth-flows"
             class="flex items-center gap-1.5 rounded bg-surface-container-high px-space-md py-2 font-label-md text-label-md text-on-surface transition-colors hover:bg-surface-variant"
           >
             <span class="font-code-inline text-[15px]">⇄</span>
-            <span>OAuth &amp; SDK Flows</span>
+            <span>{{ l('OAuth & SDK Flows', 'Flux OAuth et SDKs') }}</span>
           </a>
         </div>
       </div>
@@ -265,36 +267,36 @@ const feedbackGiven = ref(false)
       <div class="group relative flex flex-col justify-between overflow-hidden rounded bg-surface-container-low p-space-md shadow-sm">
         <div class="pointer-events-none absolute -bottom-6 -right-6 h-28 w-28 rounded-full bg-primary/5 transition-transform duration-500 group-hover:scale-125" />
         <div class="mb-space-sm flex items-center justify-between">
-          <span class="font-label-caps text-label-caps uppercase text-rust-light">Password Hashing</span>
+          <span class="font-label-caps text-label-caps uppercase text-rust-light">{{ l('Password Hashing', 'Hachage des mots de passe') }}</span>
           <span class="font-code-inline text-[18px] text-text-muted">🛡</span>
         </div>
         <div class="font-display text-headline-lg font-bold tracking-tight text-text-primary">Argon2id</div>
         <div class="mt-space-xs font-body-sm text-body-sm text-text-muted">
-          Salted Argon2id hashes, anti-enumeration <code class="font-code-inline text-amber-spark">204</code> on password reset, and atomic session revocation on password change.
+          {{ l('Salted Argon2id hashes, anti-enumeration ', 'Hachés Argon2id salés, ') }}<code class="font-code-inline text-amber-spark">204</code>{{ l(' on password reset, and atomic session revocation on password change.', ' anti-énumération à la réinitialisation du mot de passe, et révocation de session atomique au changement de mot de passe.') }}
         </div>
       </div>
 
       <div class="group relative flex flex-col justify-between overflow-hidden rounded bg-surface-container-low p-space-md shadow-sm">
         <div class="pointer-events-none absolute -bottom-6 -right-6 h-28 w-28 rounded-full bg-amber-spark/5 transition-transform duration-500 group-hover:scale-125" />
         <div class="mb-space-sm flex items-center justify-between">
-          <span class="font-label-caps text-label-caps uppercase text-amber-spark">Refresh Rotation</span>
+          <span class="font-label-caps text-label-caps uppercase text-amber-spark">{{ l('Refresh Rotation', 'Rotation des refresh tokens') }}</span>
           <span class="font-code-inline text-[18px] text-text-muted">↻</span>
         </div>
         <div class="font-display text-headline-lg font-bold tracking-tight text-text-primary">30d SHA-256</div>
         <div class="mt-space-xs font-body-sm text-body-sm text-text-muted">
-          Single-use refresh tokens stored as SHA-256 hashes, cross-tenant refresh blocked by <code class="font-code-inline text-amber-spark">users.project_id</code>, per-device revocation.
+          {{ l('Single-use refresh tokens stored as SHA-256 hashes, cross-tenant refresh blocked by ', 'Refresh tokens à usage unique stockés sous forme de hachés SHA-256, refresh inter-tenant bloqué par ') }}<code class="font-code-inline text-amber-spark">users.project_id</code>{{ l(', per-device revocation.', ', révocation par appareil.') }}
         </div>
       </div>
 
       <div class="group relative flex flex-col justify-between overflow-hidden rounded bg-surface-container-low p-space-md shadow-sm">
         <div class="pointer-events-none absolute -bottom-6 -right-6 h-28 w-28 rounded-full bg-secondary/5 transition-transform duration-500 group-hover:scale-125" />
         <div class="mb-space-sm flex items-center justify-between">
-          <span class="font-label-caps text-label-caps uppercase text-secondary">OAuth 2.0 Providers</span>
+          <span class="font-label-caps text-label-caps uppercase text-secondary">{{ l('OAuth 2.0 Providers', 'Fournisseurs OAuth 2.0') }}</span>
           <span class="font-code-inline text-[18px] text-text-muted">⚿</span>
         </div>
-        <div class="font-display text-headline-lg font-bold tracking-tight text-text-primary">3 Native Flows</div>
+        <div class="font-display text-headline-lg font-bold tracking-tight text-text-primary">{{ l('3 Native Flows', '3 flux natifs') }}</div>
         <div class="mt-space-xs font-body-sm text-body-sm text-text-muted">
-          Google &amp; Apple verified locally via RS256 JWKS (1h cache); GitHub via server-side Authorization Code exchange + verified primary email check.
+          {{ l('Google & Apple verified locally via RS256 JWKS (1h cache); GitHub via server-side Authorization Code exchange + verified primary email check.', 'Google et Apple vérifiés localement via JWKS RS256 (cache d’1 h) ; GitHub via échange de code d’autorisation côté serveur + vérification de l’e-mail principal.') }}
         </div>
       </div>
     </div>
@@ -303,10 +305,10 @@ const feedbackGiven = ref(false)
     <section id="identity-lifecycle" class="mt-space-2xl flex scroll-mt-24 flex-col gap-space-md">
       <div class="flex items-center gap-space-sm">
         <span class="rounded bg-primary-container px-space-xs py-0.5 font-label-caps text-label-caps text-on-primary-container">01</span>
-        <h2 class="font-headline-md text-headline-md text-text-primary">Identity Lifecycle &amp; Two-Level Isolation</h2>
+        <h2 class="font-headline-md text-headline-md text-text-primary">{{ l('Identity Lifecycle & Two-Level Isolation', 'Cycle de vie des identités et isolation à deux niveaux') }}</h2>
       </div>
       <p class="max-w-3xl font-body-md text-body-md text-text-muted">
-        Corten enforces a hard boundary between developer accounts (<code class="font-code-inline text-amber-spark">developers</code>) and application end-users (<code class="font-code-inline text-amber-spark">users</code>). Cross-level token confusion and cross-project refresh attacks are verified by automated intrusion tests on every CI run.
+        {{ l('Corten enforces a hard boundary between developer accounts (', 'Corten impose une frontière stricte entre les comptes développeur (') }}<code class="font-code-inline text-amber-spark">developers</code>{{ l(') and application end-users (', ') et les utilisateurs finaux des applications (') }}<code class="font-code-inline text-amber-spark">users</code>{{ l('). Cross-level token confusion and cross-project refresh attacks are verified by automated intrusion tests on every CI run.', '). Les confusions de token entre niveaux et les attaques de refresh inter-projets sont vérifiées par des tests d’intrusion automatisés à chaque exécution CI.') }}
       </p>
 
       <!-- Architecture Triad Cards -->
@@ -314,30 +316,30 @@ const feedbackGiven = ref(false)
         <div class="flex flex-col gap-space-xs rounded bg-surface-container p-space-md shadow-sm">
           <div class="flex items-center gap-space-xs font-headline-sm text-headline-sm text-rust-light">
             <span class="font-code-inline text-[18px]">⚿</span>
-            <span>Two Isolated JWT Audiences</span>
+            <span>{{ l('Two Isolated JWT Audiences', 'Deux audiences JWT isolées') }}</span>
           </div>
           <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
-            Console JWTs carry <code class="font-code-inline text-code-inline text-amber-spark">aud: "corten/console/v1"</code> while end-user JWTs carry <code class="font-code-inline text-code-inline text-on-surface">project_id</code>. Neither is accepted on the other surface.
+            {{ l('Console JWTs carry ', 'Les JWT console portent ') }}<code class="font-code-inline text-code-inline text-amber-spark">aud: "corten/console/v1"</code>{{ l(' while end-user JWTs carry ', ' tandis que les JWT des utilisateurs finaux portent ') }}<code class="font-code-inline text-code-inline text-on-surface">project_id</code>{{ l('. Neither is accepted on the other surface.', '. Aucun des deux n’est accepté sur l’autre surface.') }}
           </p>
         </div>
 
         <div class="flex flex-col gap-space-xs rounded bg-surface-container p-space-md shadow-sm">
           <div class="flex items-center gap-space-xs font-headline-sm text-headline-sm text-amber-spark">
             <span class="font-code-inline text-[18px]">↻</span>
-            <span>Rotating Sessions</span>
+            <span>{{ l('Rotating Sessions', 'Sessions rotatives') }}</span>
           </div>
           <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
-            Every <code class="font-code-inline text-code-inline text-on-surface">/v1/auth/refresh</code> revokes the old token and mints a fresh pair. List active devices with <code class="font-code-inline text-code-inline text-amber-spark">GET /v1/auth/sessions</code> or wipe all with <code class="font-code-inline text-code-inline text-amber-spark">/logout-all</code>.
+            {{ l('Every ', 'Chaque ') }}<code class="font-code-inline text-code-inline text-on-surface">/v1/auth/refresh</code>{{ l(' revokes the old token and mints a fresh pair. List active devices with ', ' révoque l’ancien token et émet une nouvelle paire. Listez les appareils actifs avec ') }}<code class="font-code-inline text-code-inline text-amber-spark">GET /v1/auth/sessions</code>{{ l(' or wipe all with ', ' ou révoquez tout avec ') }}<code class="font-code-inline text-code-inline text-amber-spark">/logout-all</code>{{ l('.', '.') }}
           </p>
         </div>
 
         <div class="flex flex-col gap-space-xs rounded bg-surface-container p-space-md shadow-sm">
           <div class="flex items-center gap-space-xs font-headline-sm text-headline-sm text-secondary">
             <span class="font-code-inline text-[18px]">🛡</span>
-            <span>Password Reset &amp; Anti-Enum</span>
+            <span>{{ l('Password Reset & Anti-Enum', 'Réinitialisation de mot de passe et anti-énumération') }}</span>
           </div>
           <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
-            <code class="font-code-inline text-code-inline text-amber-spark">/v1/auth/forgot</code> always returns <code class="font-code-inline text-code-inline text-on-surface">204</code> and emails a 30-minute single-use token (SHA-256 in DB) via Resend.
+            <code class="font-code-inline text-code-inline text-amber-spark">/v1/auth/forgot</code>{{ l(' always returns ', ' renvoie toujours ') }}<code class="font-code-inline text-code-inline text-on-surface">204</code>{{ l(' and emails a 30-minute single-use token (SHA-256 in DB) via Resend.', ' et envoie par e-mail un token à usage unique valable 30 minutes (SHA-256 en base) via Resend.') }}
           </p>
         </div>
       </div>
@@ -345,8 +347,8 @@ const feedbackGiven = ref(false)
       <!-- Execution Timeline Pipeline -->
       <div class="mt-space-sm rounded bg-surface-container-lowest p-space-md shadow-sm">
         <div class="flex items-center justify-between pb-space-sm">
-          <span class="font-label-caps text-label-caps uppercase text-text-muted">Request Pipeline: Bearer Header to Tenant-Scoped Handler</span>
-          <span class="font-code-inline text-code-inline text-primary">Gateway Middleware</span>
+          <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Request Pipeline: Bearer Header to Tenant-Scoped Handler', 'Pipeline de requête : de l’en-tête Bearer au gestionnaire délimité par tenant') }}</span>
+          <span class="font-code-inline text-code-inline text-primary">{{ l('Gateway Middleware', 'Middleware de passerelle') }}</span>
         </div>
         <div class="grid grid-cols-1 gap-space-sm pt-space-xs sm:grid-cols-4">
           <div class="flex flex-col gap-1 rounded bg-surface-container-low p-space-sm">
@@ -354,32 +356,32 @@ const feedbackGiven = ref(false)
               <span class="font-label-caps text-label-caps text-text-muted">STAGE 01</span>
               <span class="font-code-inline text-code-inline font-bold text-rust-light">Bearer / WS</span>
             </div>
-            <span class="font-headline-sm text-[15px] text-text-primary">Token Extract</span>
-            <span class="font-body-sm text-body-sm text-text-muted">Reads Authorization header (or ?token= on WebSocket)</span>
+              <span class="font-headline-sm text-[15px] text-text-primary">{{ l('Token Extract', 'Extraction du token') }}</span>
+            <span class="font-body-sm text-body-sm text-text-muted">{{ l('Reads Authorization header (or ?token= on WebSocket)', 'Lit l’en-tête Authorization (ou ?token= sur WebSocket)') }}</span>
           </div>
           <div class="flex flex-col gap-1 rounded bg-surface-container-low p-space-sm">
             <div class="flex items-center justify-between">
               <span class="font-label-caps text-label-caps text-text-muted">STAGE 02</span>
               <span class="font-code-inline text-code-inline font-bold text-rust-light">HS256 / SHA</span>
             </div>
-            <span class="font-headline-sm text-[15px] text-text-primary">JWT or API Key</span>
-            <span class="font-body-sm text-body-sm text-text-muted">Verifies HS256 user JWT or SHA-256 project api_key</span>
+            <span class="font-headline-sm text-[15px] text-text-primary">{{ l('JWT or API Key', 'JWT ou clé API') }}</span>
+            <span class="font-body-sm text-body-sm text-text-muted">{{ l('Verifies HS256 user JWT or SHA-256 project api_key', 'Vérifie le JWT utilisateur HS256 ou l’api_key SHA-256 du projet') }}</span>
           </div>
           <div class="flex flex-col gap-1 rounded bg-surface-container-low p-space-sm">
             <div class="flex items-center justify-between">
               <span class="font-label-caps text-label-caps text-text-muted">STAGE 03</span>
               <span class="font-code-inline text-code-inline font-bold text-rust-light">Quota Guard</span>
             </div>
-            <span class="font-headline-sm text-[15px] text-text-primary">Plan &amp; Tenant</span>
-            <span class="font-body-sm text-body-sm text-text-muted">Injects RequestContext &#123;project_id, user_id&#125; + Redis quota</span>
+            <span class="font-headline-sm text-[15px] text-text-primary">{{ l('Plan & Tenant', 'Plan et tenant') }}</span>
+            <span class="font-body-sm text-body-sm text-text-muted">{{ l('Injects RequestContext {project_id, user_id} + Redis quota', 'Injecte RequestContext {project_id, user_id} + quota Redis') }}</span>
           </div>
           <div class="flex flex-col gap-1 rounded bg-surface-container p-space-sm">
             <div class="flex items-center justify-between">
               <span class="font-label-caps text-label-caps font-bold text-amber-spark">DISPATCH</span>
               <span class="font-code-inline text-code-inline font-bold text-amber-spark">Isolated</span>
             </div>
-            <span class="font-headline-sm text-[15px] text-amber-spark">Handler Executed</span>
-            <span class="font-body-sm text-body-sm text-on-surface-variant">Every SQL query filtered by project_id + rules</span>
+            <span class="font-headline-sm text-[15px] text-amber-spark">{{ l('Handler Executed', 'Gestionnaire exécuté') }}</span>
+            <span class="font-body-sm text-body-sm text-on-surface-variant">{{ l('Every SQL query filtered by project_id + rules', 'Chaque requête SQL filtrée par project_id + règles') }}</span>
           </div>
         </div>
         <div class="mt-space-md flex h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high">
@@ -394,10 +396,10 @@ const feedbackGiven = ref(false)
     <section id="oauth-flows" class="mt-space-3xl flex scroll-mt-24 flex-col gap-space-md">
       <div class="flex items-center gap-space-sm">
         <span class="rounded bg-primary-container px-space-xs py-0.5 font-label-caps text-label-caps text-on-primary-container">02</span>
-        <h2 class="font-headline-md text-headline-md text-text-primary">Multi-Provider Federation (Email, Google, Apple &amp; GitHub)</h2>
+        <h2 class="font-headline-md text-headline-md text-text-primary">{{ l('Multi-Provider Federation (Email, Google, Apple & GitHub)', 'Fédération multi-fournisseurs (E-mail, Google, Apple et GitHub)') }}</h2>
       </div>
       <p class="max-w-3xl font-body-md text-body-md text-text-muted">
-        Google and Sign in with Apple validate signed ID tokens against cached RS256 JWKS; GitHub uses server-side Authorization Code exchange so your <code class="font-code-inline text-amber-spark">client_secret</code> never leaves the server. Existing accounts matching the verified email are linked automatically in <code class="font-code-inline text-amber-spark">oauth_identities</code>.
+        {{ l('Google and Sign in with Apple validate signed ID tokens against cached RS256 JWKS; GitHub uses server-side Authorization Code exchange so your ', 'Google et Sign in with Apple valident les ID tokens signés contre des JWKS RS256 en cache ; GitHub utilise un échange de code d’autorisation côté serveur afin que votre ') }}<code class="font-code-inline text-amber-spark">client_secret</code>{{ l(' never leaves the server. Existing accounts matching the verified email are linked automatically in ', ' ne quitte jamais le serveur. Les comptes existants correspondant à l’e-mail vérifié sont liés automatiquement dans ') }}<code class="font-code-inline text-amber-spark">oauth_identities</code>{{ l('.', '.') }}
       </p>
 
       <!-- Multi-Language Code Box -->
@@ -424,7 +426,7 @@ const feedbackGiven = ref(false)
               class="flex cursor-pointer items-center gap-1 rounded bg-surface-container px-space-xs py-1 text-body-sm text-text-muted transition-colors hover:text-on-surface"
               @click="copyActiveCode"
             >
-              <span class="font-label-caps text-label-caps">{{ codeCopied ? 'COPIED' : 'COPY' }}</span>
+              <span class="font-label-caps text-label-caps">{{ codeCopied ? l('COPIED', 'COPIÉ') : l('COPY', 'COPIER') }}</span>
             </button>
           </div>
         </div>
@@ -439,28 +441,28 @@ const feedbackGiven = ref(false)
     <section id="jwt-inspector" class="mt-space-3xl flex scroll-mt-24 flex-col gap-space-md">
       <div class="flex items-center gap-space-sm">
         <span class="rounded bg-primary-container px-space-xs py-0.5 font-label-caps text-label-caps text-on-primary-container">03</span>
-        <h2 class="font-headline-md text-headline-md text-text-primary">Interactive JWT Claims Inspector</h2>
+        <h2 class="font-headline-md text-headline-md text-text-primary">{{ l('Interactive JWT Claims Inspector', 'Inspecteur interactif des claims JWT') }}</h2>
       </div>
       <p class="max-w-3xl font-body-md text-body-md text-text-muted">
-        Inspect the exact HS256 JWT structure emitted by <code class="font-code-inline text-amber-spark">corten-server</code>. Switch between Level 2 (End-User) and Level 1 (Console Developer) to see how Corten prevents cross-level token confusion.
+        {{ l('Inspect the exact HS256 JWT structure emitted by ', 'Inspectez la structure JWT HS256 exacte émise par ') }}<code class="font-code-inline text-amber-spark">corten-server</code>{{ l('. Switch between Level 2 (End-User) and Level 1 (Console Developer) to see how Corten prevents cross-level token confusion.', '. Basculez entre le Niveau 2 (utilisateur final) et le Niveau 1 (développeur console) pour voir comment Corten empêche la confusion de tokens entre niveaux.') }}
       </p>
 
       <div class="mt-space-xs grid grid-cols-1 gap-space-md lg:grid-cols-12">
         <!-- Input Controls (5 cols) -->
         <div class="flex flex-col gap-space-md rounded bg-surface-container p-space-md shadow-sm lg:col-span-5">
           <div class="flex items-center justify-between font-headline-sm text-headline-sm text-text-primary">
-            <span>Payload Claims Editor</span>
+            <span>{{ l('Payload Claims Editor', 'Éditeur des claims du payload') }}</span>
             <span class="font-label-caps text-label-caps uppercase text-rust-light">HS256 · JWT</span>
           </div>
 
           <div class="flex flex-col gap-space-xs">
-            <label class="font-label-caps text-label-caps text-text-muted">TOKEN LEVEL</label>
+            <label class="font-label-caps text-label-caps text-text-muted">{{ l('TOKEN LEVEL', 'NIVEAU DE TOKEN') }}</label>
             <select
               v-model="inputLevel"
               class="rounded bg-charcoal-base px-space-sm py-2 font-code-inline text-code-inline text-text-primary focus:outline-none focus:ring-1 focus:ring-rust-core"
             >
-              <option value="user">Level 2 — End-User (/v1/*)</option>
-              <option value="console">Level 1 — Console Developer (/console/*)</option>
+              <option value="user">{{ l('Level 2 — End-User (/v1/*)', 'Niveau 2 — Utilisateur final (/v1/*)') }}</option>
+              <option value="console">{{ l('Level 1 — Console Developer (/console/*)', 'Niveau 1 — Développeur console (/console/*)') }}</option>
             </select>
           </div>
 
@@ -475,7 +477,7 @@ const feedbackGiven = ref(false)
 
           <div class="flex flex-col gap-space-xs">
             <label class="font-label-caps text-label-caps text-text-muted">
-              {{ inputLevel === 'console' ? 'DEVELOPER ID (sub)' : 'USER ID (sub)' }}
+              {{ inputLevel === 'console' ? l('DEVELOPER ID (sub)', 'ID DÉVELOPPEUR (sub)') : l('USER ID (sub)', 'ID UTILISATEUR (sub)') }}
             </label>
             <input
               v-model="inputSub"
@@ -485,14 +487,14 @@ const feedbackGiven = ref(false)
           </div>
 
           <div class="flex flex-col gap-space-xs">
-            <label class="font-label-caps text-label-caps text-text-muted">ACCESS TOKEN TTL</label>
+            <label class="font-label-caps text-label-caps text-text-muted">{{ l('ACCESS TOKEN TTL', 'TTL DU TOKEN D’ACCÈS') }}</label>
             <select
               v-model.number="inputTtl"
               class="rounded bg-charcoal-base px-space-sm py-2 font-code-inline text-code-inline text-text-primary focus:outline-none focus:ring-1 focus:ring-rust-core"
             >
-              <option :value="900">15 minutes (default)</option>
-              <option :value="1800">30 minutes</option>
-              <option :value="3600">1 hour</option>
+              <option :value="900">{{ l('15 minutes (default)', '15 minutes (par défaut)') }}</option>
+              <option :value="1800">{{ l('30 minutes', '30 minutes') }}</option>
+              <option :value="3600">{{ l('1 hour', '1 heure') }}</option>
             </select>
           </div>
 
@@ -502,7 +504,7 @@ const feedbackGiven = ref(false)
             @click="mintInteractiveToken"
           >
             <span class="font-code-inline text-[16px]">⚡</span>
-            <span>Encode &amp; Inspect JWT Payload</span>
+            <span>{{ l('Encode & Inspect JWT Payload', 'Encoder et inspecter le payload JWT') }}</span>
           </button>
         </div>
 
@@ -548,19 +550,19 @@ const feedbackGiven = ref(false)
     <section id="api-keys" class="mt-space-3xl flex scroll-mt-24 flex-col gap-space-md">
       <div class="flex items-center gap-space-sm">
         <span class="rounded bg-primary-container px-space-xs py-0.5 font-label-caps text-label-caps text-on-primary-container">04</span>
-        <h2 class="font-headline-md text-headline-md text-text-primary">Project API Keys &amp; Server-to-Server Auth</h2>
+        <h2 class="font-headline-md text-headline-md text-text-primary">{{ l('Project API Keys & Server-to-Server Auth', 'Clés API de projet et authentification serveur à serveur') }}</h2>
       </div>
       <p class="max-w-3xl font-body-md text-body-md text-text-muted">
-        Each project gets a unique <code class="font-code-inline text-amber-spark">corten_…</code> API key displayed once at creation or rotation. Corten stores only its <strong class="text-text-primary">SHA-256 hash</strong> in PostgreSQL and never exposes it again.
+        {{ l('Each project gets a unique ', 'Chaque projet reçoit une clé API unique ') }}<code class="font-code-inline text-amber-spark">corten_…</code>{{ l(' API key displayed once at creation or rotation. Corten stores only its ', ' affichée une seule fois, à la création ou à la rotation. Corten ne stocke que son ') }}<strong class="text-text-primary">{{ l('SHA-256 hash', 'haché SHA-256') }}</strong>{{ l(' in PostgreSQL and never exposes it again.', ' dans PostgreSQL et ne l’expose plus jamais.') }}
       </p>
 
       <div class="mt-space-xs grid grid-cols-1 gap-space-md lg:grid-cols-2">
         <!-- Token Modes Card -->
         <div class="flex flex-col gap-space-sm rounded bg-surface-container p-space-md shadow-sm">
-          <span class="font-label-caps text-label-caps uppercase text-rust-light">Bearer Resolution Order</span>
-          <h3 class="font-headline-sm text-headline-sm text-text-primary">Three Distinct Credential Types</h3>
+          <span class="font-label-caps text-label-caps uppercase text-rust-light">{{ l('Bearer Resolution Order', 'Ordre de résolution du Bearer') }}</span>
+          <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Three Distinct Credential Types', 'Trois types d’identifiants distincts') }}</h3>
           <p class="font-body-sm text-body-sm text-text-muted">
-            Every protected route validates credentials against a strict tenant and role matrix:
+            {{ l('Every protected route validates credentials against a strict tenant and role matrix:', 'Chaque route protégée valide les identifiants selon une matrice stricte de tenants et de rôles :') }}
           </p>
           <div class="mt-space-xs flex flex-col gap-1.5 font-code-inline text-[12px]">
             <div class="flex items-center justify-between rounded bg-surface-container-lowest p-space-xs">
@@ -578,7 +580,7 @@ const feedbackGiven = ref(false)
           </div>
           <div class="mt-space-sm flex items-center gap-space-xs pt-space-sm text-body-sm text-text-muted">
             <span class="text-amber-spark">✓</span>
-            <span>API keys bypass <code class="font-code-inline text-on-surface">owner == auth.uid</code> (Admin SDK pattern) while staying locked to their <strong class="text-on-surface">project_id</strong>.</span>
+            <span>{{ l('API keys bypass ', 'Les clés API contournent ') }}<code class="font-code-inline text-on-surface">owner == auth.uid</code>{{ l(' (Admin SDK pattern) while staying locked to their ', ' (motif Admin SDK) tout en restant verrouillées sur leur ') }}<strong class="text-on-surface">project_id</strong>{{ l('.', '.') }}</span>
           </div>
         </div>
 
@@ -586,9 +588,9 @@ const feedbackGiven = ref(false)
         <div class="flex flex-col justify-between rounded bg-surface-container p-space-md shadow-sm">
           <div class="flex flex-col gap-space-xs">
             <span class="font-label-caps text-label-caps uppercase text-amber-spark">Console API</span>
-            <h3 class="font-headline-sm text-headline-sm text-text-primary">Create &amp; Rotate Project API Keys</h3>
+            <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Create & Rotate Project API Keys', 'Créer et faire tourner les clés API de projet') }}</h3>
             <p class="font-body-sm text-body-sm text-text-muted">
-              Rotate compromised keys with zero downtime — the previous hash is invalidated immediately:
+              {{ l('Rotate compromised keys with zero downtime — the previous hash is invalidated immediately:', 'Faites tourner les clés compromises sans interruption de service — le haché précédent est invalidé immédiatement :') }}
             </p>
             <div class="mt-space-xs flex flex-col gap-space-xs rounded bg-code-surface p-space-sm font-code-inline text-[12px]">
               <div class="text-text-muted"># Create project (api_key returned ONCE)</div>
@@ -601,8 +603,8 @@ const feedbackGiven = ref(false)
             </div>
           </div>
           <div class="mt-space-md flex items-center justify-between rounded bg-surface-container-low p-space-xs">
-            <span class="font-body-sm text-body-sm text-text-muted">Format: <code class="font-code-inline text-rust-light">corten_&lt;base64url&gt;</code></span>
-            <span class="font-label-caps text-label-caps text-text-muted">SHA-256 Hashed at Rest</span>
+            <span class="font-body-sm text-body-sm text-text-muted">{{ l('Format:', 'Format :') }} <code class="font-code-inline text-rust-light">corten_&lt;base64url&gt;</code></span>
+            <span class="font-label-caps text-label-caps text-text-muted">{{ l('SHA-256 Hashed at Rest', 'Haché SHA-256 au repos') }}</span>
           </div>
         </div>
       </div>
@@ -613,7 +615,7 @@ const feedbackGiven = ref(false)
       <div class="flex flex-wrap items-center justify-between gap-space-sm">
         <div class="flex items-center gap-space-sm">
           <span class="rounded bg-primary-container px-space-xs py-0.5 font-label-caps text-label-caps text-on-primary-container">05</span>
-          <h2 class="font-headline-md text-headline-md text-text-primary">Auth API Endpoints Reference</h2>
+          <h2 class="font-headline-md text-headline-md text-text-primary">{{ l('Auth API Endpoints Reference', 'Référence des endpoints d’authentification') }}</h2>
         </div>
 
         <div class="inline-flex rounded bg-surface-container-low p-1 shadow-sm">
@@ -624,7 +626,7 @@ const feedbackGiven = ref(false)
               ? 'bg-primary-container font-semibold text-on-primary-container'
               : 'text-text-muted hover:text-on-surface'"
             @click="activeEndpointScope = 'user'"
-          >End-User (/v1/auth/* · 13)</button>
+          >{{ l('End-User (/v1/auth/* · 13)', 'Utilisateur final (/v1/auth/* · 13)') }}</button>
           <button
             type="button"
             class="cursor-pointer rounded px-space-sm py-1.5 font-label-md text-label-md transition-colors"
@@ -632,12 +634,12 @@ const feedbackGiven = ref(false)
               ? 'bg-primary-container font-semibold text-on-primary-container'
               : 'text-text-muted hover:text-on-surface'"
             @click="activeEndpointScope = 'console'"
-          >Console (/console/auth/* · 9)</button>
+          >{{ l('Console (/console/auth/* · 9)', 'Console (/console/auth/* · 9)') }}</button>
         </div>
       </div>
 
       <p class="max-w-3xl font-body-md text-body-md text-text-muted">
-        Complete list of every authentication route mounted in <code class="font-code-inline text-amber-spark">corten-server</code>. <strong class="text-text-primary">Click any row</strong> to inspect its full URL, headers, params, JSON body, response and errors.
+        {{ l('Complete list of every authentication route mounted in ', 'Liste complète de toutes les routes d’authentification montées dans ') }}<code class="font-code-inline text-amber-spark">corten-server</code>{{ l('. ', '. ') }}<strong class="text-text-primary">{{ l('Click any row', 'Cliquez sur une ligne') }}</strong>{{ l(' to inspect its full URL, headers, params, JSON body, response and errors.', ' pour inspecter son URL complète, ses en-têtes, paramètres, corps JSON, réponse et erreurs.') }}
       </p>
 
       <div class="mt-space-xs overflow-x-auto rounded bg-surface-container-low shadow-sm">
@@ -647,7 +649,7 @@ const feedbackGiven = ref(false)
               <th class="px-space-md py-space-sm">METHOD</th>
               <th class="px-space-md py-space-sm">ENDPOINT</th>
               <th class="px-space-md py-space-sm">AUTH</th>
-              <th class="px-space-md py-space-sm">BODY / PARAMS</th>
+              <th class="px-space-md py-space-sm">{{ l('BODY / PARAMS', 'CORPS / PARAMÈTRES') }}</th>
               <th class="px-space-md py-space-sm">STATUS</th>
               <th class="px-space-md py-space-sm">DESCRIPTION</th>
             </tr>
@@ -683,7 +685,7 @@ const feedbackGiven = ref(false)
               <td class="px-space-md py-space-sm text-text-muted">
                 <div class="flex items-center justify-between gap-space-sm">
                   <span>{{ ep.desc }}</span>
-                  <span class="shrink-0 font-label-caps text-[10px] text-rust-light opacity-70 transition-opacity group-hover:opacity-100">DETAILS →</span>
+                  <span class="shrink-0 font-label-caps text-[10px] text-rust-light opacity-70 transition-opacity group-hover:opacity-100">{{ l('DETAILS →', 'DÉTAILS →') }}</span>
                 </div>
               </td>
             </tr>
@@ -698,17 +700,17 @@ const feedbackGiven = ref(false)
     <section id="comparison-matrix" class="mt-space-3xl flex scroll-mt-24 flex-col gap-space-md">
       <div class="flex items-center gap-space-sm">
         <span class="rounded bg-primary-container px-space-xs py-0.5 font-label-caps text-label-caps text-on-primary-container">06</span>
-        <h2 class="font-headline-md text-headline-md text-text-primary">Auth Architecture &amp; Comparison Matrix</h2>
+        <h2 class="font-headline-md text-headline-md text-text-primary">{{ l('Auth Architecture & Comparison Matrix', 'Architecture d’authentification et matrice comparative') }}</h2>
       </div>
       <p class="max-w-3xl font-body-md text-body-md text-text-muted">
-        How Corten's built-in Rust authentication compares with managed and multi-container BaaS alternatives.
+        {{ l('How Corten’s built-in Rust authentication compares with managed and multi-container BaaS alternatives.', 'Comment l’authentification Rust intégrée de Corten se compare aux alternatives BaaS managées ou multi-conteneurs.') }}
       </p>
 
       <div class="mt-space-xs overflow-x-auto rounded bg-surface-container-low shadow-sm">
         <table class="w-full text-left font-body-sm text-body-sm">
           <thead class="bg-surface-container-lowest font-label-caps text-label-caps text-text-muted">
             <tr>
-              <th class="px-space-md py-space-sm">CAPABILITY</th>
+              <th class="px-space-md py-space-sm">{{ l('CAPABILITY', 'CAPACITÉ') }}</th>
               <th class="px-space-md py-space-sm font-bold text-rust-light">CORTEN</th>
               <th class="px-space-md py-space-sm">FIREBASE AUTH</th>
               <th class="px-space-md py-space-sm">SUPABASE GOTRUE</th>
@@ -717,35 +719,35 @@ const feedbackGiven = ref(false)
           </thead>
           <tbody>
             <tr class="transition-colors hover:bg-primary/5">
-              <td class="px-space-md py-space-sm font-semibold text-text-primary">Password Hashing</td>
+              <td class="px-space-md py-space-sm font-semibold text-text-primary">{{ l('Password Hashing', 'Hachage des mots de passe') }}</td>
               <td class="px-space-md py-space-sm font-code-inline font-bold text-amber-spark">Argon2id built-in</td>
               <td class="px-space-md py-space-sm font-code-inline text-text-muted">Modified scrypt</td>
               <td class="px-space-md py-space-sm font-code-inline text-text-muted">bcrypt (GoTrue)</td>
               <td class="px-space-md py-space-sm font-code-inline text-text-muted">SRP / Managed</td>
             </tr>
             <tr class="transition-colors hover:bg-primary/5">
-              <td class="px-space-md py-space-sm font-semibold text-text-primary">Multi-Tenant Isolation</td>
+              <td class="px-space-md py-space-sm font-semibold text-text-primary">{{ l('Multi-Tenant Isolation', 'Isolation multi-tenant') }}</td>
               <td class="px-space-md py-space-sm font-code-inline font-bold text-amber-spark">Strict project_id + CI intrusion suite</td>
               <td class="px-space-md py-space-sm text-text-muted">Separate GCP project</td>
               <td class="px-space-md py-space-sm text-text-muted">1 GoTrue stack / project</td>
               <td class="px-space-md py-space-sm text-text-muted">Separate User Pools</td>
             </tr>
             <tr class="transition-colors hover:bg-primary/5">
-              <td class="px-space-md py-space-sm font-semibold text-text-primary">Refresh Rotation &amp; Sessions</td>
+              <td class="px-space-md py-space-sm font-semibold text-text-primary">{{ l('Refresh Rotation & Sessions', 'Rotation des refresh tokens et sessions') }}</td>
               <td class="px-space-md py-space-sm font-bold text-on-surface">Per-device list + revoke + logout-all</td>
               <td class="px-space-md py-space-sm text-text-muted">Revoke all only (Admin SDK)</td>
               <td class="px-space-md py-space-sm text-text-muted">Refresh rotation built-in</td>
               <td class="px-space-md py-space-sm text-text-muted">Device tracking opt-in</td>
             </tr>
             <tr class="transition-colors hover:bg-primary/5">
-              <td class="px-space-md py-space-sm font-semibold text-text-primary">OAuth 2.0 Providers (V1)</td>
+              <td class="px-space-md py-space-sm font-semibold text-text-primary">{{ l('OAuth 2.0 Providers (V1)', 'Fournisseurs OAuth 2.0 (V1)') }}</td>
               <td class="px-space-md py-space-sm font-bold text-on-surface">Google, Apple (JWKS) + GitHub (Code)</td>
               <td class="px-space-md py-space-sm text-text-muted">Google, Apple, GitHub…</td>
               <td class="px-space-md py-space-sm text-text-muted">20+ providers via GoTrue</td>
               <td class="px-space-md py-space-sm text-text-muted">Hosted UI / SAML / OIDC</td>
             </tr>
             <tr class="transition-colors hover:bg-primary/5">
-              <td class="px-space-md py-space-sm font-semibold text-text-primary">Self-Hosted Footprint</td>
+              <td class="px-space-md py-space-sm font-semibold text-text-primary">{{ l('Self-Hosted Footprint', 'Empreinte en auto-hébergement') }}</td>
               <td class="px-space-md py-space-sm font-code-inline font-bold text-amber-spark">Same single binary (Community)</td>
               <td class="px-space-md py-space-sm text-text-muted">Not self-hostable</td>
               <td class="px-space-md py-space-sm text-text-muted">Dedicated GoTrue + Kong</td>
@@ -760,37 +762,37 @@ const feedbackGiven = ref(false)
     <section id="related" class="mb-space-xl mt-space-3xl flex scroll-mt-24 flex-col gap-space-lg">
       <div class="flex items-center gap-space-sm">
         <span class="rounded bg-primary-container px-space-xs py-0.5 font-label-caps text-label-caps text-on-primary-container">07</span>
-        <h2 class="font-headline-md text-headline-md text-text-primary">Related Modules &amp; Deep Dives</h2>
+        <h2 class="font-headline-md text-headline-md text-text-primary">{{ l('Related Modules & Deep Dives', 'Modules associés et approfondissements') }}</h2>
       </div>
 
       <div class="grid grid-cols-1 gap-space-md md:grid-cols-3">
         <NuxtLink to="/docs/data" class="group flex flex-col gap-space-xs rounded bg-surface-container p-space-md shadow-sm transition-colors hover:bg-surface-container-high">
           <div class="flex items-center justify-between text-rust-light">
-            <span class="font-headline-sm text-headline-sm">Data &amp; Security Rules</span>
+            <span class="font-headline-sm text-headline-sm">{{ l('Data & Security Rules', 'Données et règles de sécurité') }}</span>
             <span class="transition-transform group-hover:translate-x-1">→</span>
           </div>
           <p class="font-body-sm text-body-sm text-text-muted">
-            Combine JWT user identity with server-side rules (<code class="font-code-inline text-amber-spark">allow write: owner == auth.uid</code>) on every collection.
+            {{ l('Combine JWT user identity with server-side rules (', 'Combinez l’identité utilisateur JWT avec des règles côté serveur (') }}<code class="font-code-inline text-amber-spark">allow write: owner == auth.uid</code>{{ l(') on every collection.', ') sur chaque collection.') }}
           </p>
         </NuxtLink>
 
         <NuxtLink to="/docs/messaging" class="group flex flex-col gap-space-xs rounded bg-surface-container p-space-md shadow-sm transition-colors hover:bg-surface-container-high">
           <div class="flex items-center justify-between text-amber-spark">
-            <span class="font-headline-sm text-headline-sm">Presence &amp; Messaging</span>
+            <span class="font-headline-sm text-headline-sm">{{ l('Presence & Messaging', 'Présence et messagerie') }}</span>
             <span class="transition-transform group-hover:translate-x-1">→</span>
           </div>
           <p class="font-body-sm text-body-sm text-text-muted">
-            Use end-user JWTs to create private conversations, stream messages on <code class="font-code-inline text-amber-spark">conv:{id}</code>, and track online presence.
+            {{ l('Use end-user JWTs to create private conversations, stream messages on ', 'Utilisez les JWT des utilisateurs finaux pour créer des conversations privées, streamer les messages sur ') }}<code class="font-code-inline text-amber-spark">conv:{id}</code>{{ l(', and track online presence.', ' et suivre la présence en ligne.') }}
           </p>
         </NuxtLink>
 
         <NuxtLink to="/docs/editions" class="group flex flex-col gap-space-xs rounded bg-surface-container p-space-md shadow-sm transition-colors hover:bg-surface-container-high">
           <div class="flex items-center justify-between text-primary">
-            <span class="font-headline-sm text-headline-sm">Éditions &amp; Self-Hosting</span>
+            <span class="font-headline-sm text-headline-sm">{{ l('Éditions & Self-Hosting', 'Éditions et auto-hébergement') }}</span>
             <span class="transition-transform group-hover:translate-x-1">→</span>
           </div>
           <p class="font-body-sm text-body-sm text-text-muted">
-            Auth (Email + OAuth ×3 + Sessions) is 100% included in both Community self-hosted and Cloud editions.
+            {{ l('Auth (Email + OAuth ×3 + Sessions) is 100% included in both Community self-hosted and Cloud editions.', 'L’authentification (E-mail + OAuth ×3 + Sessions) est incluse à 100 % dans les éditions Community auto-hébergée et Cloud.') }}
           </p>
         </NuxtLink>
       </div>
@@ -798,11 +800,11 @@ const feedbackGiven = ref(false)
       <!-- Feedback Box -->
       <div class="flex flex-col items-start justify-between gap-space-md rounded bg-surface-container-lowest p-space-lg shadow-sm sm:flex-row sm:items-center">
         <div class="flex flex-col gap-1">
-          <span class="font-headline-sm text-headline-sm text-text-primary">Was this authentication guide helpful?</span>
-          <span class="font-body-sm text-body-sm text-text-muted">Help us keep Corten developer references accurate and clear.</span>
+          <span class="font-headline-sm text-headline-sm text-text-primary">{{ l('Was this authentication guide helpful?', 'Ce guide sur l’authentification vous a-t-il été utile ?') }}</span>
+          <span class="font-body-sm text-body-sm text-text-muted">{{ l('Help us keep Corten developer references accurate and clear.', 'Aidez-nous à garder les références développeur Corten exactes et claires.') }}</span>
         </div>
         <div v-if="feedbackGiven" class="font-code-inline text-code-inline text-amber-spark">
-          ✓ Thank you for your feedback!
+          ✓ {{ l('Thank you for your feedback!', 'Merci pour votre retour !') }}
         </div>
         <div v-else class="flex items-center gap-space-xs">
           <button
@@ -811,7 +813,7 @@ const feedbackGiven = ref(false)
             @click="feedbackGiven = true"
           >
             <span>👍</span>
-            <span>Yes</span>
+            <span>{{ l('Yes', 'Oui') }}</span>
           </button>
           <button
             type="button"
@@ -819,7 +821,7 @@ const feedbackGiven = ref(false)
             @click="feedbackGiven = true"
           >
             <span>👎</span>
-            <span>No</span>
+            <span>{{ l('No', 'Non') }}</span>
           </button>
           <span class="mx-1 text-steel-accent">•</span>
           <a
@@ -829,7 +831,7 @@ const feedbackGiven = ref(false)
             class="flex items-center gap-1 font-label-md text-label-md text-rust-light transition-colors hover:text-amber-spark"
           >
             <span>✎</span>
-            <span>Edit on GitHub</span>
+            <span>{{ l('Edit on GitHub', 'Modifier sur GitHub') }}</span>
           </a>
         </div>
       </div>

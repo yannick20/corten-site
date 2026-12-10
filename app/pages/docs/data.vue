@@ -2,19 +2,21 @@
 import type { EndpointDoc } from '~/components/EndpointDetailModal.vue'
 import { consoleRulesEndpoints, dataApiEndpoints } from '~/data/dataEndpoints'
 
+const { l } = useI18n()
+
 useHead({ title: 'Docs — Real-Time Database — Corten' })
 definePageMeta({ layout: 'docs' })
 
-const toc = [
-  { label: 'Overview', anchor: '#overview' },
-  { label: '01 · Collection & Queries', anchor: '#primitives' },
-  { label: '02 · Engine Architecture', anchor: '#architecture' },
-  { label: '03 · Stream Simulator', anchor: '#simulator' },
-  { label: '04 · Write Pipeline', anchor: '#pipeline' },
-  { label: '05 · Database Endpoints', anchor: '#endpoints' },
-  { label: '06 · WebSocket Hub', anchor: '#websocket-hub' },
-  { label: 'Next Subsystems', anchor: '#next-steps' },
-]
+const toc = computed(() => [
+  { label: l('Overview', 'Aperçu'), anchor: '#overview' },
+  { label: l('01 · Collection & Queries', '01 · Collections et requêtes'), anchor: '#primitives' },
+  { label: l('02 · Engine Architecture', '02 · Architecture du moteur'), anchor: '#architecture' },
+  { label: l('03 · Stream Simulator', '03 · Simulateur de flux'), anchor: '#simulator' },
+  { label: l('04 · Write Pipeline', '04 · Pipeline d’écriture'), anchor: '#pipeline' },
+  { label: l('05 · Database Endpoints', '05 · Référence API'), anchor: '#endpoints' },
+  { label: l('06 · WebSocket Hub', '06 · Hub WebSocket'), anchor: '#websocket-hub' },
+  { label: l('Next Subsystems', 'Prochaines étapes'), anchor: '#next-steps' },
+])
 
 // Section 06: WebSocket Hub snippets (merged from Realtime Hub page)
 const wsSdkSnippet = `import { init } from '@corten/sdk';
@@ -343,10 +345,10 @@ const feedbackGiven = ref(false)
           <span class="font-code-inline text-body-sm text-text-muted">API v1</span>
         </div>
         <h1 class="mb-space-sm font-headline-lg text-headline-lg tracking-tight text-text-primary">
-          Real-Time Database &amp; Document Engine
+          {{ l('Real-Time Database & Document Engine', 'Base de données temps réel & moteur de documents') }}
         </h1>
         <p class="font-body-lg text-body-lg leading-relaxed text-on-surface-variant">
-          Firestore-style JSONB collections backed by PostgreSQL 16, strictly isolated per <code class="font-code-inline text-amber-spark">project_id</code>. Every write is validated by server-side security rules and streamed immediately to subscribed WebSocket clients via <code class="font-code-inline text-amber-spark">LISTEN doc_change</code>.
+          {{ l('Firestore-style JSONB collections backed by PostgreSQL 16, strictly isolated per', 'Collections JSONB à la Firestore reposant sur PostgreSQL 16, strictement isolées par') }} <code class="font-code-inline text-amber-spark">project_id</code>. {{ l('Every write is validated by server-side security rules and streamed immediately to subscribed WebSocket clients via', 'Chaque écriture est validée par des règles de sécurité côté serveur et diffusée immédiatement aux clients WebSocket abonnés via') }} <code class="font-code-inline text-amber-spark">LISTEN doc_change</code>.
         </p>
       </div>
     </header>
@@ -360,10 +362,10 @@ const feedbackGiven = ref(false)
           <span class="font-code-inline text-[18px] text-rust-light">⌕</span>
         </div>
         <div class="mb-1 font-headline-lg text-headline-lg font-mono tracking-tight text-text-primary">
-          7 Ops <span class="font-label-md text-label-md text-amber-spark">+ Sort</span>
+          {{ l('7 Ops', '7 opérateurs') }} <span class="font-label-md text-label-md text-amber-spark">{{ l('+ Sort', '+ tri') }}</span>
         </div>
         <p class="font-body-sm text-body-sm text-text-muted">
-          <code class="font-code-inline text-on-surface">==</code>, <code class="font-code-inline text-on-surface">in</code>, <code class="font-code-inline text-on-surface">&lt;/&lt;=/&gt;/&gt;=</code>, <code class="font-code-inline text-on-surface">contains</code>, JSONB sorting &amp; pagination — alphanumeric fields, SQL-bound values.
+          <code class="font-code-inline text-on-surface">==</code>, <code class="font-code-inline text-on-surface">in</code>, <code class="font-code-inline text-on-surface">&lt;/&lt;=/&gt;/&gt;=</code>, <code class="font-code-inline text-on-surface">contains</code>, {{ l('JSONB sorting & pagination — alphanumeric fields, SQL-bound values.', 'tri &amp; pagination JSONB — champs alphanumériques, valeurs liées côté SQL.') }}
         </p>
       </div>
 
@@ -377,7 +379,7 @@ const feedbackGiven = ref(false)
           WebSocket <span class="font-label-md text-label-md text-text-muted">/ JSON</span>
         </div>
         <p class="font-body-sm text-body-sm text-text-muted">
-          Dedicated Postgres <code class="font-code-inline text-on-surface">LISTEN doc_change</code> connection with auto-reconnect, fanning out <code class="font-code-inline text-on-surface">created</code> / <code class="font-code-inline text-on-surface">updated</code> / <code class="font-code-inline text-on-surface">deleted</code>.
+          {{ l('Dedicated Postgres', 'Connexion Postgres dédiée') }} <code class="font-code-inline text-on-surface">LISTEN doc_change</code> {{ l('connection with auto-reconnect, fanning out', 'avec reconnexion automatique, qui diffuse les événements') }} <code class="font-code-inline text-on-surface">created</code> / <code class="font-code-inline text-on-surface">updated</code> / <code class="font-code-inline text-on-surface">deleted</code>.
         </p>
       </div>
 
@@ -388,10 +390,10 @@ const feedbackGiven = ref(false)
           <span class="font-code-inline text-[18px] text-rust-light">🛡</span>
         </div>
         <div class="mb-1 font-headline-lg text-headline-lg font-mono tracking-tight text-text-primary">
-          Rules <span class="font-label-md text-label-md text-rust-light">+ AES-256</span>
+          {{ l('Rules', 'Règles') }} <span class="font-label-md text-label-md text-rust-light">+ AES-256</span>
         </div>
         <p class="font-body-sm text-body-sm text-text-muted">
-          Deny-by-default collection rules enforced on every CRUD verb + optional per-collection AES-256-GCM encryption (Cloud edition).
+          {{ l('Deny-by-default collection rules enforced on every CRUD verb + optional per-collection AES-256-GCM encryption (Cloud edition).', 'Règles de collection refusant par défaut appliquées à chaque verbe CRUD + chiffrement AES-256-GCM optionnel par collection (édition Cloud).') }}
         </p>
       </div>
     </section>
@@ -404,10 +406,10 @@ const feedbackGiven = ref(false)
           <span class="h-px flex-1 bg-surface-container-high" />
         </div>
         <h2 class="font-headline-md text-headline-md text-text-primary">
-          Collection Topology &amp; Reactive Query Syntax
+          {{ l('Collection Topology & Reactive Query Syntax', 'Topologie des collections & syntaxe de requêtes réactives') }}
         </h2>
         <p class="max-w-3xl font-body-md text-body-md text-on-surface-variant">
-          Corten organizes JSON documents inside named <code class="rounded bg-surface-container-high px-1 font-code-inline text-code-inline text-rust-light">collections</code> scoped to your project. Every <code class="font-code-inline text-amber-spark">POST</code>, <code class="font-code-inline text-amber-spark">PUT</code>, or <code class="font-code-inline text-amber-spark">DELETE</code> commits to PostgreSQL and immediately notifies subscribed clients.
+          {{ l('Corten organizes JSON documents inside named', 'Corten organise les documents JSON dans des') }} <code class="rounded bg-surface-container-high px-1 font-code-inline text-code-inline text-rust-light">collections</code> {{ l('scoped to your project. Every', 'nommées, limitées à votre projet. Chaque') }} <code class="font-code-inline text-amber-spark">POST</code>, <code class="font-code-inline text-amber-spark">PUT</code> {{ l('or', 'ou') }} <code class="font-code-inline text-amber-spark">DELETE</code> {{ l('commits to PostgreSQL and immediately notifies subscribed clients.', 'est validé en base PostgreSQL et notifie immédiatement les clients abonnés.') }}
         </p>
       </div>
 
@@ -435,7 +437,7 @@ const feedbackGiven = ref(false)
               class="flex cursor-pointer items-center gap-1 rounded bg-surface-container px-2 py-1 font-label-md text-label-md text-text-muted transition-colors hover:bg-surface-container-high hover:text-text-primary"
               @click="copyActiveSnippet"
             >
-              <span :class="copied ? 'text-amber-spark' : ''">{{ copied ? 'Copied!' : 'Copy' }}</span>
+              <span :class="copied ? 'text-amber-spark' : ''">{{ copied ? l('Copied!', 'Copié !') : l('Copy', 'Copier') }}</span>
             </button>
           </div>
         </div>
@@ -453,10 +455,10 @@ const feedbackGiven = ref(false)
           <span class="h-px flex-1 bg-surface-container-high" />
         </div>
         <h2 class="font-headline-md text-headline-md text-text-primary">
-          Query Compilation, Security Rules &amp; Tenant Isolation
+          {{ l('Query Compilation, Security Rules & Tenant Isolation', 'Compilation des requêtes, règles de sécurité & isolation multi-tenant') }}
         </h2>
         <p class="max-w-3xl font-body-md text-body-md text-on-surface-variant">
-          Every query runs inside a strict <code class="font-code-inline text-amber-spark">WHERE project_id = $1</code> boundary (golden multi-tenant rule) with server-evaluated rules and zero string-interpolated user values.
+          {{ l('Every query runs inside a strict', 'Chaque requête s’exécute dans une frontière stricte') }} <code class="font-code-inline text-amber-spark">WHERE project_id = $1</code> {{ l('boundary (golden multi-tenant rule) with server-evaluated rules and zero string-interpolated user values.', '(règle d’or du multi-tenant), avec des règles évaluées côté serveur et aucune valeur utilisateur interpolée en chaîne de caractères.') }}
         </p>
       </div>
 
@@ -465,9 +467,9 @@ const feedbackGiven = ref(false)
           <div class="mb-space-md flex h-10 w-10 items-center justify-center rounded bg-surface-container-high font-code-inline text-[20px] text-rust-light">
             ⌕
           </div>
-          <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">Parameterized JSONB Filters</h3>
+          <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">{{ l('Parameterized JSONB Filters', 'Filtres JSONB paramétrés') }}</h3>
           <p class="font-body-sm text-body-sm leading-relaxed text-on-surface-variant">
-            Field paths are validated strictly as <code class="font-code-inline text-text-primary">[a-zA-Z0-9_]+</code> while filter values are bound as typed PostgreSQL parameters (<code class="font-code-inline text-text-primary">$n</code>), supporting <code class="font-code-inline text-amber-spark">?|</code> arrays, numeric casts, and <code class="font-code-inline text-amber-spark">ILIKE</code>.
+            {{ l('Field paths are validated strictly as', 'Les chemins de champs sont validés strictement selon') }} <code class="font-code-inline text-text-primary">[a-zA-Z0-9_]+</code> {{ l('while filter values are bound as typed PostgreSQL parameters (', 'et les valeurs de filtre sont liées comme paramètres PostgreSQL typés (') }}<code class="font-code-inline text-text-primary">$n</code>{{ l('), supporting', '), avec prise en charge des tableaux') }} <code class="font-code-inline text-amber-spark">?|</code>{{ l('arrays, numeric casts, and', ', des conversions numériques et de') }} <code class="font-code-inline text-amber-spark">ILIKE</code>.
           </p>
           <div class="mt-space-md rounded bg-surface-container-lowest p-space-xs font-code-inline text-body-sm text-amber-spark">
             f.priority.gte=3&amp;sort=created_at:desc
@@ -478,9 +480,9 @@ const feedbackGiven = ref(false)
           <div class="mb-space-md flex h-10 w-10 items-center justify-center rounded bg-surface-container-high font-code-inline text-[20px] text-amber-spark">
             🛡
           </div>
-          <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">Declarative Security Rules</h3>
+          <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">{{ l('Declarative Security Rules', 'Règles de sécurité déclaratives') }}</h3>
           <p class="font-body-sm text-body-sm leading-relaxed text-on-surface-variant">
-            Configure <code class="font-code-inline text-text-primary">allow read</code> and <code class="font-code-inline text-text-primary">allow write</code> per collection (<code class="font-code-inline text-amber-spark">true</code>, <code class="font-code-inline text-amber-spark">false</code>, <code class="font-code-inline text-amber-spark">auth != null</code>, <code class="font-code-inline text-amber-spark">owner == auth.uid</code>). Missing operations deny by default; enforced on GET, LIST, POST, PUT and DELETE.
+            {{ l('Configure', 'Configurez') }} <code class="font-code-inline text-text-primary">allow read</code> {{ l('and', 'et') }} <code class="font-code-inline text-text-primary">allow write</code> {{ l('per collection (', 'par collection (') }}<code class="font-code-inline text-amber-spark">true</code>, <code class="font-code-inline text-amber-spark">false</code>, <code class="font-code-inline text-amber-spark">auth != null</code>, <code class="font-code-inline text-amber-spark">owner == auth.uid</code>{{ l('). Missing operations deny by default; enforced on GET, LIST, POST, PUT and DELETE.', '). Les opérations non définies sont refusées par défaut ; appliqué sur GET, LIST, POST, PUT et DELETE.') }}
           </p>
           <div class="mt-space-md rounded bg-surface-container-lowest p-space-xs font-code-inline text-body-sm text-rust-light">
             allow write: owner == auth.uid
@@ -491,9 +493,9 @@ const feedbackGiven = ref(false)
           <div class="mb-space-md flex h-10 w-10 items-center justify-center rounded bg-surface-container-high font-code-inline text-[20px] text-rust-core">
             ⚿
           </div>
-          <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">Collection Encryption (Cloud)</h3>
+          <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">{{ l('Collection Encryption (Cloud)', 'Chiffrement des collections (Cloud)') }}</h3>
           <p class="font-body-sm text-body-sm leading-relaxed text-on-surface-variant">
-            In Cloud &amp; Enterprise editions, collections marked <code class="font-code-inline text-text-primary">encrypted</code> seal document payloads as <code class="font-code-inline text-amber-spark">&#123;"_enc": "…"&#125;</code> with a per-project HKDF-derived AES-256-GCM key before hitting PostgreSQL.
+            {{ l('In Cloud & Enterprise editions, collections marked', 'Dans les éditions Cloud & Enterprise, les collections marquées') }} <code class="font-code-inline text-text-primary">encrypted</code> {{ l('seal document payloads as', 'chiffrent les payloads des documents sous la forme') }} <code class="font-code-inline text-amber-spark">&#123;"_enc": "…"&#125;</code> {{ l('with a per-project HKDF-derived AES-256-GCM key before hitting PostgreSQL.', 'avec une clé AES-256-GCM dérivée par HKDF pour chaque projet, avant l’écriture en base PostgreSQL.') }}
           </p>
           <div class="mt-space-md rounded bg-surface-container-lowest p-space-xs font-code-inline text-body-sm text-text-muted">
             HKDF-SHA256 + AES-256-GCM
@@ -510,10 +512,10 @@ const feedbackGiven = ref(false)
           <span class="h-px flex-1 bg-surface-container-high" />
         </div>
         <h2 class="font-headline-md text-headline-md text-text-primary">
-          Interactive Real-Time Stream Inspector
+          {{ l('Interactive Real-Time Stream Inspector', 'Inspecteur interactif du flux temps réel') }}
         </h2>
         <p class="max-w-3xl font-body-md text-body-md text-on-surface-variant">
-          Preview the exact JSON WebSocket frames delivered by <code class="font-code-inline text-amber-spark">/v1/realtime</code> when documents in your collection are created, updated or deleted, and test reconnect behavior.
+          {{ l('Preview the exact JSON WebSocket frames delivered by', 'Visualisez les trames JSON WebSocket exactes envoyées par') }} <code class="font-code-inline text-amber-spark">/v1/realtime</code> {{ l('when documents in your collection are created, updated or deleted, and test reconnect behavior.', 'lors de la création, la mise à jour ou la suppression de documents dans votre collection, et testez le comportement de reconnexion.') }}
         </p>
       </div>
 
@@ -529,7 +531,7 @@ const feedbackGiven = ref(false)
               {{ isDisconnected ? 'WS_RECONNECTING' : 'WS_SUBSCRIBED' }}
             </span>
             <span class="text-body-sm text-text-muted">|</span>
-            <span class="font-code-inline text-body-sm text-text-muted">Collection: <span class="text-rust-light">todos</span></span>
+            <span class="font-code-inline text-body-sm text-text-muted">{{ l('Collection:', 'Collection :') }} <span class="text-rust-light">todos</span></span>
           </div>
           <div class="flex flex-wrap items-center gap-space-xs">
             <button
@@ -538,7 +540,7 @@ const feedbackGiven = ref(false)
               :disabled="isDisconnected"
               @click="triggerMutation"
             >
-              <span>+ Emit Mutation</span>
+              <span>{{ l('+ Emit Mutation', '+ Émettre une mutation') }}</span>
             </button>
             <button
               type="button"
@@ -548,14 +550,14 @@ const feedbackGiven = ref(false)
                 : 'bg-surface-container text-on-surface hover:bg-surface-container-high'"
               @click="toggleDisconnect"
             >
-              <span>{{ isDisconnected ? 'Reconnect Socket' : 'Simulate Disconnect' }}</span>
+              <span>{{ isDisconnected ? l('Reconnect Socket', 'Reconnecter le socket') : l('Simulate Disconnect', 'Simuler une déconnexion') }}</span>
             </button>
             <button
               type="button"
               class="flex cursor-pointer items-center gap-1 rounded bg-surface-container px-space-sm py-1.5 font-label-md text-label-md text-text-muted transition-colors hover:bg-surface-container-high hover:text-text-primary"
               @click="resetStream"
             >
-              <span>Reset</span>
+              <span>{{ l('Reset', 'Réinitialiser') }}</span>
             </button>
           </div>
         </div>
@@ -585,7 +587,7 @@ const feedbackGiven = ref(false)
               <div class="grid grid-cols-2 gap-space-xs">
                 <div class="rounded bg-charcoal-base p-space-sm">
                   <div class="font-label-caps text-label-caps text-text-muted">EVENTS SEEN</div>
-                  <div class="font-code-inline text-body-md font-bold text-amber-spark">{{ eventCounter }} frames</div>
+                  <div class="font-code-inline text-body-md font-bold text-amber-spark">{{ eventCounter }} {{ l('frames', 'trames') }}</div>
                 </div>
                 <div class="rounded bg-charcoal-base p-space-sm">
                   <div class="font-label-caps text-label-caps text-text-muted">NOTIFY CHANNEL</div>
@@ -604,7 +606,7 @@ const feedbackGiven = ref(false)
 
             <div class="mt-auto flex items-start gap-2 rounded bg-surface-container-low p-space-sm text-body-sm text-text-muted">
               <span class="shrink-0 text-amber-spark">ℹ</span>
-              <span>The hub filters every broadcast by <code class="font-code-inline text-on-surface">project_id</code> and subscribed collection — cross-tenant leaks are blocked and verified in CI.</span>
+              <span>{{ l('The hub filters every broadcast by', 'Le hub filtre chaque diffusion par') }} <code class="font-code-inline text-on-surface">project_id</code> {{ l('and subscribed collection — cross-tenant leaks are blocked and verified in CI.', 'et par collection abonnée — les fuites inter-tenants sont bloquées et vérifiées en CI.') }}</span>
             </div>
           </div>
 
@@ -638,7 +640,7 @@ const feedbackGiven = ref(false)
             </div>
 
             <div class="flex items-center justify-between pt-space-sm font-code-inline text-body-sm text-text-muted">
-              <span>Channel: todos ({{ simEvents.length }} logged)</span>
+              <span>{{ l(`Channel: todos (${simEvents.length} logged)`, `Canal : todos (${simEvents.length} événements enregistrés)`) }}</span>
               <span class="text-amber-spark">PostgreSQL LISTEN/NOTIFY</span>
             </div>
           </div>
@@ -654,10 +656,10 @@ const feedbackGiven = ref(false)
           <span class="h-px flex-1 bg-surface-container-high" />
         </div>
         <h2 class="font-headline-md text-headline-md text-text-primary">
-          End-to-End Document Write &amp; Broadcast Pipeline
+          {{ l('End-to-End Document Write & Broadcast Pipeline', 'Chaîne complète d’écriture & de diffusion des documents') }}
         </h2>
         <p class="max-w-3xl font-body-md text-body-md text-on-surface-variant">
-          Every mutation follows a deterministic five-stage path inside <code class="font-code-inline text-amber-spark">corten-server</code> before returning to the client and waking live subscribers.
+          {{ l('Every mutation follows a deterministic five-stage path inside', 'Chaque mutation suit un chemin déterministe en cinq étapes dans') }} <code class="font-code-inline text-amber-spark">corten-server</code> {{ l('before returning to the client and waking live subscribers.', 'avant de revenir au client et de réveiller les abonnés en temps réel.') }}
         </p>
       </div>
 
@@ -665,9 +667,9 @@ const feedbackGiven = ref(false)
         <div class="flex flex-col justify-between rounded bg-surface-container-low p-space-md shadow-sm">
           <div>
             <span class="font-label-caps text-label-caps text-rust-light">STAGE 01</span>
-            <h4 class="mb-space-xs mt-1 font-headline-sm text-headline-sm text-text-primary">Auth &amp; Quota</h4>
+            <h4 class="mb-space-xs mt-1 font-headline-sm text-headline-sm text-text-primary">{{ l('Auth & Quota', 'Authentification & quota') }}</h4>
             <p class="font-body-sm text-body-sm text-text-muted">
-              Gateway verifies JWT or <code class="font-code-inline">api_key</code>, resolves <code class="font-code-inline">project_id</code>, and checks Redis request quota (Cloud).
+              {{ l('Gateway verifies JWT or', 'La passerelle vérifie le JWT ou') }} <code class="font-code-inline">api_key</code>{{ l(', resolves', ', résout le') }} <code class="font-code-inline">project_id</code>{{ l(', and checks Redis request quota (Cloud).', ' et contrôle le quota de requêtes dans Redis (Cloud).') }}
             </p>
           </div>
           <div class="mt-space-md font-code-inline text-body-sm text-amber-spark">401 / 429 Guard</div>
@@ -676,9 +678,9 @@ const feedbackGiven = ref(false)
         <div class="flex flex-col justify-between rounded bg-surface-container-low p-space-md shadow-sm">
           <div>
             <span class="font-label-caps text-label-caps text-rust-light">STAGE 02</span>
-            <h4 class="mb-space-xs mt-1 font-headline-sm text-headline-sm text-text-primary">Rule Check</h4>
+            <h4 class="mb-space-xs mt-1 font-headline-sm text-headline-sm text-text-primary">{{ l('Rule Check', 'Vérification des règles') }}</h4>
             <p class="font-body-sm text-body-sm text-text-muted">
-              Loads collection rule from <code class="font-code-inline">rules</code> and evaluates <code class="font-code-inline">allow write</code> against <code class="font-code-inline">owner_id</code>.
+              {{ l('Loads collection rule from', 'Charge la règle de la collection depuis') }} <code class="font-code-inline">rules</code> {{ l('and evaluates', 'et évalue') }} <code class="font-code-inline">allow write</code> {{ l('against', 'par rapport à') }} <code class="font-code-inline">owner_id</code>.
             </p>
           </div>
           <div class="mt-space-md font-code-inline text-body-sm text-rust-light">403 Deny Default</div>
@@ -687,9 +689,9 @@ const feedbackGiven = ref(false)
         <div class="flex flex-col justify-between rounded bg-surface-container-low p-space-md shadow-sm">
           <div>
             <span class="font-label-caps text-label-caps text-amber-spark">STAGE 03</span>
-            <h4 class="mb-space-xs mt-1 font-headline-sm text-headline-sm text-text-primary">Encrypt (Cloud)</h4>
+            <h4 class="mb-space-xs mt-1 font-headline-sm text-headline-sm text-text-primary">{{ l('Encrypt (Cloud)', 'Chiffrement (Cloud)') }}</h4>
             <p class="font-body-sm text-body-sm text-text-muted">
-              If <code class="font-code-inline">rules.encrypted</code> is true in Cloud edition, seals JSON with HKDF + AES-256-GCM.
+              {{ l('If', 'Si') }} <code class="font-code-inline">rules.encrypted</code> {{ l('is true in Cloud edition, seals JSON with HKDF + AES-256-GCM.', 'est vrai en édition Cloud, chiffre le JSON avec HKDF + AES-256-GCM.') }}
             </p>
           </div>
           <div class="mt-space-md font-code-inline text-body-sm text-amber-spark">Per-Project Key</div>
@@ -700,7 +702,7 @@ const feedbackGiven = ref(false)
             <span class="font-label-caps text-label-caps text-rust-light">STAGE 04</span>
             <h4 class="mb-space-xs mt-1 font-headline-sm text-headline-sm text-text-primary">Postgres JSONB</h4>
             <p class="font-body-sm text-body-sm text-text-muted">
-              Persists row with UUIDv7 in <code class="font-code-inline">documents</code> scoped by <code class="font-code-inline">project_id</code>.
+              {{ l('Persists row with UUIDv7 in', 'Persiste la ligne avec un UUIDv7 dans') }} <code class="font-code-inline">documents</code> {{ l('scoped by', 'limitée par') }} <code class="font-code-inline">project_id</code>.
             </p>
           </div>
           <div class="mt-space-md font-code-inline text-body-sm text-text-primary">ACID Durable</div>
@@ -709,9 +711,9 @@ const feedbackGiven = ref(false)
         <div class="flex flex-col justify-between rounded bg-surface-container-low p-space-md shadow-sm">
           <div>
             <span class="font-label-caps text-label-caps text-rust-light">STAGE 05</span>
-            <h4 class="mb-space-xs mt-1 font-headline-sm text-headline-sm text-text-primary">Live Fanout</h4>
+            <h4 class="mb-space-xs mt-1 font-headline-sm text-headline-sm text-text-primary">{{ l('Live Fanout', 'Diffusion en direct') }}</h4>
             <p class="font-body-sm text-body-sm text-text-muted">
-              Emits <code class="font-code-inline">pg_notify('doc_change')</code> to WebSocket hub + fires rule push triggers (Cloud).
+              {{ l('Emits', 'Émet') }} <code class="font-code-inline">pg_notify('doc_change')</code> {{ l('to WebSocket hub + fires rule push triggers (Cloud).', 'vers le hub WebSocket + déclenche les notifications push des règles (Cloud).') }}
             </p>
           </div>
           <div class="mt-space-md font-code-inline text-body-sm text-rust-light">WS + Push Rules</div>
@@ -727,7 +729,7 @@ const feedbackGiven = ref(false)
             <span class="font-label-caps text-label-caps uppercase text-amber-spark">05 // API REFERENCE</span>
           </div>
           <h2 class="font-headline-md text-headline-md text-text-primary">
-            Real-Time Database &amp; Security Rules Endpoints
+            {{ l('Real-Time Database & Security Rules Endpoints', 'Points d’accès Base de données temps réel & règles de sécurité') }}
           </h2>
         </div>
 
@@ -739,7 +741,7 @@ const feedbackGiven = ref(false)
               ? 'bg-primary-container font-semibold text-on-primary-container'
               : 'text-text-muted hover:text-on-surface'"
             @click="activeEndpointScope = 'data'"
-          >Documents &amp; Realtime (/v1/* · 6)</button>
+          >{{ l('Documents & Realtime (/v1/* · 6)', 'Documents & temps réel (/v1/* · 6)') }}</button>
           <button
             type="button"
             class="cursor-pointer rounded px-space-sm py-1.5 font-label-md text-label-md transition-colors"
@@ -747,24 +749,24 @@ const feedbackGiven = ref(false)
               ? 'bg-primary-container font-semibold text-on-primary-container'
               : 'text-text-muted hover:text-on-surface'"
             @click="activeEndpointScope = 'rules'"
-          >Security Rules (/console/rules · 3)</button>
+          >{{ l('Security Rules (/console/rules · 3)', 'Règles de sécurité (/console/rules · 3)') }}</button>
         </div>
       </div>
 
       <p class="max-w-3xl font-body-md text-body-md text-on-surface-variant">
-        Every route mounted for DATA, WebSocket streaming, and collection security rules. <strong class="text-text-primary">Click any row</strong> to open the scrollable detail modal with full URL, method, required/optional headers, params, body fields, response and error codes.
+        {{ l('Every route mounted for DATA, WebSocket streaming, and collection security rules.', 'Toutes les routes montées pour DATA, le streaming WebSocket et les règles de sécurité des collections.') }} <strong class="text-text-primary">{{ l('Click any row', 'Cliquez sur n’importe quelle ligne') }}</strong> {{ l('to open the scrollable detail modal with full URL, method, required/optional headers, params, body fields, response and error codes.', 'pour ouvrir la modale de détail défilante avec URL complète, méthode, en-têtes requis/optionnels, paramètres, champs du corps, réponses et codes d’erreur.') }}
       </p>
 
       <div class="overflow-x-auto rounded bg-surface-container-low shadow-sm">
         <table class="w-full text-left font-body-sm text-body-sm">
           <thead class="bg-surface-container-lowest font-label-caps text-label-caps text-text-muted">
             <tr>
-              <th class="px-space-md py-space-sm">METHOD</th>
-              <th class="px-space-md py-space-sm">ENDPOINT</th>
-              <th class="px-space-md py-space-sm">AUTH</th>
-              <th class="px-space-md py-space-sm">BODY / PARAMS</th>
-              <th class="px-space-md py-space-sm">STATUS</th>
-              <th class="px-space-md py-space-sm">DESCRIPTION</th>
+              <th class="px-space-md py-space-sm">{{ l('METHOD', 'MÉTHODE') }}</th>
+              <th class="px-space-md py-space-sm">{{ l('ENDPOINT', 'POINT D’ACCÈS') }}</th>
+              <th class="px-space-md py-space-sm">{{ l('AUTH', 'AUTH') }}</th>
+              <th class="px-space-md py-space-sm">{{ l('BODY / PARAMS', 'CORPS / PARAMÈTRES') }}</th>
+              <th class="px-space-md py-space-sm">{{ l('STATUS', 'STATUT') }}</th>
+              <th class="px-space-md py-space-sm">{{ l('DESCRIPTION', 'DESCRIPTION') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -798,7 +800,7 @@ const feedbackGiven = ref(false)
               <td class="px-space-md py-space-sm text-text-muted">
                 <div class="flex items-center justify-between gap-space-sm">
                   <span>{{ ep.desc }}</span>
-                  <span class="shrink-0 font-label-caps text-[10px] text-rust-light opacity-70 transition-opacity group-hover:opacity-100">DETAILS →</span>
+                  <span class="shrink-0 font-label-caps text-[10px] text-rust-light opacity-70 transition-opacity group-hover:opacity-100">{{ l('DETAILS →', 'DÉTAILS →') }}</span>
                 </div>
               </td>
             </tr>
@@ -810,11 +812,11 @@ const feedbackGiven = ref(false)
       <div class="grid grid-cols-1 gap-space-md lg:grid-cols-2">
         <div class="flex min-w-0 flex-col gap-space-sm rounded bg-surface-container-low p-space-md shadow-sm">
           <div class="flex items-center justify-between">
-            <span class="font-label-caps text-label-caps uppercase text-rust-light">Client → Server (2 types)</span>
+            <span class="font-label-caps text-label-caps uppercase text-rust-light">{{ l('Client → Server (2 types)', 'Client → serveur (2 types)') }}</span>
             <span class="font-code-inline text-[11px] text-text-muted">GET /v1/realtime</span>
           </div>
           <p class="font-body-sm text-body-sm text-text-muted">
-            On a collection (e.g. <code class="font-code-inline text-amber-spark">todos</code>) or a private channel (<code class="font-code-inline text-amber-spark">conv:{id}</code>):
+            {{ l('On a collection (e.g.', 'Sur une collection (ex.') }} <code class="font-code-inline text-amber-spark">todos</code>{{ l(') or a private channel (', ') ou un canal privé (') }}<code class="font-code-inline text-amber-spark">conv:{id}</code>{{ l('):', ' ) :') }}
           </p>
           <div class="space-y-1.5 font-code-inline text-[12px]">
             <div class="overflow-x-auto rounded bg-code-surface p-space-xs text-text-primary">
@@ -828,8 +830,8 @@ const feedbackGiven = ref(false)
 
         <div class="flex min-w-0 flex-col gap-space-sm rounded bg-surface-container-low p-space-md shadow-sm">
           <div class="flex items-center justify-between">
-            <span class="font-label-caps text-label-caps uppercase text-amber-spark">Server → Client (4 types)</span>
-            <span class="font-code-inline text-[11px] text-text-muted">Broadcast filtered by project_id</span>
+            <span class="font-label-caps text-label-caps uppercase text-amber-spark">{{ l('Server → Client (4 types)', 'Serveur → client (4 types)') }}</span>
+            <span class="font-code-inline text-[11px] text-text-muted">{{ l('Broadcast filtered by project_id', 'Diffusion filtrée par project_id') }}</span>
           </div>
           <div class="space-y-1.5 font-code-inline text-[12px]">
             <div class="overflow-x-auto rounded bg-code-surface p-space-xs text-text-primary">
@@ -859,10 +861,10 @@ const feedbackGiven = ref(false)
           <span class="h-px flex-1 bg-surface-container-high" />
         </div>
         <h2 class="font-headline-md text-headline-md text-text-primary">
-          Realtime — WebSocket Hub (PostgreSQL LISTEN/NOTIFY)
+          {{ l('Realtime — WebSocket Hub (PostgreSQL LISTEN/NOTIFY)', 'Temps réel — Hub WebSocket (PostgreSQL LISTEN/NOTIFY)') }}
         </h2>
         <p class="max-w-3xl font-body-md text-body-md text-on-surface-variant">
-          Every mutation touching the Data store or Messaging service fans out in real time: PostgreSQL <code class="font-code-inline text-amber-spark">LISTEN/NOTIFY</code> feeds a bidirectional WebSocket hub (no SSE) with automatic server-side listener reconnect (1 s backoff).
+          {{ l('Every mutation touching the Data store or Messaging service fans out in real time: PostgreSQL', 'Chaque mutation touchant le magasin de données ou le service de messagerie est diffusée en temps réel : PostgreSQL') }} <code class="font-code-inline text-amber-spark">LISTEN/NOTIFY</code> {{ l('feeds a bidirectional WebSocket hub (no SSE) with automatic server-side listener reconnect (1 s backoff).', 'alimente un hub WebSocket bidirectionnel (sans SSE) avec reconnexion automatique des listeners côté serveur (backoff d’1 s).') }}
         </p>
       </div>
 
@@ -888,19 +890,19 @@ const feedbackGiven = ref(false)
       <!-- Private Channels & Reconnection -->
       <div class="grid grid-cols-1 gap-space-md lg:grid-cols-2">
         <div class="flex min-w-0 flex-col gap-space-xs rounded bg-surface-container-low p-space-md shadow-sm">
-          <span class="font-label-caps text-label-caps uppercase text-rust-light">Private Channels (Messaging)</span>
-          <h3 class="font-headline-sm text-headline-sm text-text-primary">Participant-Scoped <code class="font-code-inline text-amber-spark">conv:{id}</code></h3>
+          <span class="font-label-caps text-label-caps uppercase text-rust-light">{{ l('Private Channels (Messaging)', 'Canaux privés (messagerie)') }}</span>
+          <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Participant-Scoped', 'Limités aux participants') }} <code class="font-code-inline text-amber-spark">conv:{id}</code></h3>
           <p class="font-body-sm text-body-sm text-on-surface-variant">
-            Conversation channels deliver <code class="font-code-inline text-text-primary">message</code> and <code class="font-code-inline text-text-primary">receipt</code> frames strictly to listed participants — validated by the hub before emitting every frame.
+            {{ l('Conversation channels deliver', 'Les canaux de conversation délivrent les trames') }} <code class="font-code-inline text-text-primary">message</code> {{ l('and', 'et') }} <code class="font-code-inline text-text-primary">receipt</code> {{ l('frames strictly to listed participants — validated by the hub before emitting every frame.', 'strictement aux participants listés — validés par le hub avant l’émission de chaque trame.') }}
           </p>
           <pre class="mt-space-xs overflow-x-auto rounded bg-code-surface p-space-sm font-code-inline text-[12px] leading-relaxed text-text-primary"><code>{{ wsPrivateSnippet }}</code></pre>
         </div>
 
         <div class="flex min-w-0 flex-col gap-space-xs rounded bg-surface-container-low p-space-md shadow-sm">
-          <span class="font-label-caps text-label-caps uppercase text-amber-spark">Resilience</span>
-          <h3 class="font-headline-sm text-headline-sm text-text-primary">Reconnection &amp; Re-Subscribe</h3>
+          <span class="font-label-caps text-label-caps uppercase text-amber-spark">{{ l('Resilience', 'Résilience') }}</span>
+          <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Reconnection & Re-Subscribe', 'Reconnexion & re-abonnement') }}</h3>
           <p class="font-body-sm text-body-sm text-on-surface-variant">
-            Channel subscriptions are ephemeral in hub memory: after a network drop or server restart, refresh your JWT (15 min TTL) and re-send <code class="font-code-inline text-text-primary">subscribe</code> frames (handled automatically by all Corten SDKs).
+            {{ l('Channel subscriptions are ephemeral in hub memory: after a network drop or server restart, refresh your JWT (15 min TTL) and re-send', 'Les abonnements aux canaux sont éphémères dans la mémoire du hub : après une coupure réseau ou un redémarrage du serveur, rafraîchissez votre JWT (TTL de 15 min) et renvoyez les trames') }} <code class="font-code-inline text-text-primary">subscribe</code> {{ l('frames (handled automatically by all Corten SDKs).', '(géré automatiquement par tous les SDK Corten).') }}
           </p>
           <pre class="mt-space-xs overflow-x-auto rounded bg-code-surface p-space-sm font-code-inline text-[12px] leading-relaxed text-text-primary"><code>{{ wsReconnectSnippet }}</code></pre>
         </div>
@@ -910,7 +912,7 @@ const feedbackGiven = ref(false)
       <div class="relative flex items-start gap-space-md overflow-hidden rounded bg-surface-container-low p-space-md">
         <div class="w-1 shrink-0 self-stretch rounded-full bg-gradient-to-b from-rust-core to-amber-spark" />
         <p class="font-body-sm text-body-sm leading-relaxed text-on-surface-variant">
-          <strong class="text-text-primary">Guaranteed Multi-Tenant Isolation</strong> — No event ever crosses project boundaries (<code class="font-code-inline text-amber-spark">project_id</code> check in the socket send task) and private conversation channels verify <code class="font-code-inline text-amber-spark">participants</code> before dispatch. Verified on every push by a 3-client live WebSocket intrusion test in CI.
+          <strong class="text-text-primary">{{ l('Guaranteed Multi-Tenant Isolation', 'Isolation multi-tenant garantie') }}</strong> — {{ l('No event ever crosses project boundaries (', 'Aucun événement ne franchit jamais les frontières de projet (') }}<code class="font-code-inline text-amber-spark">project_id</code> {{ l('check in the socket send task) and private conversation channels verify', 'vérifié dans la tâche d’envoi du socket) et les canaux de conversation privés vérifient les') }} <code class="font-code-inline text-amber-spark">participants</code> {{ l('before dispatch. Verified on every push by a 3-client live WebSocket intrusion test in CI.', 'avant la diffusion. Vérifié à chaque push par un test d’intrusion WebSocket en direct avec 3 clients en CI.') }}
         </p>
       </div>
     </section>
@@ -922,9 +924,9 @@ const feedbackGiven = ref(false)
           <span class="font-label-caps text-label-caps text-amber-spark">NEXT SUBSYSTEM</span>
           <span class="text-text-muted transition-transform group-hover:translate-x-1 group-hover:text-text-primary">→</span>
         </div>
-        <h3 class="mb-1 font-headline-sm text-headline-sm text-text-primary">Presence &amp; Messaging Channels</h3>
+        <h3 class="mb-1 font-headline-sm text-headline-sm text-text-primary">{{ l('Presence & Messaging Channels', 'Présence & canaux de messagerie') }}</h3>
         <p class="font-body-sm text-body-sm text-text-muted">
-          Persisted conversations, private <code class="font-code-inline text-amber-spark">conv:{id}</code> channels, read receipts and live online presence.
+          {{ l('Persisted conversations, private', 'Conversations persistées, canaux privés') }} <code class="font-code-inline text-amber-spark">conv:{id}</code>{{ l('channels, read receipts and live online presence.', ', accusés de lecture et présence en ligne en temps réel.') }}
         </p>
       </NuxtLink>
 
@@ -933,9 +935,9 @@ const feedbackGiven = ref(false)
           <span class="font-label-caps text-label-caps text-rust-light">AUTOMATION (CLOUD)</span>
           <span class="text-text-muted transition-transform group-hover:translate-x-1 group-hover:text-text-primary">→</span>
         </div>
-        <h3 class="mb-1 font-headline-sm text-headline-sm text-text-primary">Rule-Triggered Push</h3>
+        <h3 class="mb-1 font-headline-sm text-headline-sm text-text-primary">{{ l('Rule-Triggered Push', 'Push déclenché par règles') }}</h3>
         <p class="font-body-sm text-body-sm text-text-muted">
-          Fire APNs, FCM or Web Push notifications automatically whenever a document is created or updated in a collection.
+          {{ l('Fire APNs, FCM or Web Push notifications automatically whenever a document is created or updated in a collection.', 'Déclenche automatiquement des notifications APNs, FCM ou Web Push dès qu’un document est créé ou mis à jour dans une collection.') }}
         </p>
       </NuxtLink>
 
@@ -944,9 +946,9 @@ const feedbackGiven = ref(false)
           <span class="font-label-caps text-label-caps text-text-muted">DEPLOYMENT</span>
           <span class="text-text-muted transition-transform group-hover:translate-x-1 group-hover:text-text-primary">→</span>
         </div>
-        <h3 class="mb-1 font-headline-sm text-headline-sm text-text-primary">Self-Hosting &amp; Editions</h3>
+        <h3 class="mb-1 font-headline-sm text-headline-sm text-text-primary">{{ l('Self-Hosting & Editions', 'Auto-hébergement & éditions') }}</h3>
         <p class="font-body-sm text-body-sm text-text-muted">
-          DATA + Realtime + Security Rules are 100% included in Community self-hosted; collection encryption is Cloud/Enterprise.
+          {{ l('DATA + Realtime + Security Rules are 100% included in Community self-hosted; collection encryption is Cloud/Enterprise.', 'DATA + Realtime + Security Rules sont inclus à 100 % dans l’auto-hébergé Community ; le chiffrement des collections est réservé aux éditions Cloud/Enterprise.') }}
         </p>
       </NuxtLink>
     </section>
@@ -958,12 +960,12 @@ const feedbackGiven = ref(false)
           ?
         </div>
         <div>
-          <h4 class="font-label-md text-label-md font-semibold text-text-primary">Was this database reference helpful?</h4>
-          <p class="font-body-sm text-body-sm text-text-muted">Aligned 1:1 with corten-backend v1.</p>
+          <h4 class="font-label-md text-label-md font-semibold text-text-primary">{{ l('Was this database reference helpful?', 'Cette référence de la base de données vous a-t-elle été utile ?') }}</h4>
+          <p class="font-body-sm text-body-sm text-text-muted">{{ l('Aligned 1:1 with corten-backend v1.', 'Alignée au 1:1 sur corten-backend v1.') }}</p>
         </div>
       </div>
       <div v-if="feedbackGiven" class="font-label-md text-label-md text-amber-spark">
-        ✓ Thank you! Your feedback helps improve the Corten docs.
+        ✓ {{ l('Thank you! Your feedback helps improve the Corten docs.', 'Merci ! Votre retour aide à améliorer la documentation Corten.') }}
       </div>
       <div v-else class="flex items-center gap-space-xs">
         <button
@@ -972,7 +974,7 @@ const feedbackGiven = ref(false)
           @click="feedbackGiven = true"
         >
           <span class="text-amber-spark">👍</span>
-          Yes
+          {{ l('Yes', 'Oui') }}
         </button>
         <button
           type="button"
@@ -980,7 +982,7 @@ const feedbackGiven = ref(false)
           @click="feedbackGiven = true"
         >
           <span class="text-text-muted">👎</span>
-          No
+          {{ l('No', 'Non') }}
         </button>
         <a
           href="https://github.com/yannick20/corten-site/blob/main/app/pages/docs/data.vue"
@@ -989,7 +991,7 @@ const feedbackGiven = ref(false)
           class="flex items-center gap-1 rounded bg-surface-container px-space-sm py-1.5 font-label-md text-label-md text-rust-light transition-colors hover:bg-surface-container-high hover:text-amber-spark"
         >
           <span>✎</span>
-          Edit on GitHub
+          {{ l('Edit on GitHub', 'Modifier sur GitHub') }}
         </a>
       </div>
     </section>

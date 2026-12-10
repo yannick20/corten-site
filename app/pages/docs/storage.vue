@@ -5,15 +5,17 @@ import { storageEndpoints } from '~/data/storageEndpoints'
 useHead({ title: 'Docs — Storage & Signed URLs — Corten' })
 definePageMeta({ layout: 'docs' })
 
-const toc = [
-  { label: 'Overview', anchor: '#overview' },
-  { label: '01 · Upload & Signed URLs', anchor: '#presigned-urls' },
-  { label: '02 · Encryption & Dataflow', anchor: '#architecture' },
-  { label: '03 · Storage Simulator', anchor: '#interactive-simulator' },
-  { label: '04 · Storage Endpoints', anchor: '#endpoints' },
-  { label: '05 · Comparison Matrix', anchor: '#matrix-comparison' },
-  { label: '06 · Next Steps', anchor: '#next-steps' },
-]
+const { l } = useI18n()
+
+const toc = computed(() => [
+  { label: l('Overview', 'Aperçu'), anchor: '#overview' },
+  { label: l('01 · Upload & Signed URLs', '01 · Upload & URLs signées'), anchor: '#presigned-urls' },
+  { label: l('02 · Encryption & Dataflow', '02 · Chiffrement & flux de données'), anchor: '#architecture' },
+  { label: l('03 · Storage Simulator', '03 · Simulateur de stockage'), anchor: '#interactive-simulator' },
+  { label: l('04 · Storage Endpoints', '04 · Endpoints de stockage'), anchor: '#endpoints' },
+  { label: l('05 · Comparison Matrix', '05 · Matrice comparative'), anchor: '#matrix-comparison' },
+  { label: l('06 · Next Steps', '06 · Pour aller plus loin'), anchor: '#next-steps' },
+])
 
 // Quick install copy
 const quickCopied = ref(false)
@@ -231,9 +233,9 @@ const feedbackGiven = ref(false)
       <nav class="flex flex-wrap items-center gap-space-xs font-label-caps text-label-caps uppercase text-text-muted">
         <NuxtLink to="/docs" class="transition-colors hover:text-on-surface">Docs</NuxtLink>
         <span class="text-steel-accent">/</span>
-        <NuxtLink to="/docs/data" class="transition-colors hover:text-on-surface">Engine &amp; Architecture</NuxtLink>
+        <NuxtLink to="/docs/data" class="transition-colors hover:text-on-surface">{{ l('Engine & Architecture', 'Moteur & architecture') }}</NuxtLink>
         <span class="text-steel-accent">/</span>
-        <span class="text-amber-spark">Storage &amp; S3</span>
+        <span class="text-amber-spark">{{ l('Storage & S3', 'Stockage & S3') }}</span>
       </nav>
 
       <!-- Header Status Badges -->
@@ -256,7 +258,7 @@ const feedbackGiven = ref(false)
         <div class="inline-flex items-center gap-space-xs rounded bg-surface-container-low px-space-sm py-1 text-on-surface">
           <span class="h-1.5 w-1.5 rounded-full bg-steel-accent" />
           <span class="font-label-caps text-label-caps text-text-muted">QUOTA:</span>
-          <span class="font-code-inline text-code-inline font-medium text-text-primary">402 Upload Cap (Reads Safe)</span>
+          <span class="font-code-inline text-code-inline font-medium text-text-primary">{{ l('402 Upload Cap (Reads Safe)', 'Uploads plafonnés 402 (lectures préservées)') }}</span>
         </div>
       </div>
     </div>
@@ -268,10 +270,10 @@ const feedbackGiven = ref(false)
         <span>ENCRYPTED OBJECT STORAGE :: S3 / MINIO</span>
       </div>
       <h1 class="max-w-4xl font-headline-lg text-headline-lg tracking-tight text-text-primary">
-        Storage &amp; Signed URL Policies
+        {{ l('Storage & Signed URL Policies', 'Politiques de stockage et d’URLs signées') }}
       </h1>
       <p class="max-w-3xl font-body-lg text-body-lg leading-relaxed text-on-surface-variant">
-        Application-level <strong class="text-text-primary">AES-256-GCM</strong> file encryption derived per project via HKDF before bytes ever touch MinIO or S3. Serve private files through constant-time 1-hour HMAC signed URLs or authenticated project tokens.
+        {{ l('Application-level', 'Chiffrement de fichiers') }} <strong class="text-text-primary">AES-256-GCM</strong> {{ l('file encryption derived per project via HKDF before bytes ever touch MinIO or S3. Serve private files through constant-time 1-hour HMAC signed URLs or authenticated project tokens.', 'au niveau applicatif, dérivé par projet via HKDF avant que le moindre octet n’atteigne MinIO ou S3. Servez vos fichiers privés via des URLs signées HMAC d’une heure vérifiées en temps constant ou des tokens de projet authentifiés.') }}
       </p>
 
       <!-- Quick action links -->
@@ -283,21 +285,21 @@ const feedbackGiven = ref(false)
             type="button"
             class="ml-space-md flex cursor-pointer items-center font-label-caps text-[10px] text-text-muted transition-colors hover:text-amber-spark"
             @click="copyQuickInstall"
-          >{{ quickCopied ? 'COPIED' : 'COPY' }}</button>
+          >{{ quickCopied ? l('COPIED', 'COPIÉ') : l('COPY', 'COPIER') }}</button>
         </div>
         <a
           href="#interactive-simulator"
           class="inline-flex items-center gap-space-xs rounded bg-primary-container px-space-md py-2 font-label-md text-label-md text-on-primary-container shadow-[0_0_0_1px_#C0512F,0_8px_24px_-4px_rgba(192,81,47,0.35)] transition-all hover:bg-rust-light hover:text-on-primary"
         >
           <span>▌_</span>
-          <span>Open Storage Simulator</span>
+          <span>{{ l('Open Storage Simulator', 'Ouvrir le simulateur de stockage') }}</span>
         </a>
         <a
           href="#endpoints"
           class="inline-flex items-center gap-space-xs rounded bg-surface-container px-space-md py-2 font-label-md text-label-md text-on-surface transition-colors hover:bg-surface-container-high"
         >
           <span>⇄</span>
-          <span>API Endpoints (3)</span>
+          <span>{{ l('API Endpoints (3)', 'Endpoints API (3)') }}</span>
         </a>
       </div>
 
@@ -306,36 +308,36 @@ const feedbackGiven = ref(false)
         <div class="group relative flex flex-col overflow-hidden rounded bg-surface-container-low p-space-md transition-all hover:bg-surface-container">
           <div class="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-rust-core/10 blur-xl transition-all group-hover:bg-rust-core/20" />
           <div class="mb-space-xs flex items-center justify-between">
-            <span class="font-label-caps text-label-caps uppercase text-text-muted">Application Encryption</span>
+            <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Application Encryption', 'Chiffrement applicatif') }}</span>
             <span class="font-code-inline text-[18px] text-amber-spark">⚿</span>
           </div>
           <div class="font-headline-md text-headline-md font-bold tracking-tight text-text-primary">AES-256-GCM</div>
           <div class="mt-space-xs font-body-sm text-body-sm text-on-surface-variant">
-            Bytes are sealed with a per-project <code class="font-code-inline text-code-inline text-rust-light">HKDF-SHA256</code> key and fresh 96-bit nonce — MinIO/S3 never sees plaintext.
+            {{ l('Bytes are sealed with a per-project', 'Les octets sont scellés avec une clé') }} <code class="font-code-inline text-code-inline text-rust-light">HKDF-SHA256</code> {{ l('key and fresh 96-bit nonce — MinIO/S3 never sees plaintext.', 'par projet et un nonce neuf de 96 bits — MinIO/S3 ne voit jamais le texte en clair.') }}
           </div>
         </div>
 
         <div class="group relative flex flex-col overflow-hidden rounded bg-surface-container-low p-space-md transition-all hover:bg-surface-container">
           <div class="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-amber-spark/10 blur-xl transition-all group-hover:bg-amber-spark/20" />
           <div class="mb-space-xs flex items-center justify-between">
-            <span class="font-label-caps text-label-caps uppercase text-text-muted">Signed URL Access</span>
+            <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Signed URL Access', 'Accès par URLs signées') }}</span>
             <span class="font-code-inline text-[18px] text-amber-spark">⚡</span>
           </div>
           <div class="font-headline-md text-headline-md font-bold tracking-tight text-text-primary">HMAC-SHA256</div>
           <div class="mt-space-xs font-body-sm text-body-sm text-on-surface-variant">
-            Every upload returns a 1-hour <code class="font-code-inline text-code-inline text-amber-spark">exp.sig</code> token verified in constant time; cross-project forged tokens fail with 401.
+            {{ l('Every upload returns a 1-hour', 'Chaque upload renvoie un token') }} <code class="font-code-inline text-code-inline text-amber-spark">exp.sig</code> {{ l('token verified in constant time; cross-project forged tokens fail with 401.', 'valable une heure et vérifié en temps constant ; les tokens falsifiés d’un autre projet échouent avec un 401.') }}
           </div>
         </div>
 
         <div class="group relative flex flex-col overflow-hidden rounded bg-surface-container-low p-space-md transition-all hover:bg-surface-container">
           <div class="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-rust-deep/20 blur-xl transition-all group-hover:bg-rust-deep/30" />
           <div class="mb-space-xs flex items-center justify-between">
-            <span class="font-label-caps text-label-caps uppercase text-text-muted">Quota &amp; File Limit</span>
+            <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Quota & File Limit', 'Quota & limite de fichiers') }}</span>
             <span class="font-code-inline text-[18px] text-amber-spark">🛡</span>
           </div>
           <div class="font-headline-md text-headline-md font-bold tracking-tight text-text-primary">50 MB / File</div>
           <div class="mt-space-xs font-body-sm text-body-sm text-on-surface-variant">
-            In Cloud plans, exceeding <code class="font-code-inline text-code-inline text-rust-light">max_storage_bytes</code> returns 402 on uploads while existing downloads stay available.
+            {{ l('In Cloud plans, exceeding', 'Sur les offres Cloud, dépasser') }} <code class="font-code-inline text-code-inline text-rust-light">max_storage_bytes</code> {{ l('returns 402 on uploads while existing downloads stay available.', 'provoque un 402 sur les uploads tandis que les téléchargements existants restent accessibles.') }}
           </div>
         </div>
       </div>
@@ -348,11 +350,11 @@ const feedbackGiven = ref(false)
       <div class="flex items-center gap-space-sm">
         <span class="rounded bg-surface-container-high px-space-xs py-0.5 font-mono font-label-caps text-label-caps text-rust-light">01 // INGRESS</span>
         <h2 class="font-headline-md text-headline-md tracking-tight text-text-primary">
-          Encrypted Upload &amp; Signed URL Download
+          {{ l('Encrypted Upload & Signed URL Download', 'Upload chiffré & téléchargement par URL signée') }}
         </h2>
       </div>
       <p class="max-w-3xl font-body-md text-body-md leading-relaxed text-on-surface-variant">
-        Upload files as <code class="font-code-inline text-amber-spark">multipart/form-data</code> (field <code class="font-code-inline text-amber-spark">file</code>) using any Corten SDK or plain cURL. Corten encrypts the bytes, writes them to MinIO/S3, records metadata in PostgreSQL, and immediately hands back a signed download URL.
+        {{ l('Upload files as', 'Envoyez vos fichiers en') }} <code class="font-code-inline text-amber-spark">multipart/form-data</code> {{ l('(field', '(champ') }} <code class="font-code-inline text-amber-spark">file</code>{{ l(')', ')') }} {{ l('using any Corten SDK or plain cURL. Corten encrypts the bytes, writes them to MinIO/S3, records metadata in PostgreSQL, and immediately hands back a signed download URL.', 'avec n’importe quel SDK Corten ou un simple cURL. Corten chiffre les octets, les écrit dans MinIO/S3, enregistre les métadonnées dans PostgreSQL et renvoie immédiatement une URL de téléchargement signée.') }}
       </p>
 
       <div class="mt-space-xs flex flex-col overflow-hidden rounded bg-code-surface shadow-lg">
@@ -374,7 +376,7 @@ const feedbackGiven = ref(false)
             class="flex cursor-pointer items-center gap-space-xs font-label-md text-body-sm text-text-muted transition-colors hover:text-amber-spark"
             @click="copyActiveCode"
           >
-            <span :class="codeCopied ? 'text-amber-spark' : ''">{{ codeCopied ? 'Copied!' : 'Copy Code' }}</span>
+            <span :class="codeCopied ? 'text-amber-spark' : ''">{{ codeCopied ? l('Copied!', 'Copié !') : l('Copy Code', 'Copier le code') }}</span>
           </button>
         </div>
 
@@ -391,11 +393,11 @@ const feedbackGiven = ref(false)
       <div class="flex items-center gap-space-sm">
         <span class="rounded bg-surface-container-high px-space-xs py-0.5 font-mono font-label-caps text-label-caps text-rust-light">02 // ARCHITECTURE</span>
         <h2 class="font-headline-md text-headline-md tracking-tight text-text-primary">
-          Application-Level Encryption &amp; S3 Dataflow
+          {{ l('Application-Level Encryption & S3 Dataflow', 'Chiffrement applicatif & flux S3') }}
         </h2>
       </div>
       <p class="max-w-3xl font-body-md text-body-md leading-relaxed text-on-surface-variant">
-        Corten uses a lightweight built-in AWS SigV4 client (<code class="font-code-inline text-rust-light">storage/s3.rs</code>) compatible with MinIO, AWS S3, Cloudflare R2, Scaleway and OVH Object Storage. The bucket is created automatically at server boot.
+        {{ l('Corten uses a lightweight built-in AWS SigV4 client (', 'Corten utilise un client AWS SigV4 léger et intégré (') }}<code class="font-code-inline text-rust-light">storage/s3.rs</code>{{ l(') compatible with MinIO, AWS S3, Cloudflare R2, Scaleway and OVH Object Storage. The bucket is created automatically at server boot.', ') compatible avec MinIO, AWS S3, Cloudflare R2, Scaleway et OVH Object Storage. Le bucket est créé automatiquement au démarrage du serveur.') }}
       </p>
 
       <div class="mt-space-xs grid grid-cols-1 gap-space-md md:grid-cols-3">
@@ -403,9 +405,9 @@ const feedbackGiven = ref(false)
           <div class="mb-space-sm flex h-10 w-10 items-center justify-center rounded bg-primary-container font-code-inline text-[20px] text-on-primary-container shadow-sm">
             ⚿
           </div>
-          <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">Per-Project HKDF Keys</h3>
+          <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">{{ l('Per-Project HKDF Keys', 'Clés HKDF par projet') }}</h3>
           <p class="font-body-sm text-body-sm leading-relaxed text-on-surface-variant">
-            Every project derives its own 256-bit key via <code class="font-code-inline text-code-inline text-amber-spark">HKDF-SHA256</code> from <code class="font-code-inline text-code-inline text-on-surface">CORTEN_ENCRYPTION_MASTER_KEY</code>. Compromising one S3 bucket never exposes plaintext files.
+            {{ l('Every project derives its own 256-bit key via', 'Chaque projet dérive sa propre clé 256 bits via') }} <code class="font-code-inline text-code-inline text-amber-spark">HKDF-SHA256</code> {{ l('from', 'à partir de') }} <code class="font-code-inline text-code-inline text-on-surface">CORTEN_ENCRYPTION_MASTER_KEY</code>. {{ l('Compromising one S3 bucket never exposes plaintext files.', 'Compromettre un bucket S3 n’expose jamais les fichiers en clair.') }}
           </p>
           <div class="mt-auto flex items-center gap-space-xs pt-space-md font-label-caps text-label-caps text-rust-light">
             <span class="h-1.5 w-1.5 rounded-full bg-rust-light" />
@@ -417,9 +419,9 @@ const feedbackGiven = ref(false)
           <div class="mb-space-sm flex h-10 w-10 items-center justify-center rounded bg-surface-container-high font-code-inline text-[20px] text-amber-spark shadow-sm">
             🛡
           </div>
-          <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">Constant-Time HMAC URLs</h3>
+          <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">{{ l('Constant-Time HMAC URLs', 'URLs HMAC à temps constant') }}</h3>
           <p class="font-body-sm text-body-sm leading-relaxed text-on-surface-variant">
-            Signed URLs carry <code class="font-code-inline text-code-inline text-amber-spark">?token=&lt;exp&gt;.&lt;sig&gt;</code> computed over <code class="font-code-inline text-code-inline text-on-surface">file_id.exp</code> and verified in constant time with <code class="font-code-inline text-code-inline text-on-surface">subtle</code>. A token minted for Project B is rejected on Project A.
+            {{ l('Signed URLs carry', 'Les URLs signées portent un') }} <code class="font-code-inline text-code-inline text-amber-spark">?token=&lt;exp&gt;.&lt;sig&gt;</code> {{ l('computed over', 'calculé sur') }} <code class="font-code-inline text-code-inline text-on-surface">file_id.exp</code> {{ l('and verified in constant time with', 'et vérifié en temps constant avec') }} <code class="font-code-inline text-code-inline text-on-surface">subtle</code>. {{ l('A token minted for Project B is rejected on Project A.', 'Un token émis pour le projet B est rejeté sur le projet A.') }}
           </p>
           <div class="mt-auto flex items-center gap-space-xs pt-space-md font-label-caps text-label-caps text-amber-spark">
             <span class="h-1.5 w-1.5 rounded-full bg-amber-spark" />
@@ -431,9 +433,9 @@ const feedbackGiven = ref(false)
           <div class="mb-space-sm flex h-10 w-10 items-center justify-center rounded bg-surface-container-high font-code-inline text-[20px] text-rust-light shadow-sm">
             ▣
           </div>
-          <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">Any S3-Compatible Backplane</h3>
+          <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">{{ l('Any S3-Compatible Backplane', 'N’importe quel backend compatible S3') }}</h3>
           <p class="font-body-sm text-body-sm leading-relaxed text-on-surface-variant">
-            Objects are stored under <code class="font-code-inline text-code-inline text-amber-spark">&#123;project_id&#125;/&#123;uuid&#125;/&#123;name&#125;.enc</code>. Deleting a file removes the PostgreSQL row first so access is revoked immediately even if S3 is temporarily unreachable.
+            {{ l('Objects are stored under', 'Les objets sont stockés sous') }} <code class="font-code-inline text-code-inline text-amber-spark">&#123;project_id&#125;/&#123;uuid&#125;/&#123;name&#125;.enc</code>. {{ l('Deleting a file removes the PostgreSQL row first so access is revoked immediately even if S3 is temporarily unreachable.', 'Supprimer un fichier retire d’abord la ligne PostgreSQL, si bien que l’accès est révoqué immédiatement même si S3 est momentanément injoignable.') }}
           </p>
           <div class="mt-auto flex items-center gap-space-xs pt-space-md font-label-caps text-label-caps text-rust-light">
             <span class="h-1.5 w-1.5 rounded-full bg-rust-light" />
@@ -445,7 +447,7 @@ const feedbackGiven = ref(false)
       <!-- Dataflow SVG Diagram (Stitch style, real Corten flow) -->
       <div class="mt-space-md flex flex-col gap-space-sm rounded bg-code-surface p-space-md shadow-md">
         <div class="flex items-center justify-between">
-          <span class="font-label-caps text-label-caps uppercase text-text-muted">Upload &amp; Decryption Topology</span>
+          <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Upload & Decryption Topology', 'Topologie d’upload & de déchiffrement') }}</span>
           <span class="font-code-inline text-code-inline text-amber-spark">Application-Encrypted Flow (ADR #4)</span>
         </div>
         <div class="w-full overflow-x-auto py-space-sm">
@@ -492,11 +494,11 @@ const feedbackGiven = ref(false)
       <div class="flex items-center gap-space-sm">
         <span class="rounded bg-surface-container-high px-space-xs py-0.5 font-mono font-label-caps text-label-caps text-rust-light">03 // SIMULATOR</span>
         <h2 class="font-headline-md text-headline-md tracking-tight text-text-primary">
-          Interactive Storage &amp; Signed URL Console
+          {{ l('Interactive Storage & Signed URL Console', 'Console interactive de stockage & d’URLs signées') }}
         </h2>
       </div>
       <p class="max-w-3xl font-body-md text-body-md leading-relaxed text-on-surface-variant">
-        Walk through Corten's exact server-side lifecycle: HKDF key derivation, AES-256-GCM sealing, SigV4 S3 upload, HMAC signed URL verification, and deletion.
+        {{ l('Walk through Corten’s exact server-side lifecycle: HKDF key derivation, AES-256-GCM sealing, SigV4 S3 upload, HMAC signed URL verification, and deletion.', 'Parcourez le cycle serveur exact de Corten : dérivation de clé HKDF, scellement AES-256-GCM, upload S3 SigV4, vérification d’URL signée HMAC et suppression.') }}
       </p>
 
       <div class="mt-space-xs flex flex-col overflow-hidden rounded bg-code-surface shadow-2xl">
@@ -527,27 +529,27 @@ const feedbackGiven = ref(false)
               class="flex cursor-pointer items-center gap-1 rounded bg-primary-container px-space-sm py-1 font-label-md text-label-md text-on-primary-container transition-colors hover:bg-rust-light disabled:opacity-50"
               @click="simUpload"
             >
-              <span>Upload &amp; Seal</span>
+              <span>{{ l('Upload & Seal', 'Uploader & sceller') }}</span>
             </button>
             <button
               type="button"
               class="flex cursor-pointer items-center gap-1 rounded bg-surface-container-high px-space-sm py-1 font-label-md text-label-md text-on-surface transition-colors hover:text-amber-spark"
               @click="simVerifySignedUrl"
             >
-              <span>Verify Signed URL</span>
+              <span>{{ l('Verify Signed URL', 'Vérifier l’URL signée') }}</span>
             </button>
             <button
               type="button"
               class="flex cursor-pointer items-center gap-1 rounded bg-surface-container-high px-space-sm py-1 font-label-md text-label-md text-error transition-colors hover:bg-error-container/40"
               @click="simDeleteFile"
             >
-              <span>Delete</span>
+              <span>{{ l('Delete', 'Supprimer') }}</span>
             </button>
             <button
               type="button"
               class="cursor-pointer rounded bg-surface-container-high px-space-sm py-1 font-label-md text-label-md text-text-muted transition-colors hover:text-on-surface"
               @click="simReset"
-            >Reset</button>
+            >{{ l('Reset', 'Réinitialiser') }}</button>
           </div>
         </div>
 
@@ -555,9 +557,9 @@ const feedbackGiven = ref(false)
         <div class="grid grid-cols-1 lg:grid-cols-12">
           <!-- Left State Inspector -->
           <div class="flex min-w-0 flex-col gap-space-sm bg-surface-container-lowest p-space-md lg:col-span-5">
-            <div class="mb-space-xs font-label-caps text-label-caps uppercase tracking-wider text-text-muted">Object State</div>
+            <div class="mb-space-xs font-label-caps text-label-caps uppercase tracking-wider text-text-muted">{{ l('Object State', 'État de l’objet') }}</div>
             <div class="flex items-center justify-between rounded bg-surface-container-low p-space-sm">
-              <span class="font-body-sm text-body-sm text-on-surface-variant">Object Status</span>
+              <span class="font-body-sm text-body-sm text-on-surface-variant">{{ l('Object Status', 'Statut de l’objet') }}</span>
               <span
                 class="rounded px-space-xs py-0.5 font-code-inline text-code-inline font-semibold"
                 :class="simStatus === 'DELETED'
@@ -566,15 +568,15 @@ const feedbackGiven = ref(false)
               >{{ simStatus }}</span>
             </div>
             <div class="flex items-center justify-between gap-2 rounded bg-surface-container-low p-space-sm">
-              <span class="shrink-0 font-body-sm text-body-sm text-on-surface-variant">S3 Object Key</span>
+              <span class="shrink-0 font-body-sm text-body-sm text-on-surface-variant">{{ l('S3 Object Key', 'Clé d’objet S3') }}</span>
               <span class="truncate font-code-inline text-[12px] font-medium text-rust-light">{{ simS3Key }}</span>
             </div>
             <div class="flex items-center justify-between gap-2 rounded bg-surface-container-low p-space-sm">
-              <span class="shrink-0 font-body-sm text-body-sm text-on-surface-variant">Signed Token</span>
+              <span class="shrink-0 font-body-sm text-body-sm text-on-surface-variant">{{ l('Signed Token', 'Token signé') }}</span>
               <span class="truncate font-code-inline text-[12px] font-bold text-amber-spark">{{ simToken }}</span>
             </div>
             <div class="flex items-center justify-between rounded bg-surface-container-low p-space-sm">
-              <span class="font-body-sm text-body-sm text-on-surface-variant">Cipher &amp; AAD</span>
+              <span class="font-body-sm text-body-sm text-on-surface-variant">{{ l('Cipher & AAD', 'Chiffre & AAD') }}</span>
               <span class="font-code-inline text-[12px] font-medium text-text-primary">AES-256-GCM · corten-file</span>
             </div>
             <div class="mt-space-xs rounded bg-primary-container/10 p-space-sm">
@@ -583,7 +585,7 @@ const feedbackGiven = ref(false)
                 <span>TENANT CRYPTOGRAPHIC ISOLATION</span>
               </div>
               <p class="font-body-sm text-[11px] leading-relaxed text-on-surface-variant">
-                Every file's encryption key and signed URL HMAC derive from the owning <code class="font-code-inline text-on-surface">project_id</code>. Even knowing a valid <code class="font-code-inline text-on-surface">file_id</code>, another project cannot forge a token or download it.
+                {{ l('Every file’s encryption key and signed URL HMAC derive from the owning', 'La clé de chiffrement de chaque fichier et le HMAC de son URL signée dérivent du') }} <code class="font-code-inline text-on-surface">project_id</code>{{ l('. Even knowing a valid', ' propriétaire. Même en connaissant un') }} <code class="font-code-inline text-on-surface">file_id</code>{{ l(', another project cannot forge a token or download it.', ' valide, un autre projet ne peut ni forger un token ni le télécharger.') }}
               </p>
             </div>
           </div>
@@ -591,7 +593,7 @@ const feedbackGiven = ref(false)
           <!-- Right Trace Terminal -->
           <div class="flex min-w-0 flex-col justify-between bg-code-surface p-space-md lg:col-span-7">
             <div class="mb-space-xs flex items-center justify-between">
-              <span class="font-label-caps text-label-caps uppercase text-text-muted">Server Storage Trace</span>
+              <span class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Server Storage Trace', 'Trace de stockage serveur') }}</span>
               <span class="flex items-center gap-1 font-label-caps text-label-caps text-amber-spark">
                 <span class="h-1.5 w-1.5 animate-ping rounded-full bg-amber-spark" />
                 LIVE TRACE
@@ -610,8 +612,8 @@ const feedbackGiven = ref(false)
               </div>
             </div>
             <div class="flex items-center justify-between pt-space-sm font-body-sm text-[11px] text-text-muted">
-              <span>Bucket: {{ backendInfo[selectedBackend].bucket }}</span>
-              <span>SigV4 signing: ACTIVE</span>
+              <span>{{ l('Bucket:', 'Bucket :') }} {{ backendInfo[selectedBackend].bucket }}</span>
+              <span>{{ l('SigV4 signing: ACTIVE', 'Signature SigV4 : ACTIVE') }}</span>
             </div>
           </div>
         </div>
@@ -625,11 +627,11 @@ const feedbackGiven = ref(false)
       <div class="flex items-center gap-space-sm">
         <span class="rounded bg-surface-container-high px-space-xs py-0.5 font-mono font-label-caps text-label-caps text-rust-light">04 // API REFERENCE</span>
         <h2 class="font-headline-md text-headline-md tracking-tight text-text-primary">
-          Storage Endpoints (3 Routes)
+          {{ l('Storage Endpoints (3 Routes)', 'Endpoints de stockage (3 routes)') }}
         </h2>
       </div>
       <p class="max-w-3xl font-body-md text-body-md leading-relaxed text-on-surface-variant">
-        All object storage routes mounted in <code class="font-code-inline text-amber-spark">corten-server</code>. <strong class="text-text-primary">Click any row</strong> to open the scrollable detail modal with full URL, method, required/optional headers, params, body fields, response and error codes.
+        {{ l('All object storage routes mounted in', 'Toutes les routes de stockage d’objets montées dans') }} <code class="font-code-inline text-amber-spark">corten-server</code>. <strong class="text-text-primary">{{ l('Click any row', 'Cliquez sur une ligne') }}</strong> {{ l('to open the scrollable detail modal with full URL, method, required/optional headers, params, body fields, response and error codes.', 'pour ouvrir la fenêtre de détail défilante avec URL complète, méthode, en-têtes requis/optionnels, paramètres, champs du corps, réponses et codes d’erreur.') }}
       </p>
 
       <div class="mt-space-xs overflow-x-auto rounded bg-surface-container-low shadow-sm">
@@ -693,52 +695,52 @@ const feedbackGiven = ref(false)
       <div class="flex items-center gap-space-sm">
         <span class="rounded bg-surface-container-high px-space-xs py-0.5 font-mono font-label-caps text-label-caps text-rust-light">05 // COMPARISON</span>
         <h2 class="font-headline-md text-headline-md tracking-tight text-text-primary">
-          Storage Matrix: Corten vs Traditional Stacks
+          {{ l('Storage Matrix: Corten vs Traditional Stacks', 'Matrice de stockage : Corten vs stacks traditionnels') }}
         </h2>
       </div>
       <p class="max-w-3xl font-body-md text-body-md leading-relaxed text-on-surface-variant">
-        Compare encryption ownership, signed URL isolation, and self-hosting flexibility against cloud-only object storage stacks.
+        {{ l('Compare encryption ownership, signed URL isolation, and self-hosting flexibility against cloud-only object storage stacks.', 'Comparez la maîtrise du chiffrement, l’isolation des URLs signées et la flexibilité d’auto-hébergement face aux stacks de stockage d’objets cloud uniquement.') }}
       </p>
 
       <div class="mt-space-xs w-full overflow-x-auto rounded bg-surface-container-low shadow-sm">
         <table class="w-full text-left font-body-md text-body-md">
           <thead>
             <tr class="bg-surface-container-lowest font-label-caps text-label-caps text-text-muted">
-              <th class="px-space-md py-3">Capability</th>
-              <th class="px-space-md py-3 text-amber-spark">Corten Encrypted Storage</th>
+              <th class="px-space-md py-3">{{ l('Capability', 'Capacité') }}</th>
+              <th class="px-space-md py-3 text-amber-spark">{{ l('Corten Encrypted Storage', 'Stockage chiffré Corten') }}</th>
               <th class="px-space-md py-3">AWS S3 Direct</th>
               <th class="px-space-md py-3">Supabase / Firebase Storage</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-surface-container-high/40">
             <tr class="transition-colors hover:bg-primary-container/5">
-              <td class="px-space-md py-3 font-semibold text-text-primary">Application-Level Encryption</td>
-              <td class="px-space-md py-3 font-code-inline text-code-inline font-bold text-amber-spark">AES-256-GCM per project (HKDF)</td>
-              <td class="px-space-md py-3 font-code-inline text-code-inline text-text-muted">SSE-S3 / KMS (cloud-held)</td>
-              <td class="px-space-md py-3 font-code-inline text-code-inline text-text-muted">Provider-managed at rest</td>
+              <td class="px-space-md py-3 font-semibold text-text-primary">{{ l('Application-Level Encryption', 'Chiffrement au niveau applicatif') }}</td>
+              <td class="px-space-md py-3 font-code-inline text-code-inline font-bold text-amber-spark">{{ l('AES-256-GCM per project (HKDF)', 'AES-256-GCM par projet (HKDF)') }}</td>
+              <td class="px-space-md py-3 font-code-inline text-code-inline text-text-muted">{{ l('SSE-S3 / KMS (cloud-held)', 'SSE-S3 / KMS (clé côté cloud)') }}</td>
+              <td class="px-space-md py-3 font-code-inline text-code-inline text-text-muted">{{ l('Provider-managed at rest', 'Géré par le fournisseur au repos') }}</td>
             </tr>
             <tr class="transition-colors hover:bg-primary-container/5">
-              <td class="px-space-md py-3 font-semibold text-text-primary">Signed URL Tenant Binding</td>
-              <td class="px-space-md py-3 font-code-inline text-code-inline font-bold text-amber-spark">HMAC-SHA256 derived per project</td>
+              <td class="px-space-md py-3 font-semibold text-text-primary">{{ l('Signed URL Tenant Binding', 'Lien URL signée ↔ projet') }}</td>
+              <td class="px-space-md py-3 font-code-inline text-code-inline font-bold text-amber-spark">{{ l('HMAC-SHA256 derived per project', 'HMAC-SHA256 dérivé par projet') }}</td>
               <td class="px-space-md py-3 font-code-inline text-code-inline text-text-muted">IAM SigV4 per bucket/role</td>
               <td class="px-space-md py-3 font-code-inline text-code-inline text-text-muted">JWT / GCS signed URL</td>
             </tr>
             <tr class="transition-colors hover:bg-primary-container/5">
-              <td class="px-space-md py-3 font-semibold text-text-primary">S3 Vendor Portability</td>
+              <td class="px-space-md py-3 font-semibold text-text-primary">{{ l('S3 Vendor Portability', 'Portabilité entre fournisseurs S3') }}</td>
               <td class="px-space-md py-3 font-code-inline text-code-inline font-bold text-amber-spark">MinIO, AWS S3, R2, OVH, Scaleway</td>
-              <td class="px-space-md py-3 font-code-inline text-code-inline text-text-muted">AWS S3 only</td>
+              <td class="px-space-md py-3 font-code-inline text-code-inline text-text-muted">{{ l('AWS S3 only', 'AWS S3 uniquement') }}</td>
               <td class="px-space-md py-3 font-code-inline text-code-inline text-text-muted">GCS (Firebase) / S3 (Supabase)</td>
             </tr>
             <tr class="transition-colors hover:bg-primary-container/5">
-              <td class="px-space-md py-3 font-semibold text-text-primary">Quota Exceeded Behavior</td>
-              <td class="px-space-md py-3 font-code-inline text-code-inline font-bold text-amber-spark">402 on upload · reads never blocked</td>
-              <td class="px-space-md py-3 font-code-inline text-code-inline text-text-muted">Pay-as-you-go overage</td>
-              <td class="px-space-md py-3 font-code-inline text-code-inline text-text-muted">Overage billing / hard lock</td>
+              <td class="px-space-md py-3 font-semibold text-text-primary">{{ l('Quota Exceeded Behavior', 'Comportement en cas de dépassement de quota') }}</td>
+              <td class="px-space-md py-3 font-code-inline text-code-inline font-bold text-amber-spark">{{ l('402 on upload · reads never blocked', '402 à l’upload · lectures jamais bloquées') }}</td>
+              <td class="px-space-md py-3 font-code-inline text-code-inline text-text-muted">{{ l('Pay-as-you-go overage', 'Facturation au dépassement') }}</td>
+              <td class="px-space-md py-3 font-code-inline text-code-inline text-text-muted">{{ l('Overage billing / hard lock', 'Facturation du dépassement / verrouillage sec') }}</td>
             </tr>
             <tr class="transition-colors hover:bg-primary-container/5">
-              <td class="px-space-md py-3 font-semibold text-text-primary">Self-Hosted Community</td>
-              <td class="px-space-md py-3 font-code-inline text-code-inline font-bold text-amber-spark">100% included (1 binary + MinIO)</td>
-              <td class="px-space-md py-3 font-code-inline text-code-inline text-text-muted">Not self-hostable</td>
+              <td class="px-space-md py-3 font-semibold text-text-primary">{{ l('Self-Hosted Community', 'Édition Community auto-hébergée') }}</td>
+              <td class="px-space-md py-3 font-code-inline text-code-inline font-bold text-amber-spark">{{ l('100% included (1 binary + MinIO)', '100 % inclus (1 binaire + MinIO)') }}</td>
+              <td class="px-space-md py-3 font-code-inline text-code-inline text-text-muted">{{ l('Not self-hostable', 'Non auto-hébergeable') }}</td>
               <td class="px-space-md py-3 font-code-inline text-code-inline text-text-muted">Firebase: No · Supabase: 14 svcs</td>
             </tr>
           </tbody>
@@ -753,7 +755,7 @@ const feedbackGiven = ref(false)
       <div class="flex items-center gap-space-sm">
         <span class="rounded bg-surface-container-high px-space-xs py-0.5 font-mono font-label-caps text-label-caps text-rust-light">06 // EXPLORE</span>
         <h2 class="font-headline-md text-headline-md tracking-tight text-text-primary">
-          Next Steps &amp; Related Modules
+          {{ l('Next Steps & Related Modules', 'Pour aller plus loin & modules liés') }}
         </h2>
       </div>
 
@@ -762,9 +764,9 @@ const feedbackGiven = ref(false)
           <div class="mb-space-sm flex h-8 w-8 items-center justify-center rounded bg-surface-container-high font-code-inline text-[18px] text-amber-spark transition-colors group-hover:bg-primary-container group-hover:text-on-primary-container">
             ▦
           </div>
-          <div class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-amber-spark">Real-Time Database</div>
+          <div class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-amber-spark">{{ l('Real-Time Database', 'Base de données temps réel') }}</div>
           <p class="font-body-sm text-body-sm text-on-surface-variant">
-            Store <code class="font-code-inline text-amber-spark">file_id</code> references inside JSONB documents and stream updates over WebSockets.
+            {{ l('Store', 'Stockez des références') }} <code class="font-code-inline text-amber-spark">file_id</code> {{ l('references inside JSONB documents and stream updates over WebSockets.', 'dans des documents JSONB et diffusez les mises à jour par WebSocket.') }}
           </p>
         </NuxtLink>
 
@@ -772,9 +774,9 @@ const feedbackGiven = ref(false)
           <div class="mb-space-sm flex h-8 w-8 items-center justify-center rounded bg-surface-container-high font-code-inline text-[18px] text-amber-spark transition-colors group-hover:bg-primary-container group-hover:text-on-primary-container">
             ✉
           </div>
-          <div class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-amber-spark">Messaging Attachments</div>
+          <div class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-amber-spark">{{ l('Messaging Attachments', 'Pièces jointes de messagerie') }}</div>
           <p class="font-body-sm text-body-sm text-on-surface-variant">
-            Share encrypted <code class="font-code-inline text-amber-spark">file_id</code> &amp; signed URLs inside private <code class="font-code-inline text-amber-spark">conv:{id}</code> chat messages.
+            {{ l('Share encrypted', 'Partagez des') }} <code class="font-code-inline text-amber-spark">file_id</code> {{ l('& signed URLs inside private', 'chiffrés & des URLs signées dans des messages privés') }} <code class="font-code-inline text-amber-spark">conv:{id}</code>.
           </p>
         </NuxtLink>
 
@@ -782,9 +784,9 @@ const feedbackGiven = ref(false)
           <div class="mb-space-sm flex h-8 w-8 items-center justify-center rounded bg-surface-container-high font-code-inline text-[18px] text-amber-spark transition-colors group-hover:bg-primary-container group-hover:text-on-primary-container">
             ◈
           </div>
-          <div class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-amber-spark">Self-Hosting &amp; Docker Compose</div>
+          <div class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-amber-spark">{{ l('Self-Hosting & Docker Compose', 'Auto-hébergement & Docker Compose') }}</div>
           <p class="font-body-sm text-body-sm text-on-surface-variant">
-            Spin up Corten + PostgreSQL 16 + MinIO on your own infrastructure with zero storage quotas.
+            {{ l('Spin up Corten + PostgreSQL 16 + MinIO on your own infrastructure with zero storage quotas.', 'Déployez Corten + PostgreSQL 16 + MinIO sur votre propre infrastructure, sans aucun quota de stockage.') }}
           </p>
         </NuxtLink>
       </div>
@@ -796,12 +798,12 @@ const feedbackGiven = ref(false)
             ?
           </div>
           <div>
-            <div class="font-label-md text-label-md font-semibold text-text-primary">Was this storage reference helpful?</div>
-            <div class="font-body-sm text-body-sm text-on-surface-variant">Help us keep Corten documentation sharp and accurate.</div>
+            <div class="font-label-md text-label-md font-semibold text-text-primary">{{ l('Was this storage reference helpful?', 'Cette référence de stockage vous a-t-elle été utile ?') }}</div>
+            <div class="font-body-sm text-body-sm text-on-surface-variant">{{ l('Help us keep Corten documentation sharp and accurate.', 'Aidez-nous à garder la documentation Corten précise et à jour.') }}</div>
           </div>
         </div>
         <div v-if="feedbackGiven" class="font-label-md text-label-md text-amber-spark">
-          ✓ Thank you for your feedback!
+          ✓ {{ l('Thank you for your feedback!', 'Merci pour votre retour !') }}
         </div>
         <div v-else class="flex items-center gap-space-xs">
           <button
@@ -810,7 +812,7 @@ const feedbackGiven = ref(false)
             @click="feedbackGiven = true"
           >
             <span>👍</span>
-            <span>Yes</span>
+            <span>{{ l('Yes', 'Oui') }}</span>
           </button>
           <button
             type="button"
@@ -818,7 +820,7 @@ const feedbackGiven = ref(false)
             @click="feedbackGiven = true"
           >
             <span>👎</span>
-            <span>No</span>
+            <span>{{ l('No', 'Non') }}</span>
           </button>
           <a
             href="https://github.com/yannick20/corten-site/blob/main/app/pages/docs/storage.vue"
@@ -827,7 +829,7 @@ const feedbackGiven = ref(false)
             class="ml-space-xs flex items-center gap-1 rounded bg-primary-container px-space-md py-1.5 font-label-md text-label-md text-on-primary-container transition-colors hover:bg-rust-light"
           >
             <span>✎</span>
-            <span>Edit on GitHub</span>
+            <span>{{ l('Edit on GitHub', 'Modifier sur GitHub') }}</span>
           </a>
         </div>
       </div>
