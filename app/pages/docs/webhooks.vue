@@ -14,6 +14,7 @@ const toc = [
   { label: '03 · Retries & Dead-Letter', anchor: '#retries' },
   { label: '04 · Security (SSRF & Secrets)', anchor: '#security' },
   { label: '05 · Endpoints Reference', anchor: '#endpoints' },
+  { label: '06 · Next Steps', anchor: '#explore' },
 ]
 
 const codeSnippets = [
@@ -467,6 +468,66 @@ async function copyActiveCode() {
       </div>
 
       <EndpointDetailModal :endpoint="selectedEndpoint" @close="selectedEndpoint = null" />
+    </section>
+
+    <!-- Section 06: Explore — Next Steps & Related Modules -->
+    <section id="explore" class="mb-space-2xl scroll-mt-24">
+      <div class="mb-space-xs flex items-center gap-space-xs">
+        <span class="font-label-caps text-label-caps text-amber-spark">SECTION 06</span>
+        <span class="text-steel-accent">/</span>
+        <span class="font-label-caps text-label-caps text-text-muted">EXPLORE</span>
+      </div>
+      <h2 class="mb-space-lg font-headline-md text-headline-md text-text-primary">Next Steps &amp; Related Modules</h2>
+
+      <div class="grid grid-cols-1 gap-space-md md:grid-cols-3">
+        <NuxtLink to="/docs/data" class="group flex flex-col justify-between rounded-xl bg-surface-container-low p-space-lg shadow-sm transition-all hover:bg-surface-container">
+          <div>
+            <div class="mb-space-sm flex items-center justify-between text-text-muted">
+              <span class="font-label-caps text-label-caps uppercase">EVENT SOURCE</span>
+              <span class="text-primary transition-transform group-hover:translate-x-1">→</span>
+            </div>
+            <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-primary">Real-Time Database</h3>
+            <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
+              Every <code class="font-code-inline text-amber-spark">created</code> / <code class="font-code-inline text-amber-spark">updated</code> / <code class="font-code-inline text-amber-spark">deleted</code> write in a JSONB collection can fire a webhook — combine queries, rules and encryption with outbound hooks.
+            </p>
+          </div>
+          <div class="mt-space-lg font-code-inline text-code-inline text-amber-spark">
+            Read: Real-Time Database →
+          </div>
+        </NuxtLink>
+
+        <NuxtLink to="/docs/push" class="group flex flex-col justify-between rounded-xl bg-surface-container-low p-space-lg shadow-sm transition-all hover:bg-surface-container">
+          <div>
+            <div class="mb-space-sm flex items-center justify-between text-text-muted">
+              <span class="font-label-caps text-label-caps uppercase">NOTIFY USERS</span>
+              <span class="text-rust-light transition-transform group-hover:translate-x-1">→</span>
+            </div>
+            <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-rust-light">Push Notifications</h3>
+            <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
+              Webhooks reach <strong class="text-text-primary">your servers</strong>; push reaches your <strong class="text-text-primary">users' devices</strong> (APNs/FCM/Web Push). Same event triggers, two delivery paths.
+            </p>
+          </div>
+          <div class="mt-space-lg font-code-inline text-code-inline text-rust-light">
+            Read: Push Notifications →
+          </div>
+        </NuxtLink>
+
+        <NuxtLink to="/docs/cron" class="group flex flex-col justify-between rounded-xl bg-surface-container-low p-space-lg shadow-sm transition-all hover:bg-surface-container">
+          <div>
+            <div class="mb-space-sm flex items-center justify-between text-text-muted">
+              <span class="font-label-caps text-label-caps uppercase">TIME-DRIVEN HOOKS</span>
+              <span class="text-amber-spark transition-transform group-hover:translate-x-1">→</span>
+            </div>
+            <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-amber-spark">Cron Jobs &amp; Edge Functions</h3>
+            <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
+              Event-driven (webhooks) and time-driven (cron → HTTP webhook or Edge Function) outbound calls share the same signed, retried delivery philosophy.
+            </p>
+          </div>
+          <div class="mt-space-lg font-code-inline text-code-inline text-amber-spark">
+            Read: Cron Jobs →
+          </div>
+        </NuxtLink>
+      </div>
     </section>
   </DocsShell>
 </template>
