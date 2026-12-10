@@ -5,14 +5,16 @@ import { functionEndpoints } from '~/data/functionEndpoints'
 useHead({ title: 'Docs — Edge Functions — Corten' })
 definePageMeta({ layout: 'docs' })
 
-const toc = [
-  { label: 'Overview', anchor: '#overview' },
-  { label: '01 · Handler Contract', anchor: '#handler-contract' },
-  { label: '02 · SDKs & cURL', anchor: '#sdk-usage' },
-  { label: '03 · Sandbox & Secrets', anchor: '#sandbox' },
-  { label: '04 · Functions Endpoints', anchor: '#endpoints' },
-  { label: '05 · Next Steps', anchor: '#next-steps-section' },
-]
+const { l } = useI18n()
+
+const toc = computed(() => [
+  { label: l('Overview', 'Aperçu'), anchor: '#overview' },
+  { label: l('01 · Handler Contract', '01 · Contrat du handler'), anchor: '#handler-contract' },
+  { label: l('02 · SDKs & cURL', '02 · SDKs & cURL'), anchor: '#sdk-usage' },
+  { label: l('03 · Sandbox & Secrets', '03 · Bac à sable & secrets'), anchor: '#sandbox' },
+  { label: l('04 · Functions Endpoints', '04 · Endpoints des fonctions'), anchor: '#endpoints' },
+  { label: l('05 · Next Steps', '05 · Pour aller plus loin'), anchor: '#next-steps-section' },
+])
 
 type LangTab = 'ts' | 'py' | 'dart' | 'curl'
 const activeLang = ref<LangTab>('ts')
@@ -146,9 +148,9 @@ const feedbackGiven = ref(false)
     <nav id="overview" class="flex scroll-mt-24 flex-wrap items-center gap-space-xs pt-space-lg pb-space-md font-label-md text-label-md text-text-muted">
       <NuxtLink to="/docs" class="transition-colors hover:text-on-surface">Docs</NuxtLink>
       <span class="text-steel-accent">/</span>
-      <NuxtLink to="/docs/data" class="transition-colors hover:text-on-surface">Core Services</NuxtLink>
+      <NuxtLink to="/docs/data" class="transition-colors hover:text-on-surface">{{ l('Core Services', 'Services cœur') }}</NuxtLink>
       <span class="text-steel-accent">/</span>
-      <span class="text-rust-light">Edge Functions</span>
+      <span class="text-rust-light">{{ l('Edge Functions', 'Fonctions Edge') }}</span>
     </nav>
 
     <!-- Page Header -->
@@ -164,7 +166,7 @@ const feedbackGiven = ref(false)
         </div>
         <div class="flex items-center gap-space-md rounded-lg bg-surface-container-low px-space-md py-space-xs shadow-sm">
           <div class="flex flex-col">
-            <span class="font-label-caps text-label-caps text-text-muted">SANDBOX LIMITS</span>
+            <span class="font-label-caps text-label-caps text-text-muted">{{ l('SANDBOX LIMITS', 'LIMITES DU SANDBOX') }}</span>
             <span class="font-code-inline text-code-inline text-amber-spark">timeout + loop cap</span>
           </div>
           <svg aria-hidden="true" class="h-7 w-20 text-rust-light" fill="none" viewBox="0 0 80 28">
@@ -174,16 +176,16 @@ const feedbackGiven = ref(false)
         </div>
       </div>
 
-      <h1 class="mb-space-md font-headline-lg text-headline-lg text-text-primary">Edge Functions</h1>
+      <h1 class="mb-space-md font-headline-lg text-headline-lg text-text-primary">{{ l('Edge Functions', 'Fonctions Edge') }}</h1>
       <p class="max-w-3xl font-body-lg text-body-lg text-on-surface-variant">
-        Deploy JavaScript handlers that run <em>inside</em> <code class="font-code-inline text-amber-spark">corten-server</code> — no containers, no side-cars. Each invocation executes in a fresh Boa sandbox with strict timeout, loop limits, AES-256-GCM sealed secrets and captured <code class="font-code-inline text-amber-spark">console.*</code> output.
+        {{ l('Deploy JavaScript handlers that run', 'Déployez des handlers JavaScript qui s’exécutent') }} <em>{{ l('inside', 'à l’intérieur de') }}</em> <code class="font-code-inline text-amber-spark">corten-server</code> {{ l('— no containers, no side-cars. Each invocation executes in a fresh Boa sandbox with strict timeout, loop limits, AES-256-GCM sealed secrets and captured', ' — sans conteneurs ni side-cars. Chaque invocation s’exécute dans un sandbox Boa neuf avec timeout strict, limites de boucles, secrets scellés en AES-256-GCM et sortie') }} <code class="font-code-inline text-amber-spark">console.*</code> {{ l('output.', 'capturée.') }}
       </p>
 
       <!-- Cloud edition warning -->
       <div class="mt-space-md flex items-start gap-space-md rounded-r-lg border-l-4 border-amber-spark bg-surface-container-low p-space-md">
         <span class="text-amber-spark">⚠</span>
         <p class="font-body-sm text-body-sm text-on-surface-variant">
-          <strong class="text-text-primary">Cloud / Enterprise edition only</strong>: the functions module is not compiled into the Community self-hosted binary — all functions routes return 404. Cron Jobs (which can target functions) remain available in every edition. See <NuxtLink to="/docs/editions" class="text-amber-spark underline underline-offset-4">Editions</NuxtLink>.
+          <strong class="text-text-primary">{{ l('Cloud / Enterprise edition only', 'Édition Cloud / Enterprise uniquement') }}</strong>{{ l(': the functions module is not compiled into the Community self-hosted binary — all functions routes return 404. Cron Jobs (which can target functions) remain available in every edition. See', ' : le module de fonctions n’est pas compilé dans le binaire Community auto-hébergé — toutes les routes de fonctions renvoient un 404. Les Cron Jobs (qui peuvent cibler des fonctions) restent disponibles dans toutes les éditions. Voir') }} <NuxtLink to="/docs/editions" class="text-amber-spark underline underline-offset-4">{{ l('Editions', 'Éditions') }}</NuxtLink>.
         </p>
       </div>
     </header>
@@ -192,10 +194,10 @@ const feedbackGiven = ref(false)
     <section id="handler-contract" class="flex flex-col gap-space-lg pb-space-3xl">
       <div class="flex items-center gap-space-sm">
         <span class="rounded bg-primary-container/20 px-space-xs py-0.5 font-code-inline text-code-inline text-rust-light">01</span>
-        <h2 class="font-headline-md text-headline-md text-text-primary">1. Handler Contract</h2>
+        <h2 class="font-headline-md text-headline-md text-text-primary">{{ l('1. Handler Contract', '1. Contrat du handler') }}</h2>
       </div>
       <p class="max-w-3xl font-body-md text-body-md text-on-surface-variant">
-        A function is a JavaScript source defining <code class="font-code-inline text-amber-spark">function handler(req, ctx)</code>. Return <code class="font-code-inline text-amber-spark">{ status, body }</code> (or a bare value — 200 is implied). Syntax and the presence of <code class="font-code-inline text-amber-spark">handler</code> are validated at deploy time.
+        {{ l('A function is a JavaScript source defining', 'Une fonction est un code source JavaScript définissant') }} <code class="font-code-inline text-amber-spark">function handler(req, ctx)</code>. {{ l('Return', 'Retournez') }} <code class="font-code-inline text-amber-spark">{ status, body }</code> {{ l('(or a bare value — 200 is implied). Syntax and the presence of', '(ou une valeur simple — 200 est implicite). La syntaxe et la présence de') }} <code class="font-code-inline text-amber-spark">handler</code> {{ l('are validated at deploy time.', 'sont validées au moment du déploiement.') }}
       </p>
 
       <div class="overflow-hidden rounded-xl bg-code-surface shadow-md">
@@ -220,12 +222,12 @@ const feedbackGiven = ref(false)
     <section id="sdk-usage" class="flex flex-col gap-space-lg pb-space-3xl">
       <div class="flex items-center gap-space-sm">
         <span class="rounded bg-primary-container/20 px-space-xs py-0.5 font-code-inline text-code-inline text-rust-light">02</span>
-        <h2 class="font-headline-md text-headline-md text-text-primary">2. SDKs &amp; cURL</h2>
+        <h2 class="font-headline-md text-headline-md text-text-primary">{{ l('2. SDKs & cURL', '2. SDKs & cURL') }}</h2>
       </div>
 
       <div class="overflow-hidden rounded-xl bg-code-surface shadow-md">
         <div class="flex flex-wrap items-center justify-between gap-space-xs bg-surface-container-lowest px-space-md py-space-sm">
-          <div class="flex flex-wrap items-center gap-space-xs" role="tablist" aria-label="SDK Language">
+          <div class="flex flex-wrap items-center gap-space-xs" role="tablist" :aria-label="l('SDK Language', 'Langage SDK')">
             <button
               v-for="tab in (['ts', 'py', 'dart', 'curl'] as LangTab[])"
               :key="tab"
@@ -244,7 +246,7 @@ const feedbackGiven = ref(false)
             class="flex cursor-pointer items-center gap-1.5 rounded bg-surface-container-high px-space-sm py-1 font-label-md text-label-md text-on-surface-variant transition-colors hover:text-on-surface"
             @click="copyActiveCode"
           >
-            <span :class="codeCopied ? 'text-amber-spark' : ''">{{ codeCopied ? 'Copied' : 'Copy' }}</span>
+            <span :class="codeCopied ? 'text-amber-spark' : ''">{{ codeCopied ? l('Copied', 'Copié') : l('Copy', 'Copier') }}</span>
           </button>
         </div>
 
@@ -258,21 +260,21 @@ const feedbackGiven = ref(false)
     <section id="sandbox" class="flex flex-col gap-space-lg pb-space-3xl">
       <div class="flex items-center gap-space-sm">
         <span class="rounded bg-primary-container/20 px-space-xs py-0.5 font-code-inline text-code-inline text-rust-light">03</span>
-        <h2 class="font-headline-md text-headline-md text-text-primary">3. Sandbox Isolation &amp; Secrets</h2>
+        <h2 class="font-headline-md text-headline-md text-text-primary">{{ l('3. Sandbox Isolation & Secrets', '3. Isolation du sandbox & secrets') }}</h2>
       </div>
 
       <div class="grid grid-cols-1 gap-space-lg lg:grid-cols-12">
         <div class="flex flex-col justify-between gap-space-md rounded-xl bg-surface-container-low p-space-lg shadow-sm lg:col-span-7">
           <div>
-            <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">Hard isolation per invocation</h3>
+            <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">{{ l('Hard isolation per invocation', 'Isolation stricte à chaque invocation') }}</h3>
             <p class="mb-space-md font-body-md text-body-md text-on-surface-variant">
-              Every call gets a brand-new interpreter context — no shared state between invocations, projects or requests. CPU is bounded by a loop-iteration cap and recursion limit; wall-clock by <code class="font-code-inline text-amber-spark">timeout_ms</code> (100–15000). A runaway <code class="font-code-inline text-amber-spark">while(true)</code> is killed without affecting the server.
+              {{ l('Every call gets a brand-new interpreter context — no shared state between invocations, projects or requests. CPU is bounded by a loop-iteration cap and recursion limit; wall-clock by', 'Chaque appel reçoit un tout nouveau contexte d’interpréteur — aucun état partagé entre invocations, projets ou requêtes. Le CPU est borné par un plafond d’itérations de boucle et une limite de récursion ; le temps réel par') }} <code class="font-code-inline text-amber-spark">timeout_ms</code> {{ l('(100–15000). A runaway', '(100–15000). Un') }} <code class="font-code-inline text-amber-spark">while(true)</code> {{ l('is killed without affecting the server.', 'déréglé est tué sans affecter le serveur.') }}
             </p>
           </div>
           <div class="grid grid-cols-2 gap-space-sm sm:grid-cols-4">
             <div class="rounded-lg bg-surface-container-lowest p-space-sm">
               <span class="mb-1 block font-code-inline text-code-inline text-amber-spark">fresh ctx</span>
-              <span class="font-body-sm text-body-sm text-text-muted">No state leaks</span>
+              <span class="font-body-sm text-body-sm text-text-muted">{{ l('No state leaks', 'Aucune fuite d’état') }}</span>
             </div>
             <div class="rounded-lg bg-surface-container-lowest p-space-sm">
               <span class="mb-1 block font-code-inline text-code-inline text-primary">timeout_ms</span>
@@ -280,11 +282,11 @@ const feedbackGiven = ref(false)
             </div>
             <div class="rounded-lg bg-surface-container-lowest p-space-sm">
               <span class="mb-1 block font-code-inline text-code-inline text-rust-light">loop cap</span>
-              <span class="font-body-sm text-body-sm text-text-muted">200k iterations</span>
+              <span class="font-body-sm text-body-sm text-text-muted">{{ l('200k iterations', '200k itérations') }}</span>
             </div>
             <div class="rounded-lg bg-surface-container-lowest p-space-sm">
               <span class="mb-1 block font-code-inline text-code-inline text-error">256 KiB</span>
-              <span class="font-body-sm text-body-sm text-text-muted">Max source size</span>
+              <span class="font-body-sm text-body-sm text-text-muted">{{ l('Max source size', 'Taille max du source') }}</span>
             </div>
           </div>
         </div>
@@ -293,15 +295,15 @@ const feedbackGiven = ref(false)
           <div>
             <div class="mb-space-xs flex items-center gap-space-xs">
               <span class="font-code-inline text-[18px] text-rust-light">🔒</span>
-              <h3 class="font-headline-sm text-headline-sm text-text-primary">Sealed Secrets</h3>
+              <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Sealed Secrets', 'Secrets scellés') }}</h3>
             </div>
             <p class="font-body-md text-body-md text-on-surface-variant">
-              Secrets are encrypted with the project's HKDF-SHA256 + AES-256-GCM key before storage — only key names are listed back, values are never readable again. Handlers receive them via <code class="font-code-inline text-amber-spark">ctx.env</code>.
+              {{ l('Secrets are encrypted with the project’s HKDF-SHA256 + AES-256-GCM key before storage — only key names are listed back, values are never readable again. Handlers receive them via', 'Les secrets sont chiffrés avec la clé HKDF-SHA256 + AES-256-GCM du projet avant stockage — seuls les noms de clés sont listés en retour, les valeurs ne sont plus jamais lisibles. Les handlers les reçoivent via') }} <code class="font-code-inline text-amber-spark">ctx.env</code>.
             </p>
           </div>
           <div class="flex items-center justify-between rounded bg-surface-container-lowest px-space-sm py-space-xs">
             <span class="font-label-caps text-label-caps text-text-muted">VERIFY_JWT</span>
-            <span class="font-code-inline text-code-inline text-amber-spark">user JWT gate</span>
+            <span class="font-code-inline text-code-inline text-amber-spark">{{ l('user JWT gate', 'accès par JWT utilisateur') }}</span>
           </div>
         </div>
       </div>
@@ -311,10 +313,10 @@ const feedbackGiven = ref(false)
     <section id="endpoints" class="flex scroll-mt-24 flex-col gap-space-lg pb-space-3xl">
       <div class="flex items-center gap-space-sm">
         <span class="rounded bg-primary-container/20 px-space-xs py-0.5 font-code-inline text-code-inline text-rust-light">04</span>
-        <h2 class="font-headline-md text-headline-md text-text-primary">4. Edge Functions API Endpoints (6 Routes)</h2>
+        <h2 class="font-headline-md text-headline-md text-text-primary">{{ l('4. Edge Functions API Endpoints (6 Routes)', '4. Endpoints API des fonctions Edge (6 routes)') }}</h2>
       </div>
       <p class="max-w-3xl font-body-md text-body-md text-on-surface-variant">
-        Complete reference of every functions route: 5 Console routes (list, deploy, delete, secrets, logs) and 1 data-plane invocation route. <strong class="text-text-primary">Click any row</strong> to open the detail modal with URL, method, headers, params, body fields, response and errors.
+        {{ l('Complete reference of every functions route: 5 Console routes (list, deploy, delete, secrets, logs) and 1 data-plane invocation route.', 'Référence complète de chaque route de fonctions : 5 routes Console (liste, déploiement, suppression, secrets, logs) et 1 route d’invocation data-plane.') }} <strong class="text-text-primary">{{ l('Click any row', 'Cliquez sur une ligne') }}</strong> {{ l('to open the detail modal with URL, method, headers, params, body fields, response and errors.', 'pour ouvrir la fenêtre de détail avec URL, méthode, en-têtes, paramètres, champs du corps, réponses et erreurs.') }}
       </p>
 
       <div class="overflow-x-auto rounded-xl bg-surface-container-low shadow-sm">
@@ -375,7 +377,7 @@ const feedbackGiven = ref(false)
         <span class="text-steel-accent">/</span>
         <span class="font-label-caps text-label-caps text-text-muted">SYSTEM CONTINUATIONS</span>
       </div>
-      <h2 class="mb-space-lg font-headline-md text-headline-md text-text-primary">Next Steps &amp; Related Architecture</h2>
+        <h2 class="mb-space-lg font-headline-md text-headline-md text-text-primary">{{ l('Next Steps & Related Architecture', 'Pour aller plus loin & architecture liée') }}</h2>
 
       <div class="grid grid-cols-1 gap-space-md md:grid-cols-3">
         <NuxtLink to="/docs/cron" class="group flex flex-col justify-between rounded-xl bg-surface-container-low p-space-lg shadow-sm transition-all hover:bg-surface-container">
@@ -384,13 +386,13 @@ const feedbackGiven = ref(false)
               <span class="font-label-caps text-label-caps uppercase">SCHEDULING</span>
               <span class="text-primary transition-transform group-hover:translate-x-1">→</span>
             </div>
-            <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-primary">Cron Jobs &amp; Scheduled Tasks</h3>
+            <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-primary">{{ l('Cron Jobs & Scheduled Tasks', 'Cron Jobs & tâches planifiées') }}</h3>
             <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
-              Trigger your functions on a schedule with <code class="font-code-inline text-amber-spark">target_type: "function"</code> — SKIP LOCKED worker, retries and run history included.
+              {{ l('Trigger your functions on a schedule with', 'Déclenchez vos fonctions à intervalles réguliers avec') }} <code class="font-code-inline text-amber-spark">target_type: "function"</code> {{ l('— SKIP LOCKED worker, retries and run history included.', ' — worker SKIP LOCKED, retries et historique d’exécution inclus.') }}
             </p>
           </div>
           <div class="mt-space-lg font-code-inline text-code-inline text-amber-spark">
-            Read: Cron Jobs →
+            {{ l('Read: Cron Jobs →', 'Lire : Cron Jobs →') }}
           </div>
         </NuxtLink>
 
@@ -400,13 +402,13 @@ const feedbackGiven = ref(false)
               <span class="font-label-caps text-label-caps uppercase">DATA ACCESS</span>
               <span class="text-rust-light transition-transform group-hover:translate-x-1">→</span>
             </div>
-            <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-rust-light">Real-Time Database</h3>
+            <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-rust-light">{{ l('Real-Time Database', 'Base de données temps réel') }}</h3>
             <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
-              Read and write JSONB collections from your backend — pair documents with functions for derived views and validations.
+              {{ l('Read and write JSONB collections from your backend — pair documents with functions for derived views and validations.', 'Lisez et écrivez des collections JSONB depuis votre backend — associez documents et fonctions pour des vues dérivées et des validations.') }}
             </p>
           </div>
           <div class="mt-space-lg font-code-inline text-code-inline text-rust-light">
-            Read: Real-Time Database →
+            {{ l('Read: Real-Time Database →', 'Lire : Base de données temps réel →') }}
           </div>
         </NuxtLink>
 
@@ -416,13 +418,13 @@ const feedbackGiven = ref(false)
               <span class="font-label-caps text-label-caps uppercase">EDITIONS</span>
               <span class="text-amber-spark transition-transform group-hover:translate-x-1">→</span>
             </div>
-            <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-amber-spark">Self-Hosting &amp; Editions</h3>
+            <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-amber-spark">{{ l('Self-Hosting & Editions', 'Auto-hébergement & éditions') }}</h3>
             <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
-              Edge Functions ship with Cloud/Enterprise; the Community binary keeps the same API surface minus this module.
+              {{ l('Edge Functions ship with Cloud/Enterprise; the Community binary keeps the same API surface minus this module.', 'Les fonctions Edge sont livrées avec Cloud/Enterprise ; le binaire Community conserve la même surface API, sans ce module.') }}
             </p>
           </div>
           <div class="mt-space-lg font-code-inline text-code-inline text-amber-spark">
-            Read: Self-Hosting &amp; Editions →
+            {{ l('Read: Self-Hosting & Editions →', 'Lire : Auto-hébergement & éditions →') }}
           </div>
         </NuxtLink>
       </div>
@@ -431,10 +433,10 @@ const feedbackGiven = ref(false)
       <div class="mt-space-xl flex flex-col items-center justify-between gap-space-md rounded-xl bg-surface-container-low p-space-md sm:flex-row">
         <div class="flex items-center gap-space-sm">
           <span class="font-code-inline text-[20px] text-amber-spark">▌_</span>
-          <span class="font-body-md text-body-md text-text-primary">Was this edge functions reference helpful?</span>
+          <span class="font-body-md text-body-md text-text-primary">{{ l('Was this edge functions reference helpful?', 'Cette référence des fonctions Edge vous a-t-elle été utile ?') }}</span>
         </div>
         <div v-if="feedbackGiven" class="font-label-md text-label-md text-amber-spark">
-          ✓ Thank you for your feedback!
+          ✓ {{ l('Thank you for your feedback!', 'Merci pour votre retour !') }}
         </div>
         <div v-else class="flex items-center gap-space-xs">
           <button
@@ -443,7 +445,7 @@ const feedbackGiven = ref(false)
             @click="feedbackGiven = true"
           >
             <span class="text-amber-spark">👍</span>
-            <span>Yes</span>
+            <span>{{ l('Yes', 'Oui') }}</span>
           </button>
           <button
             type="button"
@@ -451,7 +453,7 @@ const feedbackGiven = ref(false)
             @click="feedbackGiven = true"
           >
             <span class="text-text-muted">👎</span>
-            <span>No</span>
+            <span>{{ l('No', 'Non') }}</span>
           </button>
           <a
             href="https://github.com/yannick20/corten-site/blob/main/app/pages/docs/functions.vue"
@@ -460,7 +462,7 @@ const feedbackGiven = ref(false)
             class="ml-space-xs flex items-center gap-1 rounded bg-surface-container px-space-sm py-1.5 font-label-md text-label-md text-rust-light transition-colors hover:text-amber-spark"
           >
             <span>✎</span>
-            <span>Edit on GitHub</span>
+            <span>{{ l('Edit on GitHub', 'Modifier sur GitHub') }}</span>
           </a>
         </div>
       </div>

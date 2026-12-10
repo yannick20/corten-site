@@ -5,15 +5,17 @@ import { messagingEndpoints } from '~/data/messagingEndpoints'
 useHead({ title: 'Docs — Presence & Messaging — Corten' })
 definePageMeta({ layout: 'docs' })
 
-const toc = [
-  { label: 'Overview', anchor: '#overview' },
-  { label: '01 · Conversations & SDKs', anchor: '#primitives-section' },
-  { label: '02 · Architecture', anchor: '#architecture-section' },
-  { label: '03 · Live Simulator', anchor: '#playground-section' },
-  { label: '04 · API Endpoints', anchor: '#endpoints-section' },
-  { label: '05 · Comparison', anchor: '#benchmark-section' },
-  { label: '06 · Next Steps', anchor: '#next-steps-section' },
-]
+const { l } = useI18n()
+
+const toc = computed(() => [
+  { label: l('Overview', 'Aperçu'), anchor: '#overview' },
+  { label: l('01 · Conversations & SDKs', '01 · Conversations et SDK'), anchor: '#primitives-section' },
+  { label: l('02 · Architecture', '02 · Architecture'), anchor: '#architecture-section' },
+  { label: l('03 · Live Simulator', '03 · Simulateur en direct'), anchor: '#playground-section' },
+  { label: l('04 · API Endpoints', '04 · Endpoints API'), anchor: '#endpoints-section' },
+  { label: l('05 · Comparison', '05 · Comparaison'), anchor: '#benchmark-section' },
+  { label: l('06 · Next Steps', '06 · Pour aller plus loin'), anchor: '#next-steps-section' },
+])
 
 // Quick install copy
 const quickCopied = ref(false)
@@ -167,7 +169,7 @@ const peers = ref<SimPeer[]>([
 ])
 
 const selfPos = ref({ x: 48, y: 42, px: 380, py: 210 })
-const lastMessage = ref({ sender: 'Alice', text: 'Did you check the PR?', readByBob: true })
+const lastMessage = ref({ sender: 'Alice', text: l('Did you check the PR?', 'Tu as vu la PR ?'), readByBob: true })
 const logSeq = ref(4)
 const logs = ref<SimLog[]>([
   { id: 4, time: '14:22:04', type: 'EVENT:receipt', typeClass: 'text-amber-spark', message: 'conv:0193c610 -> user=usr_bob marked=1' },
@@ -200,10 +202,10 @@ function onCanvasMove(e: MouseEvent) {
 }
 
 const sampleMsgs = [
-  'Shipped messaging receipts!',
-  'WebSocket conv:{id} verified in CI',
-  'Bob just came back online',
-  'All 7 messaging routes live',
+  l('Shipped messaging receipts!', 'Accusés de lecture de la messagerie livrés !'),
+  l('WebSocket conv:{id} verified in CI', 'WebSocket conv:{id} vérifié en CI'),
+  l('Bob just came back online', 'Bob vient de revenir en ligne'),
+  l('All 7 messaging routes live', 'Les 7 routes de messagerie sont en production'),
 ]
 
 function simSendMessage() {
@@ -251,9 +253,9 @@ function resetPlayground() {
   peers.value[1]!.online = true
   peers.value[2]!.tabs = 1
   peers.value[2]!.online = true
-  lastMessage.value = { sender: 'Alice', text: 'Did you check the PR?', readByBob: true }
+  lastMessage.value = { sender: 'Alice', text: l('Did you check the PR?', 'Tu as vu la PR ?'), readByBob: true }
   logs.value = [
-    { id: ++logSeq.value, time: new Date().toTimeString().split(' ')[0] || '14:22:00', type: 'RESET', typeClass: 'text-text-muted', message: 'Playground state reset' },
+    { id: ++logSeq.value, time: new Date().toTimeString().split(' ')[0] || '14:22:00', type: 'RESET', typeClass: 'text-text-muted', message: l('Playground state reset', 'État du playground réinitialisé') },
   ]
 }
 
@@ -275,11 +277,11 @@ const feedbackGiven = ref(false)
   <DocsShell :raw-body="true" :toc="toc" edit-path="app/pages/docs/messaging.vue">
     <!-- Breadcrumbs -->
     <div id="overview" class="mb-space-lg flex scroll-mt-24 flex-wrap items-center gap-space-xs font-body-sm text-text-muted">
-      <NuxtLink to="/docs" class="transition-colors hover:text-on-surface">Docs</NuxtLink>
+      <NuxtLink to="/docs" class="transition-colors hover:text-on-surface">{{ l('Docs', 'Docs') }}</NuxtLink>
       <span>/</span>
-      <NuxtLink to="/docs/data" class="transition-colors hover:text-on-surface">Engine &amp; Architecture</NuxtLink>
+      <NuxtLink to="/docs/data" class="transition-colors hover:text-on-surface">{{ l('Engine & Architecture', 'Moteur & Architecture') }}</NuxtLink>
       <span>/</span>
-      <span class="font-medium text-primary">Presence &amp; Messaging</span>
+      <span class="font-medium text-primary">{{ l('Presence & Messaging', 'Présence & Messagerie') }}</span>
     </div>
 
     <div class="flex w-full flex-col">
@@ -295,10 +297,10 @@ const feedbackGiven = ref(false)
         <div class="flex flex-col justify-between gap-space-md lg:flex-row lg:items-end">
           <div class="max-w-3xl">
             <h1 class="font-headline-lg text-headline-lg tracking-tight text-text-primary">
-              Presence &amp; Private Messaging
+              {{ l('Presence & Private Messaging', 'Présence & messagerie privée') }}
             </h1>
             <p class="mt-space-xs font-body-lg text-body-lg text-text-muted">
-              Persisted JSONB conversations, participant-scoped WebSocket channels (<code class="font-code-inline text-amber-spark">conv:{id}</code>), idempotent read receipts, and multi-tab online presence — built into both Community and Cloud editions.
+              {{ l('Persisted JSONB conversations, participant-scoped WebSocket channels (', 'Conversations persistées en JSONB, canaux WebSocket à portée de participants (') }}<code class="font-code-inline text-amber-spark">conv:{id}</code>){{ l(', idempotent read receipts, and multi-tab online presence — built into both Community and Cloud editions.', ', accusés de lecture idempotents et présence multi-onglets — intégrés aux éditions Community et Cloud.') }}
             </p>
           </div>
           <div class="flex shrink-0 flex-wrap items-center gap-space-sm">
@@ -308,14 +310,14 @@ const feedbackGiven = ref(false)
               @click="copyQuickInstall"
             >
               <span class="font-code-inline text-amber-spark">▌_</span>
-              <code class="font-code-inline">{{ quickCopied ? 'Copied!' : 'npm install @corten/sdk' }}</code>
+              <code class="font-code-inline">{{ quickCopied ? l('Copied!', 'Copié !') : 'npm install @corten/sdk' }}</code>
             </button>
             <a
               href="#playground-section"
               class="flex items-center gap-space-xs rounded bg-primary-container px-space-md py-2 font-label-md text-label-md text-on-primary-container transition-colors hover:bg-rust-light"
             >
               <span>▶</span>
-              <span>Open Live Simulator</span>
+              <span>{{ l('Open Live Simulator', 'Ouvrir le simulateur en direct') }}</span>
             </a>
           </div>
         </div>
@@ -324,52 +326,52 @@ const feedbackGiven = ref(false)
         <div class="mt-space-xl grid grid-cols-1 gap-space-md md:grid-cols-3">
           <div class="flex flex-col justify-between rounded-xl bg-surface-container-low p-space-md shadow-[0_1px_8px_rgba(0,0,0,0.08)]">
             <div class="mb-space-sm flex items-center justify-between text-text-muted">
-              <span class="font-label-caps text-label-caps uppercase tracking-wider">PRIVATE CHANNELS</span>
+              <span class="font-label-caps text-label-caps uppercase tracking-wider">{{ l('PRIVATE CHANNELS', 'CANAUX PRIVÉS') }}</span>
               <span class="font-code-inline text-[18px] text-amber-spark">🛡</span>
             </div>
             <div class="font-display-mobile text-display-mobile font-bold tracking-tight text-text-primary">
               conv:<span class="font-headline-sm text-headline-sm font-normal text-amber-spark">{id}</span>
             </div>
             <p class="mt-space-xs font-body-sm text-body-sm text-text-muted">
-              Messages and receipts fan out strictly to conversation participants — non-participants receive 404 on REST and zero frames on WebSocket.
+              {{ l('Messages and receipts fan out strictly to conversation participants — non-participants receive 404 on REST and zero frames on WebSocket.', 'Messages et accusés de lecture ne sont diffusés qu’aux participants de la conversation — les non-participants reçoivent 404 en REST et zéro frame en WebSocket.') }}
             </p>
             <div class="mt-space-md flex items-center justify-between pt-space-xs font-code-inline text-code-inline text-text-muted">
-              <span>Isolation: project_id</span>
-              <span class="text-amber-spark">CI intrusion-tested</span>
+              <span>{{ l('Isolation: project_id', 'Isolation : project_id') }}</span>
+              <span class="text-amber-spark">{{ l('CI intrusion-tested', 'Testé par intrusion en CI') }}</span>
             </div>
           </div>
 
           <div class="flex flex-col justify-between rounded-xl bg-surface-container-low p-space-md shadow-[0_1px_8px_rgba(0,0,0,0.08)]">
             <div class="mb-space-sm flex items-center justify-between text-text-muted">
-              <span class="font-label-caps text-label-caps uppercase tracking-wider">MULTI-TAB PRESENCE</span>
+              <span class="font-label-caps text-label-caps uppercase tracking-wider">{{ l('MULTI-TAB PRESENCE', 'PRÉSENCE MULTI-ONGLETS') }}</span>
               <span class="font-code-inline text-[18px] text-rust-light">●</span>
             </div>
             <div class="font-display-mobile text-display-mobile font-bold tracking-tight text-text-primary">
-              Ref-Counted
+              {{ l('Ref-Counted', 'Comptage par référence') }}
             </div>
             <p class="mt-space-xs font-body-sm text-body-sm text-text-muted">
-              Tracked live in hub memory per <code class="font-code-inline text-on-surface">(project_id, user_id)</code>: users go offline only when their last WebSocket tab closes.
+              {{ l('Tracked live in hub memory per', 'Suivi en direct dans la mémoire du hub par') }} <code class="font-code-inline text-on-surface">(project_id, user_id)</code>{{ l(': users go offline only when their last WebSocket tab closes.', ' : les utilisateurs passent hors ligne uniquement quand leur dernier onglet WebSocket se ferme.') }}
             </p>
             <div class="mt-space-md flex items-center justify-between pt-space-xs font-code-inline text-code-inline text-text-muted">
-              <span>REST + WS push</span>
+              <span>{{ l('REST + WS push', 'REST + push WS') }}</span>
               <span class="text-primary">GET /v1/presence</span>
             </div>
           </div>
 
           <div class="flex flex-col justify-between rounded-xl bg-surface-container-low p-space-md shadow-[0_1px_8px_rgba(0,0,0,0.08)]">
             <div class="mb-space-sm flex items-center justify-between text-text-muted">
-              <span class="font-label-caps text-label-caps uppercase tracking-wider">READ RECEIPTS</span>
+              <span class="font-label-caps text-label-caps uppercase tracking-wider">{{ l('READ RECEIPTS', 'ACCUSÉS DE LECTURE') }}</span>
               <span class="font-code-inline text-[18px] text-primary">✓✓</span>
             </div>
             <div class="font-headline-md text-headline-md font-semibold tracking-tight text-text-primary">
-              Idempotent &amp; Live
+              {{ l('Idempotent & Live', 'Idempotent & temps réel') }}
             </div>
             <p class="mt-space-xs font-body-sm text-body-sm text-text-muted">
-              <code class="font-code-inline text-on-surface">POST /read</code> stamps <code class="font-code-inline text-amber-spark">delivered_at</code> &amp; <code class="font-code-inline text-amber-spark">read_at</code> via upsert and emits a real-time <code class="font-code-inline text-amber-spark">receipt</code> event.
+              <code class="font-code-inline text-on-surface">POST /read</code> {{ l('stamps', 'horodate') }} <code class="font-code-inline text-amber-spark">delivered_at</code> &amp; <code class="font-code-inline text-amber-spark">read_at</code> {{ l('via upsert and emits a real-time', 'via un upsert et émet un événement') }} <code class="font-code-inline text-amber-spark">receipt</code> {{ l('event.', 'temps réel.') }}
             </p>
             <div class="mt-space-md flex items-center justify-between pt-space-xs font-code-inline text-code-inline text-text-muted">
-              <span>Table: message_receipts</span>
-              <span class="text-amber-spark">Sender-scoped</span>
+              <span>{{ l('Table: message_receipts', 'Table : message_receipts') }}</span>
+              <span class="text-amber-spark">{{ l('Sender-scoped', 'Limité à l’expéditeur') }}</span>
             </div>
           </div>
         </div>
@@ -380,13 +382,13 @@ const feedbackGiven = ref(false)
         <div class="mb-space-xs flex items-center gap-space-xs">
           <span class="font-label-caps text-label-caps text-amber-spark">SECTION 01</span>
           <span class="text-steel-accent">/</span>
-          <span class="font-label-caps text-label-caps text-text-muted">PRIMITIVES &amp; SDKS</span>
+          <span class="font-label-caps text-label-caps text-text-muted">{{ l('PRIMITIVES & SDKS', 'PRIMITIVES & SDK') }}</span>
         </div>
         <h2 class="mb-space-xs font-headline-md text-headline-md text-text-primary">
-          Conversations, Read Receipts &amp; Presence Channels
+          {{ l('Conversations, Read Receipts & Presence Channels', 'Conversations, accusés de lecture et canaux de présence') }}
         </h2>
         <p class="mb-space-lg max-w-3xl font-body-md text-body-md text-text-muted">
-          Create private conversations between project users, stream messages and read receipts over <code class="font-code-inline text-code-inline text-primary">conv:{id}</code>, and query or subscribe to live online presence using any official Corten SDK.
+          {{ l('Create private conversations between project users, stream messages and read receipts over', 'Créez des conversations privées entre utilisateurs du projet, streamez messages et accusés de lecture sur') }} <code class="font-code-inline text-code-inline text-primary">conv:{id}</code>, {{ l('and query or subscribe to live online presence using any official Corten SDK.', 'et interrogez ou souscrivez à la présence en ligne temps réel avec n’importe quel SDK officiel Corten.') }}
         </p>
 
         <div class="overflow-hidden rounded-xl bg-code-surface shadow-lg">
@@ -420,7 +422,7 @@ const feedbackGiven = ref(false)
                 class="flex cursor-pointer items-center gap-1 rounded bg-surface-container-low px-space-xs py-1 font-label-md text-label-md text-text-muted transition-colors hover:text-text-primary"
                 @click="copyActiveCode"
               >
-                <span :class="codeCopied ? 'text-amber-spark' : ''">{{ codeCopied ? 'Copied!' : 'Copy' }}</span>
+                <span :class="codeCopied ? 'text-amber-spark' : ''">{{ codeCopied ? l('Copied!', 'Copié !') : l('Copy', 'Copier') }}</span>
               </button>
             </div>
           </div>
@@ -436,13 +438,13 @@ const feedbackGiven = ref(false)
         <div class="mb-space-xs flex items-center gap-space-xs">
           <span class="font-label-caps text-label-caps text-amber-spark">SECTION 02</span>
           <span class="text-steel-accent">/</span>
-          <span class="font-label-caps text-label-caps text-text-muted">ROUTING &amp; ISOLATION</span>
+          <span class="font-label-caps text-label-caps text-text-muted">{{ l('ROUTING & ISOLATION', 'ROUTAGE & ISOLATION') }}</span>
         </div>
         <h2 class="mb-space-xs font-headline-md text-headline-md text-text-primary">
-          Private Channel Routing, Multi-Tab Presence &amp; Receipts
+          {{ l('Private Channel Routing, Multi-Tab Presence & Receipts', 'Routage des canaux privés, présence multi-onglets et accusés de lecture') }}
         </h2>
         <p class="mb-space-lg max-w-3xl font-body-md text-body-md text-text-muted">
-          Messaging reuses the same PostgreSQL <code class="font-code-inline text-amber-spark">LISTEN/NOTIFY</code> and WebSocket hub as Real-Time Database, adding participant-level authorization and in-memory connection counting.
+          {{ l('Messaging reuses the same PostgreSQL', 'La messagerie réutilise les mêmes') }} <code class="font-code-inline text-amber-spark">LISTEN/NOTIFY</code> {{ l('and WebSocket hub as Real-Time Database, adding participant-level authorization and in-memory connection counting.', 'mécanismes PostgreSQL et le même hub WebSocket que la Base de Données Temps Réel, en ajoutant une autorisation au niveau des participants et un comptage des connexions en mémoire.') }}
         </p>
 
         <div class="grid grid-cols-1 gap-space-md md:grid-cols-3">
@@ -451,13 +453,13 @@ const feedbackGiven = ref(false)
               <div class="mb-space-md flex h-10 w-10 items-center justify-center rounded bg-surface-container-high font-code-inline text-[20px] text-amber-spark">
                 ●
               </div>
-              <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">Multi-Tab Presence Counting</h3>
+              <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">{{ l('Multi-Tab Presence Counting', 'Comptage de présence multi-onglets') }}</h3>
               <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
-                The hub maintains a reference count per <code class="font-code-inline text-on-surface">(project_id, user_id)</code>. Opening a second tab increments the counter without noise; <code class="font-code-inline text-amber-spark">online: false</code> fires only when the final socket closes.
+                {{ l('The hub maintains a reference count per', 'Le hub maintient un compteur de référence par') }} <code class="font-code-inline text-on-surface">(project_id, user_id)</code>. {{ l('Opening a second tab increments the counter without noise;', 'L’ouverture d’un second onglet incrémente le compteur sans bruit ;') }} <code class="font-code-inline text-amber-spark">online: false</code> {{ l('fires only when the final socket closes.', 'n’est émis qu’à la fermeture du dernier socket.') }}
               </p>
             </div>
             <div class="mt-space-lg pt-space-xs font-code-inline text-code-inline text-amber-spark">
-              Transitions: 0 → 1 &amp; 1 → 0 only
+              {{ l('Transitions: 0 → 1 & 1 → 0 only', 'Transitions : 0 → 1 & 1 → 0 uniquement') }}
             </div>
           </div>
 
@@ -466,13 +468,13 @@ const feedbackGiven = ref(false)
               <div class="mb-space-md flex h-10 w-10 items-center justify-center rounded bg-surface-container-high font-code-inline text-[20px] text-rust-light">
                 ⇄
               </div>
-              <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">Persisted + Live Fanout</h3>
+              <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">{{ l('Persisted + Live Fanout', 'Persistance + diffusion temps réel') }}</h3>
               <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
-                Messages are stored in PostgreSQL (<code class="font-code-inline text-on-surface">messages</code> JSONB with cursor pagination <code class="font-code-inline text-on-surface">before=&lt;ISO&gt;</code>) and published via <code class="font-code-inline text-on-surface">pg_notify('doc_change')</code> with the <code class="font-code-inline text-on-surface">participants</code> array.
+                {{ l('Messages are stored in PostgreSQL (', 'Les messages sont stockés en PostgreSQL (') }}<code class="font-code-inline text-on-surface">messages</code> {{ l('JSONB with cursor pagination', 'JSONB avec pagination par curseur') }} <code class="font-code-inline text-on-surface">before=&lt;ISO&gt;</code>) {{ l('and published via', 'et publiés via') }} <code class="font-code-inline text-on-surface">pg_notify('doc_change')</code> {{ l('with the', 'avec le tableau') }} <code class="font-code-inline text-on-surface">participants</code> {{ l('array.', 'des participants.') }}
               </p>
             </div>
             <div class="mt-space-lg pt-space-xs font-code-inline text-code-inline text-rust-light">
-              Cloud: auto push via trigger "conversations"
+              {{ l('Cloud: auto push via trigger "conversations"', 'Cloud : push auto via le déclencheur "conversations"') }}
             </div>
           </div>
 
@@ -481,13 +483,13 @@ const feedbackGiven = ref(false)
               <div class="mb-space-md flex h-10 w-10 items-center justify-center rounded bg-surface-container-high font-code-inline text-[20px] text-primary">
                 🛡
               </div>
-              <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">404 Privacy &amp; Sender Receipts</h3>
+              <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">{{ l('404 Privacy & Sender Receipts', 'Confidentialité 404 et accusés côté expéditeur') }}</h3>
               <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
-                Non-participants and cross-project callers always receive <code class="font-code-inline text-on-surface">404</code> (never <code class="font-code-inline text-on-surface">403</code>) so conversation existence is never leaked. <code class="font-code-inline text-on-surface">GET /receipts</code> returns receipts only for messages authored by the caller.
+                {{ l('Non-participants and cross-project callers always receive', 'Les non-participants et les appelants inter-projets reçoivent toujours') }} <code class="font-code-inline text-on-surface">404</code> {{ l('(never', '(jamais') }} <code class="font-code-inline text-on-surface">403</code>) {{ l('so conversation existence is never leaked.', 'afin de ne jamais révéler l’existence d’une conversation.') }} <code class="font-code-inline text-on-surface">GET /receipts</code> {{ l('returns receipts only for messages authored by the caller.', 'ne renvoie les accusés que pour les messages écrits par l’appelant.') }}
               </p>
             </div>
             <div class="mt-space-lg pt-space-xs font-code-inline text-code-inline text-primary">
-              Zero existence leakage
+              {{ l('Zero existence leakage', 'Zéro fuite d’existence') }}
             </div>
           </div>
         </div>
@@ -499,18 +501,18 @@ const feedbackGiven = ref(false)
           <div class="flex items-center gap-space-xs">
             <span class="font-label-caps text-label-caps text-amber-spark">SECTION 03</span>
             <span class="text-steel-accent">/</span>
-            <span class="font-label-caps text-label-caps text-text-muted">INTERACTIVE SIMULATION</span>
+            <span class="font-label-caps text-label-caps text-text-muted">{{ l('INTERACTIVE SIMULATION', 'SIMULATION INTERACTIVE') }}</span>
           </div>
           <div class="flex items-center gap-space-xs">
             <span class="h-2 w-2 animate-ping rounded-full bg-amber-spark" />
-            <span class="font-label-caps text-label-caps text-text-muted">PRESENCE + CONV:{ID} SIMULATOR</span>
+            <span class="font-label-caps text-label-caps text-text-muted">{{ l('PRESENCE + CONV:{ID} SIMULATOR', 'SIMULATEUR PRÉSENCE + CONV:{ID}') }}</span>
           </div>
         </div>
         <h2 class="mb-space-xs font-headline-md text-headline-md text-text-primary">
-          Interactive Presence &amp; Private Channel Playground
+          {{ l('Interactive Presence & Private Channel Playground', 'Playground interactif de présence et de canaux privés') }}
         </h2>
         <p class="mb-space-lg max-w-3xl font-body-md text-body-md text-text-muted">
-          Simulate multi-tab presence transitions, private conversation messages (filtered away from non-participant Claire), and live read receipts.
+          {{ l('Simulate multi-tab presence transitions, private conversation messages (filtered away from non-participant Claire), and live read receipts.', 'Simulez les transitions de présence multi-onglets, les messages de conversation privée (filtrés pour la non-participante Claire) et les accusés de lecture temps réel.') }}
         </p>
 
         <div class="overflow-hidden rounded-xl bg-surface-container-low shadow-xl">
@@ -518,22 +520,22 @@ const feedbackGiven = ref(false)
           <div class="flex flex-wrap items-center justify-between gap-space-md bg-surface-container p-space-md">
             <div class="flex flex-wrap items-center gap-space-md text-body-sm">
               <div class="flex items-center gap-space-xs">
-                <span class="font-label-caps text-label-caps text-text-muted">USER ID:</span>
+                <span class="font-label-caps text-label-caps text-text-muted">{{ l('USER ID:', 'ID UTILISATEUR :') }}</span>
                 <span class="rounded bg-surface-container-high px-space-xs py-0.5 font-code-inline text-code-inline text-primary">usr_alice</span>
               </div>
               <div class="flex items-center gap-space-xs">
-                <span class="font-label-caps text-label-caps text-text-muted">CHANNEL:</span>
+                <span class="font-label-caps text-label-caps text-text-muted">{{ l('CHANNEL:', 'CANAL :') }}</span>
                 <span class="font-code-inline text-code-inline text-amber-spark">conv:0193c610-aabb</span>
               </div>
               <div class="flex items-center gap-space-xs">
-                <span class="font-label-caps text-label-caps text-text-muted">PARTICIPANTS:</span>
+                <span class="font-label-caps text-label-caps text-text-muted">{{ l('PARTICIPANTS:', 'PARTICIPANTS :') }}</span>
                 <span class="font-code-inline text-code-inline text-text-muted">Alice, Bob</span>
               </div>
             </div>
             <div class="flex items-center gap-space-xs">
               <div class="flex items-center gap-space-xs rounded bg-surface-container-high px-space-sm py-1">
                 <span class="h-2 w-2 rounded-full bg-amber-spark" />
-                <span class="font-label-caps text-label-caps text-on-surface">{{ onlineCount }} USERS ONLINE</span>
+                <span class="font-label-caps text-label-caps text-on-surface">{{ onlineCount }} {{ l('USERS ONLINE', 'UTILISATEURS EN LIGNE') }}</span>
               </div>
             </div>
           </div>
@@ -544,8 +546,8 @@ const feedbackGiven = ref(false)
             <div class="flex flex-col justify-between bg-surface-container-lowest p-space-md lg:col-span-3">
               <div class="space-y-space-md">
                 <div>
-                  <span class="mb-space-xs block font-label-caps text-label-caps uppercase tracking-wider text-text-muted">Simulate Events</span>
-                  <p class="mb-space-sm font-body-sm text-body-sm text-text-muted">Trigger real Corten messaging &amp; presence transitions:</p>
+                  <span class="mb-space-xs block font-label-caps text-label-caps uppercase tracking-wider text-text-muted">{{ l('Simulate Events', 'Simuler des événements') }}</span>
+                  <p class="mb-space-sm font-body-sm text-body-sm text-text-muted">{{ l('Trigger real Corten messaging & presence transitions:', 'Déclenchez de vraies transitions de messagerie et de présence Corten :') }}</p>
                 </div>
                 <div class="flex flex-col gap-space-xs">
                   <button
@@ -553,7 +555,7 @@ const feedbackGiven = ref(false)
                     class="flex w-full cursor-pointer items-center justify-between rounded bg-surface-container px-space-sm py-2 text-left font-label-md text-label-md text-on-surface transition-colors hover:bg-surface-container-high"
                     @click="simSendMessage"
                   >
-                    <span>Send Message</span>
+                    <span>{{ l('Send Message', 'Envoyer un message') }}</span>
                     <span class="font-code-inline text-primary">POST</span>
                   </button>
                   <button
@@ -561,7 +563,7 @@ const feedbackGiven = ref(false)
                     class="flex w-full cursor-pointer items-center justify-between rounded bg-surface-container px-space-sm py-2 text-left font-label-md text-label-md text-on-surface transition-colors hover:bg-surface-container-high"
                     @click="simMarkRead"
                   >
-                    <span>Bob Marks Read</span>
+                    <span>{{ l('Bob Marks Read', 'Bob marque comme lu') }}</span>
                     <span class="font-code-inline text-amber-spark">✓✓</span>
                   </button>
                   <button
@@ -569,7 +571,7 @@ const feedbackGiven = ref(false)
                     class="flex w-full cursor-pointer items-center justify-between rounded bg-surface-container px-space-sm py-2 text-left font-label-md text-label-md text-on-surface transition-colors hover:bg-surface-container-high"
                     @click="simOpenTab"
                   >
-                    <span>Bob Opens Tab</span>
+                    <span>{{ l('Bob Opens Tab', 'Bob ouvre un onglet') }}</span>
                     <span class="font-code-inline text-secondary">+1</span>
                   </button>
                   <button
@@ -577,7 +579,7 @@ const feedbackGiven = ref(false)
                     class="flex w-full cursor-pointer items-center justify-between rounded bg-surface-container px-space-sm py-2 text-left font-label-md text-label-md text-on-surface transition-colors hover:bg-surface-container-high"
                     @click="simCloseTab"
                   >
-                    <span>Bob Closes Tab</span>
+                    <span>{{ l('Bob Closes Tab', 'Bob ferme un onglet') }}</span>
                     <span class="font-code-inline text-error">-1</span>
                   </button>
                 </div>
@@ -588,7 +590,7 @@ const feedbackGiven = ref(false)
                   type="button"
                   class="w-full cursor-pointer rounded bg-surface-container-high py-1.5 font-label-caps text-label-caps uppercase tracking-wider text-text-muted transition-colors hover:bg-surface-container hover:text-text-primary"
                   @click="resetPlayground"
-                >Reset Playground</button>
+                >{{ l('Reset Playground', 'Réinitialiser le playground') }}</button>
               </div>
             </div>
 
@@ -600,7 +602,7 @@ const feedbackGiven = ref(false)
               <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(#4A4A52_1px,transparent_1px)] opacity-25 [background-size:20px_20px]" />
 
               <div class="relative z-10 flex items-center justify-between text-body-sm text-text-muted">
-                <span class="font-code-inline text-code-inline">PROJECT PRESENCE ROOM</span>
+                <span class="font-code-inline text-code-inline">{{ l('PROJECT PRESENCE ROOM', 'SALLE DE PRÉSENCE DU PROJET') }}</span>
                 <span class="font-code-inline text-code-inline text-primary">Self: x:{{ selfPos.px }}, y:{{ selfPos.py }}</span>
               </div>
 
@@ -616,7 +618,7 @@ const feedbackGiven = ref(false)
                     <span class="mt-0.5 h-2.5 w-2.5 rounded-full" :class="p.online ? 'bg-amber-spark' : 'bg-steel-accent'" />
                     <div class="flex flex-col gap-0.5">
                       <span class="rounded px-1.5 py-0.5 font-label-caps text-label-caps shadow" :class="p.badgeClass">
-                        {{ p.name }} · {{ p.online ? `online (${p.tabs} tab${p.tabs > 1 ? 's' : ''})` : 'offline' }}
+                        {{ p.name }} · {{ p.online ? l(`online (${p.tabs} tab${p.tabs > 1 ? 's' : ''})`, `en ligne (${p.tabs} onglet${p.tabs > 1 ? 's' : ''})`) : l('offline', 'hors ligne') }}
                       </span>
                       <span class="font-code-inline text-[10px] text-text-muted">{{ p.role }}</span>
                     </div>
@@ -628,7 +630,7 @@ const feedbackGiven = ref(false)
                   class="absolute transition-transform duration-75 ease-out"
                   :style="{ top: `${selfPos.y}%`, left: `${selfPos.x}%` }"
                 >
-                  <span class="rounded bg-primary-container px-1.5 py-0.5 font-label-caps text-label-caps text-on-primary-container shadow">You (Alice)</span>
+                  <span class="rounded bg-primary-container px-1.5 py-0.5 font-label-caps text-label-caps text-on-primary-container shadow">{{ l('You (Alice)', 'Vous (Alice)') }}</span>
                 </div>
               </div>
 
@@ -638,7 +640,7 @@ const feedbackGiven = ref(false)
                   <strong class="text-amber-spark">{{ lastMessage.sender }}:</strong> {{ lastMessage.text }}
                 </span>
                 <span :class="lastMessage.readByBob ? 'text-amber-spark' : 'text-text-muted'">
-                  {{ lastMessage.readByBob ? '✓✓ Read by Bob' : '✓ Sent (unread)' }}
+                  {{ lastMessage.readByBob ? l('✓✓ Read by Bob', '✓✓ Lu par Bob') : l('✓ Sent (unread)', '✓ Envoyé (non lu)') }}
                 </span>
               </div>
             </div>
@@ -647,12 +649,12 @@ const feedbackGiven = ref(false)
             <div class="flex min-w-0 flex-col justify-between bg-surface-container-lowest p-space-md lg:col-span-3">
               <div class="min-w-0">
                 <div class="mb-space-sm flex items-center justify-between">
-                  <span class="font-label-caps text-label-caps uppercase tracking-wider text-text-muted">Live WS Log</span>
+                  <span class="font-label-caps text-label-caps uppercase tracking-wider text-text-muted">{{ l('Live WS Log', 'Journal WS en direct') }}</span>
                   <button
                     type="button"
                     class="cursor-pointer font-code-inline text-code-inline text-text-muted hover:text-text-primary"
                     @click="logs = []"
-                  >Clear</button>
+                  >{{ l('Clear', 'Effacer') }}</button>
                 </div>
                 <div class="max-h-[340px] space-y-space-xs overflow-y-auto pr-1 font-code-inline text-[11px] leading-tight">
                   <div
@@ -667,7 +669,7 @@ const feedbackGiven = ref(false)
                 </div>
               </div>
               <div class="mt-space-md flex items-center justify-between pt-space-xs text-body-sm text-text-muted">
-                <span>Events: {{ logs.length }}</span>
+                <span>{{ l('Events:', 'Événements :') }} {{ logs.length }}</span>
                 <span class="font-code-inline text-code-inline text-amber-spark">conv:{id} filtered</span>
               </div>
             </div>
@@ -680,25 +682,25 @@ const feedbackGiven = ref(false)
         <div class="mb-space-xs flex items-center gap-space-xs">
           <span class="font-label-caps text-label-caps text-amber-spark">SECTION 04</span>
           <span class="text-steel-accent">/</span>
-          <span class="font-label-caps text-label-caps text-text-muted">API REFERENCE</span>
+          <span class="font-label-caps text-label-caps text-text-muted">{{ l('API REFERENCE', 'RÉFÉRENCE API') }}</span>
         </div>
         <h2 class="mb-space-xs font-headline-md text-headline-md text-text-primary">
-          Messaging &amp; Presence Endpoints (8 Routes)
+          {{ l('Messaging & Presence Endpoints (8 Routes)', 'Endpoints de messagerie et de présence (8 routes)') }}
         </h2>
         <p class="mb-space-lg max-w-3xl font-body-md text-body-md text-text-muted">
-          Complete reference of every messaging, receipt, presence, and private WebSocket route in <code class="font-code-inline text-amber-spark">corten-server</code>. <strong class="text-text-primary">Click any row</strong> to inspect URL, method, required/optional headers, params, body fields, response and error codes.
+          {{ l('Complete reference of every messaging, receipt, presence, and private WebSocket route in', 'Référence complète de toutes les routes de messagerie, d’accusés de lecture, de présence et de WebSocket privé de') }} <code class="font-code-inline text-amber-spark">corten-server</code>. <strong class="text-text-primary">{{ l('Click any row', 'Cliquez sur n’importe quelle ligne') }}</strong> {{ l('to inspect URL, method, required/optional headers, params, body fields, response and error codes.', 'pour consulter l’URL, la méthode, les en-têtes requis/optionnels, les paramètres, les champs du corps, les codes de réponse et d’erreur.') }}
         </p>
 
         <div class="overflow-x-auto rounded-xl bg-surface-container-low shadow-md">
           <table class="w-full text-left font-body-sm text-body-sm">
             <thead class="bg-surface-container-lowest font-label-caps text-label-caps text-text-muted">
               <tr>
-                <th class="px-space-md py-space-sm">METHOD</th>
-                <th class="px-space-md py-space-sm">ENDPOINT</th>
-                <th class="px-space-md py-space-sm">AUTH</th>
-                <th class="px-space-md py-space-sm">BODY / PARAMS</th>
-                <th class="px-space-md py-space-sm">STATUS</th>
-                <th class="px-space-md py-space-sm">DESCRIPTION</th>
+                <th class="px-space-md py-space-sm">{{ l('METHOD', 'MÉTHODE') }}</th>
+                <th class="px-space-md py-space-sm">{{ l('ENDPOINT', 'ENDPOINT') }}</th>
+                <th class="px-space-md py-space-sm">{{ l('AUTH', 'AUTH') }}</th>
+                <th class="px-space-md py-space-sm">{{ l('BODY / PARAMS', 'CORPS / PARAMS') }}</th>
+                <th class="px-space-md py-space-sm">{{ l('STATUS', 'STATUT') }}</th>
+                <th class="px-space-md py-space-sm">{{ l('DESCRIPTION', 'DESCRIPTION') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -732,7 +734,7 @@ const feedbackGiven = ref(false)
                 <td class="px-space-md py-space-sm text-text-muted">
                   <div class="flex items-center justify-between gap-space-sm">
                     <span>{{ ep.desc }}</span>
-                    <span class="shrink-0 font-label-caps text-[10px] text-rust-light opacity-70 transition-opacity group-hover:opacity-100">DETAILS →</span>
+                    <span class="shrink-0 font-label-caps text-[10px] text-rust-light opacity-70 transition-opacity group-hover:opacity-100">{{ l('DETAILS →', 'DÉTAILS →') }}</span>
                   </div>
                 </td>
               </tr>
@@ -748,20 +750,20 @@ const feedbackGiven = ref(false)
         <div class="mb-space-xs flex items-center gap-space-xs">
           <span class="font-label-caps text-label-caps text-amber-spark">SECTION 05</span>
           <span class="text-steel-accent">/</span>
-          <span class="font-label-caps text-label-caps text-text-muted">COMPARISON</span>
+          <span class="font-label-caps text-label-caps text-text-muted">{{ l('COMPARISON', 'COMPARAISON') }}</span>
         </div>
         <h2 class="mb-space-xs font-headline-md text-headline-md text-text-primary">
-          Built-in Messaging vs DIY &amp; Third-Party Chat Layers
+          {{ l('Built-in Messaging vs DIY & Third-Party Chat Layers', 'Messagerie intégrée vs solutions DIY et couches de chat tierces') }}
         </h2>
         <p class="mb-space-lg max-w-3xl font-body-md text-body-md text-text-muted">
-          Instead of stitching together a separate chat vendor, a Redis presence service, and custom auth webhooks, Corten ships conversations, receipts, and presence in the same single binary.
+          {{ l('Instead of stitching together a separate chat vendor, a Redis presence service, and custom auth webhooks, Corten ships conversations, receipts, and presence in the same single binary.', 'Plutôt que d’assembler un fournisseur de chat séparé, un service de présence Redis et des webhooks d’auth personnalisés, Corten fournit conversations, accusés de lecture et présence dans le même binaire unique.') }}
         </p>
 
         <div class="overflow-x-auto rounded-xl bg-surface-container-low shadow-md">
           <table class="w-full text-left font-body-sm text-body-sm">
             <thead>
               <tr class="bg-surface-container font-label-caps text-label-caps text-text-muted">
-                <th class="p-space-md uppercase">Capability</th>
+                <th class="p-space-md uppercase">{{ l('Capability', 'Capacité') }}</th>
                 <th class="p-space-md uppercase text-amber-spark">CORTEN MESSAGING</th>
                 <th class="p-space-md uppercase">DIY SOCKET.IO + REDIS</th>
                 <th class="p-space-md uppercase">MANAGED CHAT (PUSHER / STREAM)</th>
@@ -769,34 +771,34 @@ const feedbackGiven = ref(false)
             </thead>
             <tbody>
               <tr class="transition-colors hover:bg-surface-container-high/40">
-                <td class="p-space-md font-medium text-text-primary">Persisted History &amp; Cursor Pagination</td>
-                <td class="p-space-md font-code-inline text-code-inline font-bold text-amber-spark">Built-in (PostgreSQL JSONB)</td>
-                <td class="p-space-md font-code-inline text-code-inline text-text-muted">Build schema &amp; API yourself</td>
-                <td class="p-space-md font-code-inline text-code-inline text-text-muted">Vendor-locked storage</td>
+                <td class="p-space-md font-medium text-text-primary">{{ l('Persisted History & Cursor Pagination', 'Historique persisté et pagination par curseur') }}</td>
+                <td class="p-space-md font-code-inline text-code-inline font-bold text-amber-spark">{{ l('Built-in (PostgreSQL JSONB)', 'Intégré (PostgreSQL JSONB)') }}</td>
+                <td class="p-space-md font-code-inline text-code-inline text-text-muted">{{ l('Build schema & API yourself', 'Schéma & API à construire soi-même') }}</td>
+                <td class="p-space-md font-code-inline text-code-inline text-text-muted">{{ l('Vendor-locked storage', 'Stockage verrouillé chez le fournisseur') }}</td>
               </tr>
               <tr class="bg-surface-container/20 transition-colors hover:bg-surface-container-high/40">
-                <td class="p-space-md font-medium text-text-primary">Multi-Tab Online Presence</td>
-                <td class="p-space-md font-code-inline text-code-inline font-bold text-primary">Ref-counted in WS Hub + REST</td>
-                <td class="p-space-md font-code-inline text-code-inline text-text-muted">Manual Redis sets + TTL cleanup</td>
-                <td class="p-space-md font-code-inline text-code-inline text-text-muted">Included (metered per MAU)</td>
+                <td class="p-space-md font-medium text-text-primary">{{ l('Multi-Tab Online Presence', 'Présence en ligne multi-onglets') }}</td>
+                <td class="p-space-md font-code-inline text-code-inline font-bold text-primary">{{ l('Ref-counted in WS Hub + REST', 'Comptage par référence dans le hub WS + REST') }}</td>
+                <td class="p-space-md font-code-inline text-code-inline text-text-muted">{{ l('Manual Redis sets + TTL cleanup', 'Sets Redis manuels + nettoyage TTL') }}</td>
+                <td class="p-space-md font-code-inline text-code-inline text-text-muted">{{ l('Included (metered per MAU)', 'Inclus (facturé par MAU)') }}</td>
               </tr>
               <tr class="transition-colors hover:bg-surface-container-high/40">
-                <td class="p-space-md font-medium text-text-primary">Read &amp; Delivery Receipts</td>
+                <td class="p-space-md font-medium text-text-primary">{{ l('Read & Delivery Receipts', 'Accusés de lecture et de livraison') }}</td>
                 <td class="p-space-md font-code-inline text-code-inline font-bold text-amber-spark">POST /read + live op="receipt"</td>
-                <td class="p-space-md font-code-inline text-code-inline text-text-muted">Custom table &amp; fanout code</td>
-                <td class="p-space-md font-code-inline text-code-inline text-text-muted">Included on paid tiers</td>
+                <td class="p-space-md font-code-inline text-code-inline text-text-muted">{{ l('Custom table & fanout code', 'Table et code de fanout personnalisés') }}</td>
+                <td class="p-space-md font-code-inline text-code-inline text-text-muted">{{ l('Included on paid tiers', 'Inclus dans les offres payantes') }}</td>
               </tr>
               <tr class="bg-surface-container/20 transition-colors hover:bg-surface-container-high/40">
-                <td class="p-space-md font-medium text-text-primary">Offline Push Notification Trigger</td>
-                <td class="p-space-md font-code-inline text-code-inline font-bold text-primary">Native rule trigger "conversations"</td>
-                <td class="p-space-md font-code-inline text-code-inline text-text-muted">Separate worker + FCM/APNs SDK</td>
-                <td class="p-space-md font-code-inline text-code-inline text-text-muted">Webhook integration</td>
+                <td class="p-space-md font-medium text-text-primary">{{ l('Offline Push Notification Trigger', 'Déclencheur de push hors ligne') }}</td>
+                <td class="p-space-md font-code-inline text-code-inline font-bold text-primary">{{ l('Native rule trigger "conversations"', 'Déclencheur de règle natif "conversations"') }}</td>
+                <td class="p-space-md font-code-inline text-code-inline text-text-muted">{{ l('Separate worker + FCM/APNs SDK', 'Worker séparé + SDK FCM/APNs') }}</td>
+                <td class="p-space-md font-code-inline text-code-inline text-text-muted">{{ l('Webhook integration', 'Intégration par webhook') }}</td>
               </tr>
               <tr class="transition-colors hover:bg-surface-container-high/40">
-                <td class="p-space-md font-medium text-text-primary">Self-Hosted Availability</td>
-                <td class="p-space-md font-code-inline text-code-inline font-bold text-amber-spark">100% included in Community</td>
-                <td class="p-space-md font-code-inline text-code-inline text-text-muted">Self-managed multi-service stack</td>
-                <td class="p-space-md font-code-inline text-code-inline text-text-muted">Cloud SaaS only</td>
+                <td class="p-space-md font-medium text-text-primary">{{ l('Self-Hosted Availability', 'Disponibilité en auto-hébergement') }}</td>
+                <td class="p-space-md font-code-inline text-code-inline font-bold text-amber-spark">{{ l('100% included in Community', '100% inclus dans Community') }}</td>
+                <td class="p-space-md font-code-inline text-code-inline text-text-muted">{{ l('Self-managed multi-service stack', 'Stack multi-services à gérer soi-même') }}</td>
+                <td class="p-space-md font-code-inline text-code-inline text-text-muted">{{ l('Cloud SaaS only', 'Cloud SaaS uniquement') }}</td>
               </tr>
             </tbody>
           </table>
@@ -808,56 +810,56 @@ const feedbackGiven = ref(false)
         <div class="mb-space-xs flex items-center gap-space-xs">
           <span class="font-label-caps text-label-caps text-amber-spark">SECTION 06</span>
           <span class="text-steel-accent">/</span>
-          <span class="font-label-caps text-label-caps text-text-muted">SYSTEM CONTINUATIONS</span>
+          <span class="font-label-caps text-label-caps text-text-muted">{{ l('SYSTEM CONTINUATIONS', 'SUITE DU SYSTÈME') }}</span>
         </div>
-        <h2 class="mb-space-lg font-headline-md text-headline-md text-text-primary">Next Steps &amp; Related Architecture</h2>
+        <h2 class="mb-space-lg font-headline-md text-headline-md text-text-primary">{{ l('Next Steps & Related Architecture', 'Pour aller plus loin et architecture associée') }}</h2>
 
         <div class="grid grid-cols-1 gap-space-md md:grid-cols-3">
           <NuxtLink to="/docs/data" class="group flex flex-col justify-between rounded-xl bg-surface-container-low p-space-lg shadow-sm transition-all hover:bg-surface-container">
             <div>
               <div class="mb-space-sm flex items-center justify-between text-text-muted">
-                <span class="font-label-caps text-label-caps uppercase">DATA &amp; HUB</span>
+                <span class="font-label-caps text-label-caps uppercase">{{ l('DATA & HUB', 'DONNÉES & HUB') }}</span>
                 <span class="text-primary transition-transform group-hover:translate-x-1">→</span>
               </div>
-              <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-primary">Real-Time Database &amp; WS Hub</h3>
+              <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-primary">{{ l('Real-Time Database & WS Hub', 'Base de données temps réel & hub WS') }}</h3>
               <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
-                Explore the underlying PostgreSQL LISTEN/NOTIFY bus, collection queries, and security rules.
+                {{ l('Explore the underlying PostgreSQL LISTEN/NOTIFY bus, collection queries, and security rules.', 'Explorez le bus PostgreSQL LISTEN/NOTIFY sous-jacent, les requêtes de collections et les règles de sécurité.') }}
               </p>
             </div>
             <div class="mt-space-lg font-code-inline text-code-inline text-amber-spark">
-              Read: Real-Time Database →
+              {{ l('Read: Real-Time Database →', 'Lire : Base de données temps réel →') }}
             </div>
           </NuxtLink>
 
           <NuxtLink to="/docs/push" class="group flex flex-col justify-between rounded-xl bg-surface-container-low p-space-lg shadow-sm transition-all hover:bg-surface-container">
             <div>
               <div class="mb-space-sm flex items-center justify-between text-text-muted">
-                <span class="font-label-caps text-label-caps uppercase">OFFLINE ALERTS (CLOUD)</span>
+                <span class="font-label-caps text-label-caps uppercase">{{ l('OFFLINE ALERTS (CLOUD)', 'ALERTES HORS LIGNE (CLOUD)') }}</span>
                 <span class="text-rust-light transition-transform group-hover:translate-x-1">→</span>
               </div>
-              <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-rust-light">Push Triggers on Conversations</h3>
+              <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-rust-light">{{ l('Push Triggers on Conversations', 'Déclencheurs push sur les conversations') }}</h3>
               <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
-                Configure a rule trigger on <code class="font-code-inline text-amber-spark">conversations</code> to notify offline recipients automatically via APNs, FCM or Web Push.
+                {{ l('Configure a rule trigger on', 'Configurez un déclencheur de règle sur') }} <code class="font-code-inline text-amber-spark">conversations</code> {{ l('to notify offline recipients automatically via APNs, FCM or Web Push.', 'pour notifier automatiquement les destinataires hors ligne via APNs, FCM ou Web Push.') }}
               </p>
             </div>
             <div class="mt-space-lg font-code-inline text-code-inline text-rust-light">
-              Read: Push Notifications →
+              {{ l('Read: Push Notifications →', 'Lire : Notifications push →') }}
             </div>
           </NuxtLink>
 
           <NuxtLink to="/docs/storage" class="group flex flex-col justify-between rounded-xl bg-surface-container-low p-space-lg shadow-sm transition-all hover:bg-surface-container">
             <div>
               <div class="mb-space-sm flex items-center justify-between text-text-muted">
-                <span class="font-label-caps text-label-caps uppercase">ATTACHMENTS</span>
+                <span class="font-label-caps text-label-caps uppercase">{{ l('ATTACHMENTS', 'PIÈCES JOINTES') }}</span>
                 <span class="text-amber-spark transition-transform group-hover:translate-x-1">→</span>
               </div>
-              <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-amber-spark">Encrypted File Storage</h3>
+              <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-amber-spark">{{ l('Encrypted File Storage', 'Stockage de fichiers chiffré') }}</h3>
               <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
-                Upload AES-256-GCM encrypted images or voice notes and embed HMAC signed URLs inside your message payloads.
+                {{ l('Upload AES-256-GCM encrypted images or voice notes and embed HMAC signed URLs inside your message payloads.', 'Téléversez des images ou des notes vocales chiffrées en AES-256-GCM et intégrez des URLs signées HMAC dans vos payloads de messages.') }}
               </p>
             </div>
             <div class="mt-space-lg font-code-inline text-code-inline text-amber-spark">
-              Read: Storage →
+              {{ l('Read: Storage →', 'Lire : Stockage →') }}
             </div>
           </NuxtLink>
         </div>
@@ -866,10 +868,10 @@ const feedbackGiven = ref(false)
         <div class="mt-space-xl flex flex-col items-center justify-between gap-space-md rounded-xl bg-surface-container-low p-space-md sm:flex-row">
           <div class="flex items-center gap-space-sm">
             <span class="font-code-inline text-[20px] text-amber-spark">▌_</span>
-            <span class="font-body-md text-body-md text-text-primary">Was this messaging &amp; presence reference helpful?</span>
+            <span class="font-body-md text-body-md text-text-primary">{{ l('Was this messaging & presence reference helpful?', 'Cette référence messagerie & présence vous a-t-elle été utile ?') }}</span>
           </div>
           <div v-if="feedbackGiven" class="font-label-md text-label-md text-amber-spark">
-            ✓ Thank you for your feedback!
+            ✓ {{ l('Thank you for your feedback!', 'Merci pour votre retour !') }}
           </div>
           <div v-else class="flex items-center gap-space-xs">
             <button
@@ -878,7 +880,7 @@ const feedbackGiven = ref(false)
               @click="feedbackGiven = true"
             >
               <span class="text-amber-spark">👍</span>
-              <span>Yes</span>
+              <span>{{ l('Yes', 'Oui') }}</span>
             </button>
             <button
               type="button"
@@ -886,7 +888,7 @@ const feedbackGiven = ref(false)
               @click="feedbackGiven = true"
             >
               <span class="text-text-muted">👎</span>
-              <span>No</span>
+              <span>{{ l('No', 'Non') }}</span>
             </button>
             <a
               href="https://github.com/yannick20/corten-site/blob/main/app/pages/docs/messaging.vue"
@@ -895,7 +897,7 @@ const feedbackGiven = ref(false)
               class="ml-space-xs flex items-center gap-1 rounded bg-surface-container px-space-sm py-1.5 font-label-md text-label-md text-rust-light transition-colors hover:text-amber-spark"
             >
               <span>✎</span>
-              <span>Edit on GitHub</span>
+              <span>{{ l('Edit on GitHub', 'Modifier sur GitHub') }}</span>
             </a>
           </div>
         </div>

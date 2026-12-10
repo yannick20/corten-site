@@ -7,15 +7,15 @@ definePageMeta({ layout: 'docs' })
 
 const { l } = useI18n()
 
-const toc = [
-  { label: 'Overview', anchor: '#overview' },
-  { label: '01 · Create a Webhook', anchor: '#create-webhook' },
-  { label: '02 · Verify the Signature', anchor: '#verify-signature' },
-  { label: '03 · Retries & Dead-Letter', anchor: '#retries' },
-  { label: '04 · Security (SSRF & Secrets)', anchor: '#security' },
-  { label: '05 · Endpoints Reference', anchor: '#endpoints' },
-  { label: '06 · Next Steps', anchor: '#explore' },
-]
+const toc = computed(() => [
+  { label: l('Overview', 'Aperçu'), anchor: '#overview' },
+  { label: l('01 · Create a Webhook', '01 · Créer un webhook'), anchor: '#create-webhook' },
+  { label: l('02 · Verify the Signature', '02 · Vérifier la signature'), anchor: '#verify-signature' },
+  { label: l('03 · Retries & Dead-Letter', '03 · Retries et dead-letter'), anchor: '#retries' },
+  { label: l('04 · Security (SSRF & Secrets)', '04 · Sécurité (SSRF et secrets)'), anchor: '#security' },
+  { label: l('05 · Endpoints Reference', '05 · Référence API'), anchor: '#endpoints' },
+  { label: l('06 · Next Steps', '06 · Prochaines étapes'), anchor: '#explore' },
+])
 
 const codeSnippets = [
   {
@@ -175,12 +175,12 @@ async function copyActiveCode() {
       <div class="flex items-center gap-1.5 rounded bg-surface-container-low px-space-sm py-1 shadow-sm">
         <span class="h-1.5 w-1.5 animate-ping rounded-full bg-amber-spark" />
         <span class="font-label-caps text-label-caps text-text-muted">PROTOCOL:</span>
-        <span class="font-code-inline text-code-inline text-text-primary">Signed HTTP POST</span>
+        <span class="font-code-inline text-code-inline text-text-primary">{{ l('Signed HTTP POST', 'POST HTTP signé') }}</span>
       </div>
       <div class="flex items-center gap-1.5 rounded bg-surface-container-low px-space-sm py-1 shadow-sm">
         <span class="font-code-inline text-[14px] text-rust-light">⚡</span>
         <span class="font-label-caps text-label-caps text-text-muted">TRIGGER:</span>
-        <span class="font-code-inline text-code-inline text-amber-spark">Every Data Event</span>
+        <span class="font-code-inline text-code-inline text-amber-spark">{{ l('Every Data Event', 'Chaque évènement de données') }}</span>
       </div>
       <div class="flex items-center gap-1.5 rounded bg-surface-container-low px-space-sm py-1 shadow-sm">
         <span class="font-code-inline text-[14px] text-text-muted">↻</span>
@@ -205,10 +205,10 @@ async function copyActiveCode() {
           <span class="font-code-inline text-body-sm text-text-muted">API v1</span>
         </div>
         <h1 class="mb-space-sm font-headline-lg text-headline-lg tracking-tight text-text-primary">
-          Signed Outbound Webhooks
+          {{ l('Signed Outbound Webhooks', 'Webhooks sortants signés') }}
         </h1>
         <p class="font-body-lg text-body-lg leading-relaxed text-on-surface-variant">
-          Every data event (<code class="font-code-inline text-amber-spark">created</code>, <code class="font-code-inline text-amber-spark">updated</code>, <code class="font-code-inline text-amber-spark">deleted</code> per collection) can POST to your own infrastructure — signed with <code class="font-code-inline text-amber-spark">HMAC-SHA256</code>, retried with exponential backoff, and safe by design: fully asynchronous delivery with an SSRF guard.
+          {{ l('Every data event (', 'Chaque évènement de données (') }}<code class="font-code-inline text-amber-spark">created</code>, <code class="font-code-inline text-amber-spark">updated</code>, <code class="font-code-inline text-amber-spark">deleted</code>{{ l(' per collection) can POST to your own infrastructure — signed with ', ' par collection) peut faire un POST vers votre propre infrastructure — signé avec ') }}<code class="font-code-inline text-amber-spark">HMAC-SHA256</code>{{ l(', retried with exponential backoff, and safe by design: fully asynchronous delivery with an SSRF guard.', ', retenté avec backoff exponentiel, et sûr de par sa conception : livraison entièrement asynchrone avec une protection SSRF.') }}
         </p>
       </div>
     </header>
@@ -222,10 +222,10 @@ async function copyActiveCode() {
           <span class="font-code-inline text-[18px] text-rust-light">⇄</span>
         </div>
         <div class="mb-1 font-headline-lg text-headline-lg font-mono tracking-tight text-text-primary">
-          3 Ops <span class="font-label-md text-label-md text-amber-spark">+ Wildcards</span>
+          3 Ops <span class="font-label-md text-label-md text-amber-spark">{{ l('+ Wildcards', '+ Jokers') }}</span>
         </div>
         <p class="font-body-sm text-body-sm text-text-muted">
-          Subscribe to <code class="font-code-inline text-on-surface">collection:event</code> triples, <code class="font-code-inline text-on-surface">collection:*</code> wildcards or <code class="font-code-inline text-on-surface">*</code> for everything.
+          {{ l('Subscribe to ', 'Abonnez-vous aux triplets ') }}<code class="font-code-inline text-on-surface">collection:event</code>{{ l(', ', ', aux ') }}<code class="font-code-inline text-on-surface">collection:*</code>{{ l(' wildcards or ', ' (jokers) ou à ') }}<code class="font-code-inline text-on-surface">*</code>{{ l(' for everything.', ' pour tout recevoir.') }}
         </p>
       </div>
 
@@ -239,7 +239,7 @@ async function copyActiveCode() {
           HMAC <span class="font-label-md text-label-md text-rust-light">SHA-256</span>
         </div>
         <p class="font-body-sm text-body-sm text-text-muted">
-          <code class="font-code-inline text-on-surface">X-Corten-Signature: t=…,v1=…</code> — Stripe-style, constant-time verified, 5-minute anti-replay window.
+          <code class="font-code-inline text-on-surface">X-Corten-Signature: t=…,v1=…</code> — {{ l('Stripe-style, constant-time verified, 5-minute anti-replay window.', 'à la Stripe, vérifiée en temps constant, fenêtre anti-replay de 5 minutes.') }}
         </p>
       </div>
 
@@ -253,7 +253,7 @@ async function copyActiveCode() {
           Retry <span class="font-label-md text-label-md text-rust-light">×5 → Dead-letter</span>
         </div>
         <p class="font-body-sm text-body-sm text-text-muted">
-          10 s timeout per attempt, exponential backoff, full delivery history in the console — never blocks writes.
+          {{ l('10 s timeout per attempt, exponential backoff, full delivery history in the console — never blocks writes.', 'Timeout de 10 s par tentative, backoff exponentiel, historique complet des livraisons en console — ne bloque jamais les écritures.') }}
         </p>
       </div>
     </section>
@@ -266,10 +266,10 @@ async function copyActiveCode() {
           <span class="h-px flex-1 bg-surface-container-high" />
         </div>
         <h2 class="font-headline-md text-headline-md text-text-primary">
-          Create a Webhook &amp; Store the Secret
+          {{ l('Create a Webhook & Store the Secret', 'Créer un webhook et conserver le secret') }}
         </h2>
         <p class="max-w-3xl font-body-md text-body-md text-on-surface-variant">
-          Configure endpoints in the console (<NuxtLink to="/console/webhooks" class="text-amber-spark hover:underline">Console → Webhooks</NuxtLink>) or via the API. At creation Corten returns a 256-bit secret — stored encrypted (<code class="rounded bg-surface-container-high px-1 font-code-inline text-code-inline text-rust-light">AES-256-GCM</code>, derived per project) and shown <strong class="text-text-primary">only once</strong>. Rotation returns a new secret and invalidates the old one immediately.
+          {{ l('Configure endpoints in the console (', 'Configurez les endpoints dans la console (') }}<NuxtLink to="/console/webhooks" class="text-amber-spark hover:underline">{{ l('Console → Webhooks', 'Console → Webhooks') }}</NuxtLink>{{ l(') or via the API. At creation Corten returns a 256-bit secret — stored encrypted (', ') ou via l’API. À la création, Corten renvoie un secret de 256 bits — stocké chiffré (') }}<code class="rounded bg-surface-container-high px-1 font-code-inline text-code-inline text-rust-light">AES-256-GCM</code>{{ l(', derived per project) and shown ', ', dérivé par projet) et affiché ') }}<strong class="text-text-primary">{{ l('only once', 'une seule fois') }}</strong>{{ l('. Rotation returns a new secret and invalidates the old one immediately.', '. La rotation renvoie un nouveau secret et invalide immédiatement l’ancien.') }}
         </p>
       </div>
 
@@ -297,7 +297,7 @@ async function copyActiveCode() {
               class="flex cursor-pointer items-center gap-1 rounded bg-surface-container px-2 py-1 font-label-md text-label-md text-text-muted transition-colors hover:bg-surface-container-high hover:text-text-primary"
               @click="copyActiveCode"
             >
-              <span :class="codeCopied ? 'text-amber-spark' : ''">{{ codeCopied ? 'Copied!' : 'Copy' }}</span>
+              <span :class="codeCopied ? 'text-amber-spark' : ''">{{ codeCopied ? l('Copied!', 'Copié !') : l('Copy', 'Copier') }}</span>
             </button>
           </div>
         </div>
@@ -307,7 +307,7 @@ async function copyActiveCode() {
       </div>
 
       <div class="rounded bg-surface-container-low p-space-lg shadow-sm">
-        <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">Delivery Payload</h3>
+        <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary">{{ l('Delivery Payload', 'Contenu de la livraison') }}</h3>
         <div class="rounded bg-code-surface p-space-md font-code-inline text-code-inline text-on-surface">
 { "event": "notes:created",<br />&nbsp;&nbsp;"project_id": "01a2…",<br />&nbsp;&nbsp;"data": { … } }
         </div>
@@ -322,10 +322,10 @@ async function copyActiveCode() {
           <span class="h-px flex-1 bg-surface-container-high" />
         </div>
         <h2 class="font-headline-md text-headline-md text-text-primary">
-          Verify <code class="font-code-inline text-amber-spark">X-Corten-Signature</code>
+          {{ l('Verify ', 'Vérifier ') }}<code class="font-code-inline text-amber-spark">X-Corten-Signature</code>
         </h2>
         <p class="max-w-3xl font-body-md text-body-md text-on-surface-variant">
-          Compute <code class="font-code-inline text-amber-spark">HMAC-SHA256(secret, "&lt;t&gt;.&lt;raw body&gt;")</code> over the raw request body — same scheme as Stripe — compare with a constant-time function and reject timestamps older than 5 minutes (anti-replay).
+          {{ l('Compute ', 'Calculez ') }}<code class="font-code-inline text-amber-spark">HMAC-SHA256(secret, "&lt;t&gt;.&lt;raw body&gt;")</code>{{ l(' over the raw request body — same scheme as Stripe — compare with a constant-time function and reject timestamps older than 5 minutes (anti-replay).', ' sur le corps brut de la requête — même schéma que Stripe — comparez avec une fonction à temps constant et rejetez les timestamps de plus de 5 minutes (anti-replay).') }}
         </p>
       </div>
       <div class="grid grid-cols-2 gap-space-md md:grid-cols-4">
@@ -339,11 +339,11 @@ async function copyActiveCode() {
         </div>
         <div class="rounded bg-surface-container-low p-space-md shadow-sm">
           <span class="mb-1 block font-code-inline text-code-inline text-rust-light">X-Corten-Delivery</span>
-          <span class="font-body-sm text-body-sm text-text-muted">unique id (idempotency)</span>
+          <span class="font-body-sm text-body-sm text-text-muted">{{ l('unique id (idempotency)', 'identifiant unique (idempotence)') }}</span>
         </div>
         <div class="rounded bg-surface-container-low p-space-md shadow-sm">
-          <span class="mb-1 block font-code-inline text-code-inline text-error">Raw body</span>
-          <span class="font-body-sm text-body-sm text-text-muted">sign before parsing</span>
+          <span class="mb-1 block font-code-inline text-code-inline text-error">{{ l('Raw body', 'Corps brut') }}</span>
+          <span class="font-body-sm text-body-sm text-text-muted">{{ l('sign before parsing', 'signer avant de parser') }}</span>
         </div>
       </div>
     </section>
@@ -356,10 +356,10 @@ async function copyActiveCode() {
           <span class="h-px flex-1 bg-surface-container-high" />
         </div>
         <h2 class="font-headline-md text-headline-md text-text-primary">
-          Retries &amp; Dead-Letter
+          {{ l('Retries & Dead-Letter', 'Retentatives et dead-letter') }}
         </h2>
         <p class="max-w-3xl font-body-md text-body-md text-on-surface-variant">
-          Delivery is fully asynchronous — a down receiver can never slow down or break your writes.
+          {{ l('Delivery is fully asynchronous — a down receiver can never slow down or break your writes.', 'La livraison est entièrement asynchrone — un destinataire hors service ne peut jamais ralentir ni casser vos écritures.') }}
         </p>
       </div>
       <div class="grid grid-cols-1 gap-space-md md:grid-cols-4">
@@ -368,15 +368,15 @@ async function copyActiveCode() {
           <p class="mt-space-xs font-body-sm text-body-sm leading-relaxed text-on-surface-variant">{{ l('Delivered instantly, recorded with its status code.', 'Livré immédiatement, enregistré avec son code HTTP.') }}</p>
         </div>
         <div class="rounded bg-surface-container-low p-space-lg shadow-sm transition-shadow hover:shadow-md">
-          <span class="font-code-inline text-code-inline text-amber-spark">↻ Retry</span>
-          <p class="mt-space-xs font-body-sm text-body-sm leading-relaxed text-on-surface-variant">5 attempts, backoff 30 s × 2ⁿ (max 15 min), timeout 10 s per attempt.</p>
+          <span class="font-code-inline text-code-inline text-amber-spark">{{ l('↻ Retry', '↻ Réessai') }}</span>
+          <p class="mt-space-xs font-body-sm text-body-sm leading-relaxed text-on-surface-variant">{{ l('5 attempts, backoff 30 s × 2ⁿ (max 15 min), timeout 10 s per attempt.', '5 tentatives, backoff 30 s × 2ⁿ (max 15 min), timeout de 10 s par tentative.') }}</p>
         </div>
         <div class="rounded bg-surface-container-low p-space-lg shadow-sm transition-shadow hover:shadow-md">
           <span class="font-code-inline text-code-inline text-error">Dead-letter</span>
           <p class="mt-space-xs font-body-sm text-body-sm leading-relaxed text-on-surface-variant">{{ l('After 5 failures: marked failed, visible in the console with status code and error.', 'Après 5 échecs : marqué failed, visible en console avec code HTTP et erreur.') }}</p>
         </div>
         <div class="rounded bg-surface-container-low p-space-lg shadow-sm transition-shadow hover:shadow-md">
-          <span class="font-code-inline text-code-inline text-primary">Retention</span>
+          <span class="font-code-inline text-code-inline text-primary">{{ l('Retention', 'Rétention') }}</span>
           <p class="mt-space-xs font-body-sm text-body-sm leading-relaxed text-on-surface-variant">{{ l('Finished deliveries purged after 7 days.', 'Livraisons terminées purgées après 7 jours.') }}</p>
         </div>
       </div>
@@ -390,7 +390,7 @@ async function copyActiveCode() {
           <span class="h-px flex-1 bg-surface-container-high" />
         </div>
         <h2 class="font-headline-md text-headline-md text-text-primary">
-          SSRF Guard &amp; Secrets at Rest
+          {{ l('SSRF Guard & Secrets at Rest', 'Protection SSRF et secrets au repos') }}
         </h2>
         <ul class="list-inside list-disc font-body-md text-body-md leading-relaxed text-on-surface-variant">
           <li>{{ l('Private/internal hosts rejected at creation: 10/8, 172.16/12, 192.168/16, 169.254/16 (cloud metadata), *.internal, *.local and IPv6 ULA.', 'Hôtes privés/interne rejetés à la création : 10/8, 172.16/12, 192.168/16, 169.254/16 (metadata cloud), *.internal, *.local et ULA IPv6.') }}</li>
@@ -409,23 +409,23 @@ async function copyActiveCode() {
           <span class="h-px flex-1 bg-surface-container-high" />
         </div>
         <h2 class="font-headline-md text-headline-md text-text-primary">
-          Console Endpoints
+          {{ l('Console Endpoints', 'Endpoints console') }}
         </h2>
       </div>
       <p class="max-w-3xl font-body-md text-body-md text-on-surface-variant">
-        Complete reference of every webhook console route: endpoint CRUD, delivery history and secret rotation. <strong class="text-text-primary">Click any row</strong> to open the scrollable detail modal with full URL, method, required headers, params, body fields, response and error codes.
+        {{ l('Complete reference of every webhook console route: endpoint CRUD, delivery history and secret rotation. ', 'Référence complète de toutes les routes console des webhooks : CRUD des endpoints, historique des livraisons et rotation du secret. ') }}<strong class="text-text-primary">{{ l('Click any row', 'Cliquez sur une ligne') }}</strong>{{ l(' to open the scrollable detail modal with full URL, method, required headers, params, body fields, response and error codes.', ' pour ouvrir la fenêtre de détail défilante avec URL complète, méthode, en-têtes requis, paramètres, champs du corps, codes de réponse et d’erreur.') }}
       </p>
 
       <div class="mt-space-xs overflow-x-auto rounded-xl bg-surface-container-low shadow-sm">
         <table class="w-full text-left font-body-sm text-body-sm">
           <thead class="bg-surface-container-lowest font-label-caps text-label-caps text-text-muted">
             <tr>
-              <th class="px-space-md py-space-sm">METHOD</th>
-              <th class="px-space-md py-space-sm">ENDPOINT</th>
-              <th class="px-space-md py-space-sm">AUTH</th>
-              <th class="px-space-md py-space-sm">BODY / PARAMS</th>
-              <th class="px-space-md py-space-sm">STATUS</th>
-              <th class="px-space-md py-space-sm">DESCRIPTION</th>
+              <th class="px-space-md py-space-sm">{{ l('METHOD', 'MÉTHODE') }}</th>
+              <th class="px-space-md py-space-sm">{{ l('ENDPOINT', 'ENDPOINT') }}</th>
+              <th class="px-space-md py-space-sm">{{ l('AUTH', 'AUTH') }}</th>
+              <th class="px-space-md py-space-sm">{{ l('BODY / PARAMS', 'CORPS / PARAMS') }}</th>
+              <th class="px-space-md py-space-sm">{{ l('STATUS', 'STATUT') }}</th>
+              <th class="px-space-md py-space-sm">{{ l('DESCRIPTION', 'DESCRIPTION') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -459,7 +459,7 @@ async function copyActiveCode() {
               <td class="px-space-md py-space-sm text-text-muted">
                 <div class="flex items-center justify-between gap-space-sm">
                   <span>{{ ep.desc }}</span>
-                  <span class="shrink-0 font-label-caps text-[10px] text-rust-light opacity-70 transition-opacity group-hover:opacity-100">DETAILS →</span>
+                  <span class="shrink-0 font-label-caps text-[10px] text-rust-light opacity-70 transition-opacity group-hover:opacity-100">{{ l('DETAILS →', 'DÉTAILS →') }}</span>
                 </div>
               </td>
             </tr>
@@ -477,7 +477,7 @@ async function copyActiveCode() {
         <span class="text-steel-accent">/</span>
         <span class="font-label-caps text-label-caps text-text-muted">EXPLORE</span>
       </div>
-      <h2 class="mb-space-lg font-headline-md text-headline-md text-text-primary">Next Steps &amp; Related Modules</h2>
+      <h2 class="mb-space-lg font-headline-md text-headline-md text-text-primary">{{ l('Next Steps & Related Modules', 'Prochaines étapes et modules liés') }}</h2>
 
       <div class="grid grid-cols-1 gap-space-md md:grid-cols-3">
         <NuxtLink to="/docs/data" class="group flex flex-col justify-between rounded-xl bg-surface-container-low p-space-lg shadow-sm transition-all hover:bg-surface-container">
@@ -486,13 +486,13 @@ async function copyActiveCode() {
               <span class="font-label-caps text-label-caps uppercase">EVENT SOURCE</span>
               <span class="text-primary transition-transform group-hover:translate-x-1">→</span>
             </div>
-            <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-primary">Real-Time Database</h3>
+            <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-primary">{{ l('Real-Time Database', 'Base de données temps réel') }}</h3>
             <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
-              Every <code class="font-code-inline text-amber-spark">created</code> / <code class="font-code-inline text-amber-spark">updated</code> / <code class="font-code-inline text-amber-spark">deleted</code> write in a JSONB collection can fire a webhook — combine queries, rules and encryption with outbound hooks.
+              {{ l('Every ', 'Chaque écriture ') }}<code class="font-code-inline text-amber-spark">created</code> / <code class="font-code-inline text-amber-spark">updated</code> / <code class="font-code-inline text-amber-spark">deleted</code>{{ l(' write in a JSONB collection can fire a webhook — combine queries, rules and encryption with outbound hooks.', ' dans une collection JSONB peut déclencher un webhook — combinez requêtes, règles et chiffrement avec les hooks sortants.') }}
             </p>
           </div>
           <div class="mt-space-lg font-code-inline text-code-inline text-amber-spark">
-            Read: Real-Time Database →
+            {{ l('Read: Real-Time Database →', 'À lire : Base de données temps réel →') }}
           </div>
         </NuxtLink>
 
@@ -502,13 +502,13 @@ async function copyActiveCode() {
               <span class="font-label-caps text-label-caps uppercase">NOTIFY USERS</span>
               <span class="text-rust-light transition-transform group-hover:translate-x-1">→</span>
             </div>
-            <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-rust-light">Push Notifications</h3>
+            <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-rust-light">{{ l('Push Notifications', 'Notifications push') }}</h3>
             <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
-              Webhooks reach <strong class="text-text-primary">your servers</strong>; push reaches your <strong class="text-text-primary">users' devices</strong> (APNs/FCM/Web Push). Same event triggers, two delivery paths.
+              {{ l('Webhooks reach ', 'Les webhooks touchent ') }}<strong class="text-text-primary">{{ l('your servers', 'vos serveurs') }}</strong>{{ l('; push reaches your ', ' ; le push touche les ') }}<strong class="text-text-primary">{{ l('users\' devices', 'appareils de vos utilisateurs') }}</strong> (APNs/FCM/Web Push). {{ l('Same event triggers, two delivery paths.', 'Mêmes déclencheurs d’évènements, deux chemins de livraison.') }}
             </p>
           </div>
           <div class="mt-space-lg font-code-inline text-code-inline text-rust-light">
-            Read: Push Notifications →
+            {{ l('Read: Push Notifications →', 'À lire : Notifications push →') }}
           </div>
         </NuxtLink>
 
@@ -518,13 +518,13 @@ async function copyActiveCode() {
               <span class="font-label-caps text-label-caps uppercase">TIME-DRIVEN HOOKS</span>
               <span class="text-amber-spark transition-transform group-hover:translate-x-1">→</span>
             </div>
-            <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-amber-spark">Cron Jobs &amp; Edge Functions</h3>
+            <h3 class="mb-space-xs font-headline-sm text-headline-sm text-text-primary transition-colors group-hover:text-amber-spark">{{ l('Cron Jobs & Edge Functions', 'Cron Jobs et Edge Functions') }}</h3>
             <p class="font-body-sm text-body-sm leading-relaxed text-text-muted">
-              Event-driven (webhooks) and time-driven (cron → HTTP webhook or Edge Function) outbound calls share the same signed, retried delivery philosophy.
+              {{ l('Event-driven (webhooks) and time-driven (cron → HTTP webhook or Edge Function) outbound calls share the same signed, retried delivery philosophy.', 'Les appels sortants pilotés par les évènements (webhooks) et par le temps (cron → webhook HTTP ou Edge Function) partagent la même philosophie de livraison signée et retentée.') }}
             </p>
           </div>
           <div class="mt-space-lg font-code-inline text-code-inline text-amber-spark">
-            Read: Cron Jobs →
+            {{ l('Read: Cron Jobs →', 'À lire : Cron Jobs →') }}
           </div>
         </NuxtLink>
       </div>

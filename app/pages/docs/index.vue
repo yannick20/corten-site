@@ -4,13 +4,15 @@ import { init } from '@corten/sdk'
 useHead({ title: 'Docs — Getting Started — Corten' })
 definePageMeta({ layout: 'docs' })
 
-const toc = [
-  { label: 'Overview', anchor: '#overview' },
-  { label: 'Quickstart Walkthrough', anchor: '#quickstart-template' },
-  { label: 'Engine Architecture', anchor: '#engine-architecture' },
-  { label: 'Live Connection Playground', anchor: '#live-playground' },
-  { label: 'Next Steps', anchor: '#next-steps' },
-]
+const { l } = useI18n()
+
+const toc = computed(() => [
+  { label: l('Overview', 'Aperçu'), anchor: '#overview' },
+  { label: l('Quickstart Walkthrough', 'Parcours de démarrage rapide'), anchor: '#quickstart-template' },
+  { label: l('Engine Architecture', 'Architecture du moteur'), anchor: '#engine-architecture' },
+  { label: l('Live Connection Playground', 'Test de connexion en direct'), anchor: '#live-playground' },
+  { label: l('Next Steps', 'Étapes suivantes'), anchor: '#next-steps' },
+])
 
 // Language / Protocol tabs (incluant Flutter / Dart)
 const langTabs = [
@@ -38,9 +40,9 @@ interface SnippetSet {
 
 const snippets: Record<string, SnippetSet> = {
   ts: {
-    step1Title: 'Install @corten/sdk',
-    step1Desc: 'Install the official zero-dependency TypeScript SDK (ESM + CJS + full types, works in Browser, Node 20+, Bun and Deno).',
-    step1Badge: '0 runtime deps',
+    step1Title: l('Install @corten/sdk', 'Installer @corten/sdk'),
+    step1Desc: l('Install the official zero-dependency TypeScript SDK (ESM + CJS + full types, works in Browser, Node 20+, Bun and Deno).', 'Installez le SDK TypeScript officiel sans dépendance à l’exécution (ESM + CJS + types complets, fonctionne dans le navigateur, Node 20+, Bun et Deno).'),
+    step1Badge: l('0 runtime deps', '0 dépendance à l’exécution'),
     installCmd: 'npm install @corten/sdk',
     installLabel: 'bash',
     initFile: 'lib/corten.ts',
@@ -98,9 +100,9 @@ const open = await todos.where('done', '==', false).orderBy('created_at', 'desc'
     },
   },
   py: {
-    step1Title: 'Install corten-sdk (Python / FastAPI)',
-    step1Desc: 'Install the official async Python SDK (httpx + websockets, py.typed) with transparent 401 JWT refresh and async snapshot generators.',
-    step1Badge: 'Async native',
+    step1Title: l('Install corten-sdk (Python / FastAPI)', 'Installer corten-sdk (Python / FastAPI)'),
+    step1Desc: l('Install the official async Python SDK (httpx + websockets, py.typed) with transparent 401 JWT refresh and async snapshot generators.', 'Installez le SDK Python asynchrone officiel (httpx + websockets, py.typed) avec rafraîchissement JWT 401 transparent et générateurs de snapshots asynchrones.'),
+    step1Badge: l('Async native', 'Async natif'),
     installCmd: 'pip install "git+https://github.com/yannick20/corten-sdk-python.git"',
     installLabel: 'bash',
     initFile: 'app/corten.py',
@@ -161,9 +163,9 @@ open_todos = await (
     },
   },
   dart: {
-    step1Title: 'Install corten_sdk_flutter',
-    step1Desc: 'Add the official pure-Dart Flutter SDK (iOS, Android, Web, Desktop) with StreamBuilder-ready live snapshots and automatic JWT refresh.',
-    step1Badge: 'Flutter & Dart',
+    step1Title: l('Install corten_sdk_flutter', 'Installer corten_sdk_flutter'),
+    step1Desc: l('Add the official pure-Dart Flutter SDK (iOS, Android, Web, Desktop) with StreamBuilder-ready live snapshots and automatic JWT refresh.', 'Ajoutez le SDK Flutter 100 % Dart officiel (iOS, Android, Web, Desktop) avec des snapshots temps réel prêts pour StreamBuilder et le rafraîchissement JWT automatique.'),
+    step1Badge: l('Flutter & Dart', 'Flutter & Dart'),
     installCmd: 'flutter pub add corten_sdk_flutter --git-url=https://github.com/yannick20/corten-sdk-flutter.git',
     installLabel: 'pubspec.yaml',
     initFile: 'lib/services/corten.dart',
@@ -234,9 +236,9 @@ final open = await todos
     },
   },
   curl: {
-    step1Title: 'Configure Endpoint & API Key',
-    step1Desc: 'No SDK or installation required — export your Corten API URL and project api_key, then check /healthz.',
-    step1Badge: 'Zero install',
+    step1Title: l('Configure Endpoint & API Key', 'Configurer l’endpoint et la clé API'),
+    step1Desc: l('No SDK or installation required — export your Corten API URL and project api_key, then check /healthz.', 'Aucun SDK ni installation requis — exportez l’URL API Corten et l’api_key de votre projet, puis testez /healthz.'),
+    step1Badge: l('Zero install', 'Zéro installation'),
     installCmd: 'export CORTEN_URL=http://localhost:8080 CORTEN_API_KEY=corten_your_key && curl $CORTEN_URL/healthz',
     installLabel: 'terminal',
     initFile: 'auth-signup.sh',
@@ -351,8 +353,8 @@ const archCards = [
   {
     icon: '▦',
     iconClass: 'text-rust-light',
-    title: 'Memory-Safe Native Engine',
-    desc: 'Compiled single native binary with zero GC pauses and low idle RAM footprint.',
+    title: l('Memory-Safe Native Engine', 'Moteur natif memory-safe'),
+    desc: l('Compiled single native binary with zero GC pauses and low idle RAM footprint.', 'Binaire natif unique compilé, sans aucune pause GC et avec une empreinte RAM au repos réduite.'),
     footLeft: 'STACK: NATIVE BINARY',
     footRight: '0ms GC PAUSE',
     footRightClass: 'text-amber-spark font-semibold',
@@ -360,8 +362,8 @@ const archCards = [
   {
     icon: '⇄',
     iconClass: 'text-amber-spark',
-    title: 'Instant Live Sync',
-    desc: 'Bidirectional WebSocket hub fed by PostgreSQL LISTEN/NOTIFY (doc_change), with tenant filtering and private conversation channels.',
+    title: l('Instant Live Sync', 'Synchronisation instantanée'),
+    desc: l('Bidirectional WebSocket hub fed by PostgreSQL LISTEN/NOTIFY (doc_change), with tenant filtering and private conversation channels.', 'Hub WebSocket bidirectionnel alimenté par PostgreSQL LISTEN/NOTIFY (doc_change), avec filtrage par tenant et canaux de conversation privés.'),
     footLeft: 'WIRE: WEBSOCKET JSON',
     footRight: 'LISTEN/NOTIFY',
     footRightClass: 'text-rust-light font-semibold',
@@ -369,8 +371,8 @@ const archCards = [
   {
     icon: '◔',
     iconClass: 'text-secondary',
-    title: 'Multi-Tenant & Quotas',
-    desc: 'Strict project_id isolation verified by automated intrusion tests in CI. Redis quotas + auto-reset in cloud; zero quotas in Community.',
+    title: l('Multi-Tenant & Quotas', 'Multi-tenant et quotas'),
+    desc: l('Strict project_id isolation verified by automated intrusion tests in CI. Redis quotas + auto-reset in cloud; zero quotas in Community.', 'Isolation stricte par project_id vérifiée par des tests d’intrusion automatisés en CI. Quotas Redis + réinitialisation automatique dans le cloud ; aucun quota en Community.'),
     footLeft: 'RESET: 00:00 UTC',
     footRight: 'OSS: 0 QUOTA',
     footRightClass: 'text-text-primary font-semibold',
@@ -387,9 +389,9 @@ const archCards = [
           <span class="font-code-inline text-[15px]">▤</span> Docs
         </NuxtLink>
         <span class="text-steel-accent">/</span>
-        <span class="text-text-muted">Overview</span>
+        <span class="text-text-muted">{{ l('Overview', 'Aperçu') }}</span>
         <span class="text-steel-accent">/</span>
-        <span class="font-medium text-amber-spark">Getting Started</span>
+        <span class="font-medium text-amber-spark">{{ l('Getting Started', 'Démarrage rapide') }}</span>
       </nav>
       <div class="flex items-center gap-space-xs">
         <span class="font-label-caps text-label-caps inline-flex items-center gap-1.5 rounded bg-surface-container-high px-2.5 py-1 text-on-surface-variant">
@@ -412,10 +414,10 @@ const archCards = [
           HIGH-CONCURRENCY RUNTIME · POSTGRESQL
         </div>
         <h1 class="font-headline-lg text-headline-lg mb-space-sm tracking-tight text-text-primary">
-          Getting Started with Corten
+          {{ l('Getting Started with Corten', 'Premiers pas avec Corten') }}
         </h1>
         <p class="font-body-lg text-body-lg mb-space-lg leading-relaxed text-on-surface-variant">
-          Set up Corten in less than 3 minutes. Launch a single native binary backed by PostgreSQL 16 and MinIO — then authenticate users, store JSONB documents, and stream real-time changes over WebSockets.
+          {{ l('Set up Corten in less than 3 minutes. Launch a single native binary backed by PostgreSQL 16 and MinIO — then authenticate users, store JSONB documents, and stream real-time changes over WebSockets.', 'Installez Corten en moins de 3 minutes. Lancez un unique binaire natif adossé à PostgreSQL 16 et MinIO — puis authentifiez vos utilisateurs, stockez des documents JSONB et streamez les changements en temps réel via WebSocket.') }}
         </p>
 
         <!-- Quick Action Metrics Bar -->
@@ -423,21 +425,21 @@ const archCards = [
           <div class="flex items-center gap-space-xs rounded bg-surface-container/60 p-space-sm">
             <span class="font-code-inline text-[18px] text-amber-spark">◔</span>
             <div>
-              <div class="font-label-caps text-label-caps text-text-muted">SETUP TIME</div>
-              <div class="font-body-sm text-body-sm font-semibold text-text-primary">&lt; 3 mins</div>
+              <div class="font-label-caps text-label-caps text-text-muted">{{ l('SETUP TIME', 'TEMPS DE CONFIGURATION') }}</div>
+              <div class="font-body-sm text-body-sm font-semibold text-text-primary">{{ l('< 3 mins', '< 3 min') }}</div>
             </div>
           </div>
           <div class="flex items-center gap-space-xs rounded bg-surface-container/60 p-space-sm">
             <span class="font-code-inline text-[18px] text-rust-light">▦</span>
             <div>
-              <div class="font-label-caps text-label-caps text-text-muted">PREREQUISITES</div>
+              <div class="font-label-caps text-label-caps text-text-muted">{{ l('PREREQUISITES', 'PRÉREQUIS') }}</div>
               <div class="font-body-sm text-body-sm font-semibold text-text-primary">Docker / Node 20+</div>
             </div>
           </div>
           <div class="flex items-center gap-space-xs rounded bg-surface-container/60 p-space-sm">
             <span class="font-code-inline text-[18px] text-secondary">▌_</span>
             <div>
-              <div class="font-label-caps text-label-caps text-text-muted">OFFICIAL SDK</div>
+              <div class="font-label-caps text-label-caps text-text-muted">{{ l('OFFICIAL SDK', 'SDK OFFICIEL') }}</div>
               <div class="font-body-sm text-body-sm font-semibold text-text-primary">@corten/sdk v0.1</div>
             </div>
           </div>
@@ -449,8 +451,8 @@ const archCards = [
     <section id="quickstart-template" class="mb-space-2xl scroll-mt-24">
       <div class="mb-space-md flex flex-col justify-between gap-space-sm sm:flex-row sm:items-end">
         <div>
-          <div class="font-label-caps text-label-caps mb-1 uppercase text-amber-spark">Implementation Blueprint</div>
-          <h2 class="font-headline-md text-headline-md text-text-primary">Quickstart Walkthrough</h2>
+          <div class="font-label-caps text-label-caps mb-1 uppercase text-amber-spark">{{ l('Implementation Blueprint', 'Plan d’implémentation') }}</div>
+          <h2 class="font-headline-md text-headline-md text-text-primary">{{ l('Quickstart Walkthrough', 'Parcours de démarrage rapide') }}</h2>
         </div>
         <!-- Language / Protocol Tabs -->
         <div class="inline-flex flex-wrap rounded bg-surface-container-low p-1 shadow-sm" role="tablist">
@@ -489,7 +491,7 @@ const archCards = [
               :class="copiedKey === 'install' ? 'text-amber-spark' : ''"
               @click="copySnippet('install')"
             >
-              <span class="font-label-caps text-label-caps">{{ copiedKey === 'install' ? 'Copied!' : 'Copy' }}</span>
+              <span class="font-label-caps text-label-caps">{{ copiedKey === 'install' ? l('Copied!', 'Copié !') : l('Copy', 'Copier') }}</span>
             </button>
           </div>
           <div class="font-code-inline text-code-inline overflow-x-auto p-space-md text-text-primary">
@@ -503,14 +505,14 @@ const archCards = [
         <div class="mb-space-sm flex items-center justify-between">
           <div class="flex items-center gap-space-sm">
             <span class="font-code-inline text-code-inline flex h-6 w-6 items-center justify-center rounded bg-primary-container font-bold text-on-primary-container">2</span>
-            <h3 class="font-headline-sm text-headline-sm text-text-primary">Authenticate an End-User</h3>
+            <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Authenticate an End-User', 'Authentifier un utilisateur final') }}</h3>
           </div>
           <span class="font-label-caps text-label-caps flex items-center gap-1 text-amber-spark">
             <span class="h-1.5 w-1.5 animate-ping rounded-full bg-amber-spark" /> Argon2id + JWT
           </span>
         </div>
         <p class="font-body-md text-body-md mb-space-sm text-on-surface-variant">
-          Pass your project <code class="font-code-inline text-amber-spark">api_key</code> (created via <code class="font-code-inline text-amber-spark">POST /console/projects</code>) to sign up or log in a user and receive a 15-minute JWT + rotating 30-day refresh token.
+          {{ l('Pass your project ', 'Transmettez l’') }}<code class="font-code-inline text-amber-spark">api_key</code>{{ l(' (created via ', ' de votre projet (créée via ') }}<code class="font-code-inline text-amber-spark">POST /console/projects</code>{{ l(') to sign up or log in a user and receive a 15-minute JWT + rotating 30-day refresh token.', ') pour inscrire ou connecter un utilisateur et recevoir un JWT de 15 minutes + un refresh token rotatif de 30 jours.') }}
         </p>
         <div class="overflow-hidden rounded bg-code-surface shadow-sm">
           <div class="font-code-inline text-body-sm flex items-center justify-between bg-surface-container-lowest px-space-md py-2 text-text-muted">
@@ -523,7 +525,7 @@ const archCards = [
               :class="copiedKey === 'init' ? 'text-amber-spark' : ''"
               @click="copySnippet('init')"
             >
-              <span class="font-label-caps text-label-caps">{{ copiedKey === 'init' ? 'Copied!' : 'Copy' }}</span>
+              <span class="font-label-caps text-label-caps">{{ copiedKey === 'init' ? l('Copied!', 'Copié !') : l('Copy', 'Copier') }}</span>
             </button>
           </div>
           <!-- eslint-disable-next-line vue/no-v-html — highlighted code snippet -->
@@ -536,12 +538,12 @@ const archCards = [
         <div class="mb-space-sm flex items-center justify-between">
           <div class="flex items-center gap-space-sm">
             <span class="font-code-inline text-code-inline flex h-6 w-6 items-center justify-center rounded bg-primary-container font-bold text-on-primary-container">3</span>
-            <h3 class="font-headline-sm text-headline-sm text-text-primary">Insert and Mutate Documents</h3>
+            <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Insert and Mutate Documents', 'Insérer et modifier des documents') }}</h3>
           </div>
           <span class="font-label-caps text-label-caps text-text-muted">JSONB + Rules</span>
         </div>
         <p class="font-body-md text-body-md mb-space-sm text-on-surface-variant">
-          Write JSON documents into any collection. Security rules (<code class="font-code-inline text-amber-spark">owner == auth.uid</code> by default) are evaluated server-side, and every write triggers <code class="font-code-inline text-amber-spark">pg_notify('doc_change')</code>.
+          {{ l('Write JSON documents into any collection. Security rules (', 'Écrivez des documents JSON dans n’importe quelle collection. Les règles de sécurité (') }}<code class="font-code-inline text-amber-spark">owner == auth.uid</code>{{ l(' by default) are evaluated server-side, and every write triggers ', ' par défaut) sont évaluées côté serveur, et chaque écriture déclenche ') }}<code class="font-code-inline text-amber-spark">pg_notify('doc_change')</code>{{ l('.', '.') }}
         </p>
         <div class="overflow-hidden rounded bg-code-surface shadow-sm">
           <div class="font-code-inline text-body-sm flex items-center justify-between bg-surface-container-lowest px-space-md py-2 text-text-muted">
@@ -554,7 +556,7 @@ const archCards = [
               :class="copiedKey === 'insert' ? 'text-amber-spark' : ''"
               @click="copySnippet('insert')"
             >
-              <span class="font-label-caps text-label-caps">{{ copiedKey === 'insert' ? 'Copied!' : 'Copy' }}</span>
+              <span class="font-label-caps text-label-caps">{{ copiedKey === 'insert' ? l('Copied!', 'Copié !') : l('Copy', 'Copier') }}</span>
             </button>
           </div>
           <!-- eslint-disable-next-line vue/no-v-html — highlighted code snippet -->
@@ -567,7 +569,7 @@ const archCards = [
         <div class="mb-space-sm flex items-center justify-between">
           <div class="flex items-center gap-space-sm">
             <span class="font-code-inline text-code-inline flex h-6 w-6 items-center justify-center rounded bg-primary-container font-bold text-on-primary-container">4</span>
-            <h3 class="font-headline-sm text-headline-sm text-text-primary">Real-Time Streaming Listener</h3>
+            <h3 class="font-headline-sm text-headline-sm text-text-primary">{{ l('Real-Time Streaming Listener', 'Écoute en streaming temps réel') }}</h3>
           </div>
           <span class="font-label-caps text-label-caps inline-flex items-center gap-1.5 rounded bg-surface-container px-2 py-0.5 text-amber-spark">
             <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-spark" />
@@ -575,7 +577,7 @@ const archCards = [
           </span>
         </div>
         <p class="font-body-md text-body-md mb-space-sm text-on-surface-variant">
-          Open <code class="font-code-inline text-amber-spark">/v1/realtime?token=&lt;JWT&gt;</code> and subscribe to any collection or private conversation (<code class="font-code-inline text-amber-spark">conv:{id}</code>). Changes fan out strictly inside your project.
+          {{ l('Open ', 'Ouvrez ') }}<code class="font-code-inline text-amber-spark">/v1/realtime?token=&lt;JWT&gt;</code>{{ l(' and subscribe to any collection or private conversation (', ' et abonnez-vous à n’importe quelle collection ou conversation privée (') }}<code class="font-code-inline text-amber-spark">conv:{id}</code>{{ l('). Changes fan out strictly inside your project.', '). Les changements se propagent strictement à l’intérieur de votre projet.') }}
         </p>
         <div class="overflow-hidden rounded bg-code-surface shadow-sm">
           <div class="font-code-inline text-body-sm flex items-center justify-between bg-surface-container-lowest px-space-md py-2 text-text-muted">
@@ -588,7 +590,7 @@ const archCards = [
               :class="copiedKey === 'sub' ? 'text-amber-spark' : ''"
               @click="copySnippet('sub')"
             >
-              <span class="font-label-caps text-label-caps">{{ copiedKey === 'sub' ? 'Copied!' : 'Copy' }}</span>
+              <span class="font-label-caps text-label-caps">{{ copiedKey === 'sub' ? l('Copied!', 'Copié !') : l('Copy', 'Copier') }}</span>
             </button>
           </div>
           <!-- eslint-disable-next-line vue/no-v-html — highlighted code snippet -->
@@ -605,7 +607,7 @@ const archCards = [
             ZERO COLD STARTS • NATIVE ENGINE
           </div>
           <p class="font-body-md text-body-md leading-relaxed text-on-surface-variant">
-            Corten runs as a single compiled native binary with a dedicated PostgreSQL <code class="font-code-inline text-amber-spark">LISTEN/NOTIFY</code> connection and automatic reconnect. Explore a complete browser example in <a href="https://github.com/yannick20/corten-backend/tree/main/examples/todo-app" target="_blank" rel="noopener noreferrer" class="text-amber-spark underline underline-offset-4">examples/todo-app</a>.
+            {{ l('Corten runs as a single compiled native binary with a dedicated PostgreSQL ', 'Corten s’exécute comme un unique binaire natif compilé avec une connexion PostgreSQL ') }}<code class="font-code-inline text-amber-spark">LISTEN/NOTIFY</code>{{ l(' connection and automatic reconnect. Explore a complete browser example in ', ' dédiée et une reconnexion automatique. Explorez un exemple complet pour le navigateur dans ') }}<a href="https://github.com/yannick20/corten-backend/tree/main/examples/todo-app" target="_blank" rel="noopener noreferrer" class="text-amber-spark underline underline-offset-4">examples/todo-app</a>{{ l('.', '.') }}
           </p>
         </div>
       </div>
@@ -614,8 +616,8 @@ const archCards = [
     <!-- Architecture & Core Concepts -->
     <section id="engine-architecture" class="mb-space-2xl scroll-mt-24">
       <div class="mb-space-lg">
-        <div class="font-label-caps text-label-caps mb-1 uppercase text-amber-spark">Structural Guarantees</div>
-        <h2 class="font-headline-md text-headline-md text-text-primary">Engine Architecture</h2>
+        <div class="font-label-caps text-label-caps mb-1 uppercase text-amber-spark">{{ l('Structural Guarantees', 'Garanties structurelles') }}</div>
+        <h2 class="font-headline-md text-headline-md text-text-primary">{{ l('Engine Architecture', 'Architecture du moteur') }}</h2>
       </div>
       <div class="grid grid-cols-1 gap-space-md md:grid-cols-3">
         <div v-for="c in archCards" :key="c.title" class="flex flex-col justify-between rounded bg-surface-container-low p-space-md transition-colors hover:bg-surface-container">
@@ -638,9 +640,9 @@ const archCards = [
     <section id="live-playground" class="mb-space-2xl scroll-mt-24 overflow-hidden rounded bg-surface-container-low">
       <div class="flex flex-col justify-between gap-space-md border-b border-surface-container-high/40 p-space-md md:flex-row md:items-center lg:p-space-lg">
         <div>
-          <div class="font-label-caps text-label-caps mb-1 uppercase text-amber-spark">Interactive Diagnostic</div>
-          <h2 class="font-headline-md text-headline-md text-text-primary">Live Connection Playground</h2>
-          <p class="font-body-sm text-body-sm text-on-surface-variant">Ping your local corten-server instance (<code class="font-code-inline text-amber-spark">http://localhost:8080/healthz</code>) directly from the browser.</p>
+          <div class="font-label-caps text-label-caps mb-1 uppercase text-amber-spark">{{ l('Interactive Diagnostic', 'Diagnostic interactif') }}</div>
+          <h2 class="font-headline-md text-headline-md text-text-primary">{{ l('Live Connection Playground', 'Test de connexion en direct') }}</h2>
+          <p class="font-body-sm text-body-sm text-on-surface-variant">{{ l('Ping your local corten-server instance (', 'Envoyez un ping à votre instance corten-server locale (') }}<code class="font-code-inline text-amber-spark">http://localhost:8080/healthz</code>{{ l(') directly from the browser.', ') directement depuis le navigateur.') }}</p>
         </div>
         <button
           class="font-label-md text-label-md inline-flex cursor-pointer items-center gap-2 rounded bg-primary-container px-space-md py-2 font-semibold text-on-primary-container transition-all hover:bg-rust-light"
@@ -648,7 +650,7 @@ const archCards = [
           @click="runPingTest"
         >
           <span class="font-code-inline text-[18px]" :class="pingState === 'running' ? 'animate-spin' : ''">◍</span>
-          <span>{{ pingState === 'running' ? 'Pinging…' : 'Test Connection' }}</span>
+          <span>{{ pingState === 'running' ? l('Pinging…', 'Test en cours…') : l('Test Connection', 'Tester la connexion') }}</span>
         </button>
       </div>
 
@@ -656,7 +658,7 @@ const archCards = [
         <!-- Parameters -->
         <div class="flex flex-col justify-between border-b border-surface-container-high/40 p-space-md lg:col-span-5 lg:border-b-0 lg:border-r">
           <div class="space-y-space-sm">
-            <div class="font-label-caps text-label-caps uppercase text-text-muted">Connection Parameters</div>
+            <div class="font-label-caps text-label-caps uppercase text-text-muted">{{ l('Connection Parameters', 'Paramètres de connexion') }}</div>
             <div class="font-code-inline space-y-1 rounded bg-surface-container-lowest p-space-xs text-[12px] text-on-surface-variant">
               <div class="flex justify-between">
                 <span class="text-text-muted">HEALTHZ:</span>
@@ -678,11 +680,11 @@ const archCards = [
           </div>
           <div class="mt-space-md grid grid-cols-2 gap-space-xs">
             <div class="rounded bg-surface-container-lowest p-space-xs text-center">
-              <div class="font-label-caps text-[10px] text-text-muted">ROUND-TRIP</div>
+              <div class="font-label-caps text-[10px] text-text-muted">{{ l('ROUND-TRIP', 'ALLER-RETOUR') }}</div>
               <div class="font-headline-sm text-headline-sm font-bold text-amber-spark">{{ metricPing }}</div>
             </div>
             <div class="rounded bg-surface-container-lowest p-space-xs text-center">
-              <div class="font-label-caps text-[10px] text-text-muted">RESPONSE</div>
+              <div class="font-label-caps text-[10px] text-text-muted">{{ l('RESPONSE', 'RÉPONSE') }}</div>
               <div class="font-headline-sm text-headline-sm font-bold text-rust-light">{{ metricStatus }}</div>
             </div>
           </div>
@@ -705,7 +707,7 @@ const archCards = [
             </div>
           </div>
           <div class="flex items-center justify-between pt-2 text-[11px] text-text-muted">
-            <span>Status: <span :class="connStatusClass">{{ connStatus }}</span></span>
+            <span>{{ l('Status:', 'Statut :') }} <span :class="connStatusClass">{{ connStatus }}</span></span>
             <span class="text-steel-accent">corten-server • v1</span>
           </div>
         </div>
@@ -717,26 +719,26 @@ const archCards = [
       <div class="mb-space-lg grid grid-cols-1 gap-space-md md:grid-cols-2">
         <NuxtLink to="/docs/auth" class="group flex flex-col justify-between rounded bg-surface-container-low p-space-md transition-all hover:bg-surface-container">
           <div>
-            <div class="font-label-caps text-label-caps mb-1 uppercase text-text-muted">Core Security</div>
+            <div class="font-label-caps text-label-caps mb-1 uppercase text-text-muted">{{ l('Core Security', 'Sécurité fondamentale') }}</div>
             <h4 class="font-headline-sm text-headline-sm mb-space-xs flex items-center gap-1 text-text-primary transition-colors group-hover:text-amber-spark">
-              Authentication &amp; Security Rules
+              {{ l('Authentication & Security Rules', 'Authentification et règles de sécurité') }}
               <span class="transition-transform group-hover:translate-x-1">→</span>
             </h4>
             <p class="font-body-sm text-body-sm text-on-surface-variant">
-              Configure Argon2id email/password, rotating refresh tokens, Google/Apple/GitHub OAuth, and declarative collection security rules.
+              {{ l('Configure Argon2id email/password, rotating refresh tokens, Google/Apple/GitHub OAuth, and declarative collection security rules.', 'Configurez Argon2id e-mail/mot de passe, les refresh tokens rotatifs, l’OAuth Google/Apple/GitHub et les règles de sécurité déclaratives des collections.') }}
             </p>
           </div>
           <div class="font-label-caps text-label-caps mt-space-md font-semibold text-amber-spark">EXPLORE AUTH GUIDE →</div>
         </NuxtLink>
         <NuxtLink to="/docs/editions" class="group flex flex-col justify-between rounded bg-surface-container-low p-space-md transition-all hover:bg-surface-container">
           <div>
-            <div class="font-label-caps text-label-caps mb-1 uppercase text-text-muted">Infrastructure</div>
+            <div class="font-label-caps text-label-caps mb-1 uppercase text-text-muted">{{ l('Infrastructure', 'Infrastructure') }}</div>
             <h4 class="font-headline-sm text-headline-sm mb-space-xs flex items-center gap-1 text-text-primary transition-colors group-hover:text-amber-spark">
-              Self-Hosting &amp; Editions
+              {{ l('Self-Hosting & Editions', 'Auto-hébergement et éditions') }}
               <span class="transition-transform group-hover:translate-x-1">→</span>
             </h4>
             <p class="font-body-sm text-body-sm text-on-surface-variant">
-              Deploy the standalone Community edition with Docker Compose, or compare Community vs Cloud/Enterprise features.
+              {{ l('Deploy the standalone Community edition with Docker Compose, or compare Community vs Cloud/Enterprise features.', 'Déployez l’édition Community autonome avec Docker Compose, ou comparez les fonctionnalités Community vs Cloud/Enterprise.') }}
             </p>
           </div>
           <div class="font-label-caps text-label-caps mt-space-md font-semibold text-rust-light">VIEW DEPLOY RECIPES →</div>
@@ -748,22 +750,22 @@ const archCards = [
         <div class="flex items-center gap-space-sm">
           <span class="font-code-inline text-[22px] text-text-muted">?</span>
           <div>
-            <span class="font-body-md text-body-md font-medium text-text-primary">Was this guide helpful?</span>
-            <p class="font-body-sm text-body-sm text-text-muted">Help us hone Corten documentation for the community.</p>
+            <span class="font-body-md text-body-md font-medium text-text-primary">{{ l('Was this guide helpful?', 'Ce guide vous a-t-il été utile ?') }}</span>
+            <p class="font-body-sm text-body-sm text-text-muted">{{ l('Help us hone Corten documentation for the community.', 'Aidez-nous à affiner la documentation Corten pour la communauté.') }}</p>
           </div>
         </div>
         <div v-if="feedbackGiven" class="font-label-md text-label-md flex items-center gap-1.5 text-amber-spark">
-          <span>✓</span> Thank you for your feedback!
+          <span>✓</span> {{ l('Thank you for your feedback!', 'Merci pour votre retour !') }}
         </div>
         <div v-else class="flex items-center gap-space-xs">
           <button class="font-label-md text-label-md flex cursor-pointer items-center gap-1.5 rounded bg-surface-container px-3 py-1.5 text-on-surface transition-colors hover:bg-surface-container-high" @click="feedbackGiven = true">
-            <span class="text-amber-spark">👍</span> Yes
+            <span class="text-amber-spark">👍</span> {{ l('Yes', 'Oui') }}
           </button>
           <button class="font-label-md text-label-md flex cursor-pointer items-center gap-1.5 rounded bg-surface-container px-3 py-1.5 text-on-surface transition-colors hover:bg-surface-container-high" @click="feedbackGiven = true">
-            <span class="text-text-muted">👎</span> No
+            <span class="text-text-muted">👎</span> {{ l('No', 'Non') }}
           </button>
           <a href="https://github.com/yannick20/corten-site/blob/main/app/pages/docs/index.vue" target="_blank" rel="noopener noreferrer" class="font-label-md text-label-md ml-space-sm flex items-center gap-1 text-rust-light transition-colors hover:text-amber-spark">
-            <span class="font-code-inline text-[16px]">✎</span> Edit page on GitHub
+            <span class="font-code-inline text-[16px]">✎</span> {{ l('Edit page on GitHub', 'Modifier cette page sur GitHub') }}
           </a>
         </div>
       </div>
