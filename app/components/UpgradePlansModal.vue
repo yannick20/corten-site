@@ -106,6 +106,7 @@ const networksSearch = ref('')
 const networksPage = ref(1)
 const networksCount = ref(0)
 const networksLoading = ref(false)
+const networksError = ref<string | null>(null)
 const selectedNetwork = ref<ProviderNetwork | null>(null)
 
 const filteredNetworks = computed(() => {
@@ -168,6 +169,7 @@ async function loadCountries() {
 async function loadNetworks() {
   if (!selectedCountry.value) return
   networksLoading.value = true
+  networksError.value = null
   try {
     const res = await authedFetch(
       `${apiBase.value}/console/billing/networks?country=${encodeURIComponent(
@@ -178,9 +180,18 @@ async function loadNetworks() {
       const body = (await res.json()) as { data?: { results?: ProviderNetwork[]; count?: number } }
       networks.value = body?.data?.results ?? []
       networksCount.value = body?.data?.count ?? 0
+    } else {
+      // Erreur visible (ex. clé provider invalide/absente) — pas un simple
+      // "aucun réseau", sinon le problème passe inaperçu.
+      const b = (await res.json().catch(() => null)) as { message?: string } | null
+      networksError.value =
+        b?.message ?? `HTTP ${res.status}`
     }
   } catch {
-    /* silencieux */
+    networksError.value = l(
+      'Cannot reach Corten server.',
+      'Impossible de joindre le serveur Corten.',
+    )
   } finally {
     networksLoading.value = false
   }
@@ -523,6 +534,7 @@ watch(
           :placeholder="l('MTN, Moov, Orange…', 'MTN, Moov, Orange…')"
           class="mb-3 w-full rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
         >
+        <div v-if="networksError" class="rounded bg-error-container/50 px-3 py-2 font-body-sm text-body-sm text-error">{{ networksError }}</div>
         <div v-if="networksLoading" class="py-6 text-center font-body-sm text-body-sm text-text-muted">…</div>
         <div v-else-if="!filteredNetworks.length" class="py-6 text-center font-body-sm text-body-sm text-text-muted">
           {{ l('No network found for this country.', 'Aucun réseau trouvé pour ce pays.') }}
