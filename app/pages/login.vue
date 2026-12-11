@@ -160,6 +160,10 @@ async function logoutConsole() {
 }
 
 const turnstileToken = ref('')
+// Captcha : bouton désactivé tant que le widget n'a pas produit de token
+// (uniquement quand la protection est activée côté déploiement).
+const turnstileSiteKey = useRuntimeConfig().public.turnstileSiteKey as string | undefined
+const captchaOk = computed(() => !turnstileSiteKey || !!turnstileToken.value)
 
 async function submitLogin() {
   errorMsg.value = null
@@ -489,17 +493,17 @@ async function submitLogin() {
             </label>
           </div>
 
+          <TurnstileWidget v-model="turnstileToken" class="mb-3" />
+
           <button
             type="submit"
-            :disabled="submitting"
+            :disabled="submitting || !captchaOk"
             class="mt-2 flex w-full items-center justify-center gap-space-sm rounded-lg bg-gradient-to-r from-rust-core via-rust-light to-rust-deep px-space-md py-2.5 font-headline-sm text-headline-sm text-white shadow-lg shadow-rust-core/20 transition-all hover:brightness-110 active:scale-[0.99]"
           >
             <svg v-if="submitting" class="animate-spin -ml-1 mr-2 inline-block h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
               <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
             </svg>
-    <TurnstileWidget v-model="turnstileToken" class="mb-3" />
-
             <span>{{ submitting ? l('Authenticating Session...', 'Authentification de la session...') : l('Sign In to Console', 'Se connecter à la console') }}</span>
             <span v-if="!submitting" class="font-code-inline text-[18px]">→</span>
           </button>

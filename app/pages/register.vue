@@ -81,6 +81,10 @@ function oauthSignup(provider: 'GitHub' | 'Google') {
 }
 
 const turnstileToken = ref('')
+// Captcha : bouton désactivé tant que le widget n'a pas produit de token
+// (uniquement quand la protection est activée côté déploiement).
+const turnstileSiteKey = useRuntimeConfig().public.turnstileSiteKey as string | undefined
+const captchaOk = computed(() => !turnstileSiteKey || !!turnstileToken.value)
 
 async function submitRegister() {
   errorMsg.value = null
@@ -416,7 +420,7 @@ async function submitRegister() {
 
             <button
               type="submit"
-              :disabled="submitting"
+              :disabled="submitting || !captchaOk"
               class="mt-2 flex w-full cursor-pointer items-center justify-center gap-space-sm rounded-lg bg-gradient-to-r from-rust-core via-rust-light to-rust-deep px-space-md py-2.5 font-headline-sm text-headline-sm text-white shadow-lg shadow-rust-core/20 transition-all hover:brightness-110 active:scale-[0.99] disabled:opacity-60"
             >
               <svg v-if="submitting" class="-ml-1 mr-2 inline-block h-4 w-4 animate-spin text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
