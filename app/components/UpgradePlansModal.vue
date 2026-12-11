@@ -84,6 +84,22 @@ const filteredCountries = computed(() => {
   )
 })
 
+// Pagination : 12 pays par page (barre de recherche → retour page 1).
+const COUNTRIES_PER_PAGE = 12
+const countriesPage = ref(1)
+const countriesPages = computed(() =>
+  Math.max(1, Math.ceil(filteredCountries.value.length / COUNTRIES_PER_PAGE)),
+)
+const paginatedCountries = computed(() =>
+  filteredCountries.value.slice(
+    (countriesPage.value - 1) * COUNTRIES_PER_PAGE,
+    countriesPage.value * COUNTRIES_PER_PAGE,
+  ),
+)
+watch([countrySearch, countriesPages], () => {
+  if (countriesPage.value > countriesPages.value) countriesPage.value = countriesPages.value
+})
+
 // Étape 3 : réseaux (paginés, filtrés par le pays sélectionné)
 const networks = ref<ProviderNetwork[]>([])
 const networksSearch = ref('')
@@ -435,6 +451,7 @@ watch(
         </label>
         <input
           v-model="countrySearch"
+          @input="countriesPage = 1"
           type="search"
           :placeholder="l('Bénin, Côte d’Ivoire, Togo…', 'Bénin, Côte d’Ivoire, Togo…')"
           class="mb-3 w-full rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary focus:border-rust-core focus:outline-none"
@@ -445,7 +462,7 @@ watch(
         </div>
         <div v-else class="grid max-h-72 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
           <button
-            v-for="c in filteredCountries"
+            v-for="c in paginatedCountries"
             :key="c.id"
             type="button"
             class="flex cursor-pointer items-center justify-between rounded-lg border border-steel-accent bg-code-surface px-3 py-2 font-body-sm text-body-sm text-text-primary transition-colors hover:border-rust-core"
@@ -454,6 +471,28 @@ watch(
             <span class="truncate">{{ c.name }}</span>
             <span class="ml-1 font-code-inline text-[10px] text-text-muted">{{ c.iso_code }}</span>
           </button>
+        </div>
+
+        <!-- Pagination : 12 pays par page -->
+        <div
+          v-if="countriesPages > 1"
+          class="mt-3 flex items-center justify-center gap-2"
+        >
+          <button
+            type="button"
+            class="cursor-pointer rounded-lg border border-steel-accent px-2.5 py-1 font-label-sm text-label-sm text-text-muted transition-colors hover:text-text-primary disabled:opacity-40"
+            :disabled="countriesPage <= 1"
+            @click="countriesPage--"
+          >←</button>
+          <span class="font-label-sm text-label-sm text-text-muted">
+            {{ countriesPage }} / {{ countriesPages }}
+          </span>
+          <button
+            type="button"
+            class="cursor-pointer rounded-lg border border-steel-accent px-2.5 py-1 font-label-sm text-label-sm text-text-muted transition-colors hover:text-text-primary disabled:opacity-40"
+            :disabled="countriesPage >= countriesPages"
+            @click="countriesPage++"
+          >→</button>
         </div>
         <button
           type="button"
