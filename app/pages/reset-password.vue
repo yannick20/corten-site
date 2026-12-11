@@ -82,10 +82,16 @@ async function requestReset() {
       headers.Authorization = `Bearer ${apiKey.value.trim()}`
     }
 
+const forgotTurnstileToken = ref('')
+const resetTurnstileToken = ref('')
+
     const res = await fetch(`${apiBase.value}/v1/auth/forgot`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ email: trimmedEmail }),
+      body: JSON.stringify({
+        turnstile_token: forgotTurnstileToken.value || undefined,
+        email: trimmedEmail,
+      }),
     })
 
     if (res.ok || res.status === 204) {
@@ -151,6 +157,7 @@ async function submitNewPassword() {
       method: 'POST',
       headers,
       body: JSON.stringify({
+        turnstile_token: resetTurnstileToken.value || undefined,
         token: tok,
         new_password: newPassword.value,
       }),
@@ -306,7 +313,9 @@ async function submitNewPassword() {
               >
             </div>
 
-            <button
+                        <TurnstileWidget v-model="forgotTurnstileToken" class="mb-3" />
+
+<button
               type="submit"
               :disabled="submitting"
               class="mt-1 flex w-full cursor-pointer items-center justify-center gap-space-sm rounded-lg bg-gradient-to-r from-rust-core via-rust-light to-rust-deep px-space-md py-2.5 font-headline-sm text-headline-sm text-white shadow-lg shadow-rust-core/20 transition-all hover:brightness-110 active:scale-[0.99] disabled:opacity-60"
@@ -439,7 +448,9 @@ async function submitNewPassword() {
               </div>
             </div>
 
-            <button
+                        <TurnstileWidget v-model="resetTurnstileToken" class="mb-3" />
+
+<button
               type="submit"
               :disabled="submitting"
               class="mt-1 flex w-full cursor-pointer items-center justify-center gap-space-sm rounded-lg bg-gradient-to-r from-rust-core via-rust-light to-rust-deep px-space-md py-2.5 font-headline-sm text-headline-sm text-white shadow-lg shadow-rust-core/20 transition-all hover:brightness-110 active:scale-[0.99] disabled:opacity-60"
