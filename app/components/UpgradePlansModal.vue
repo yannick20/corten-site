@@ -473,10 +473,10 @@ watch(
           </button>
         </div>
 
-        <!-- Pagination : 12 pays par page -->
+        <!-- Pagination : 12 pays par page — toutes les pages affichées -->
         <div
           v-if="countriesPages > 1"
-          class="mt-3 flex items-center justify-center gap-2"
+          class="mt-3 flex flex-wrap items-center justify-center gap-1.5"
         >
           <button
             type="button"
@@ -484,9 +484,16 @@ watch(
             :disabled="countriesPage <= 1"
             @click="countriesPage--"
           >←</button>
-          <span class="font-label-sm text-label-sm text-text-muted">
-            {{ countriesPage }} / {{ countriesPages }}
-          </span>
+          <button
+            v-for="pnb in countriesPages"
+            :key="pnb"
+            type="button"
+            class="cursor-pointer rounded-lg px-2.5 py-1 font-label-sm text-label-sm font-semibold transition-colors"
+            :class="countriesPage === pnb
+              ? 'bg-rust-core text-on-primary-container'
+              : 'border border-steel-accent bg-code-surface text-text-muted hover:text-text-primary'"
+            @click="countriesPage = pnb"
+          >{{ pnb }}</button>
           <button
             type="button"
             class="cursor-pointer rounded-lg border border-steel-accent px-2.5 py-1 font-label-sm text-label-sm text-text-muted transition-colors hover:text-text-primary disabled:opacity-40"
