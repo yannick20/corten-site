@@ -80,6 +80,8 @@ function oauthSignup(provider: 'GitHub' | 'Google') {
   )
 }
 
+const turnstileToken = ref('')
+
 async function submitRegister() {
   errorMsg.value = null
   const trimmedEmail = email.value.trim()
@@ -117,6 +119,7 @@ async function submitRegister() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        turnstile_token: turnstileToken.value || undefined,
         email: trimmedEmail,
         password: password.value,
         name: trimmedName || null,
@@ -408,6 +411,8 @@ async function submitRegister() {
                 <NuxtLink to="/privacy" class="text-amber-spark hover:underline">{{ l('Privacy Policy', 'Politique de confidentialité') }}</NuxtLink>.
               </label>
             </div>
+
+            <TurnstileWidget v-model="turnstileToken" class="mb-3" />
 
             <button
               type="submit"
