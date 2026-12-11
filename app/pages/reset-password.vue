@@ -83,6 +83,9 @@ async function requestReset() {
     }
 
 const forgotTurnstileToken = ref('')
+const turnstileSiteKey = useRuntimeConfig().public.turnstileSiteKey as string | undefined
+const forgotCaptchaOk = computed(() => !turnstileSiteKey || !!forgotTurnstileToken.value)
+const resetCaptchaOk = computed(() => !turnstileSiteKey || !!resetTurnstileToken.value)
 const resetTurnstileToken = ref('')
 
     const res = await fetch(`${apiBase.value}/v1/auth/forgot`, {
@@ -317,7 +320,7 @@ async function submitNewPassword() {
 
 <button
               type="submit"
-              :disabled="submitting"
+              :disabled="submitting || !forgotCaptchaOk"
               class="mt-1 flex w-full cursor-pointer items-center justify-center gap-space-sm rounded-lg bg-gradient-to-r from-rust-core via-rust-light to-rust-deep px-space-md py-2.5 font-headline-sm text-headline-sm text-white shadow-lg shadow-rust-core/20 transition-all hover:brightness-110 active:scale-[0.99] disabled:opacity-60"
             >
               <span>{{ submitting ? l('Sending Reset Link…', 'Envoi en cours…') : l('Send Reset Link', 'Envoyer le lien') }}</span>
@@ -452,7 +455,7 @@ async function submitNewPassword() {
 
 <button
               type="submit"
-              :disabled="submitting"
+              :disabled="submitting || !resetCaptchaOk"
               class="mt-1 flex w-full cursor-pointer items-center justify-center gap-space-sm rounded-lg bg-gradient-to-r from-rust-core via-rust-light to-rust-deep px-space-md py-2.5 font-headline-sm text-headline-sm text-white shadow-lg shadow-rust-core/20 transition-all hover:brightness-110 active:scale-[0.99] disabled:opacity-60"
             >
               <span>{{ submitting ? l('Updating Password…', 'Mise à jour…') : l('Update Password', 'Mettre à jour le mot de passe') }}</span>
