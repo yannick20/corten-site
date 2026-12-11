@@ -449,12 +449,12 @@ async function submitLogin() {
             </div>
           </div>
 
-          <!-- Password strength indicator (live) -->
-          <div class="flex flex-col gap-1.5 pb-1 pt-0.5">
+          <!-- Password strength indicator (live) — masqué quand le champ est vide -->
+          <div v-if="password" class="flex flex-col gap-1.5 pb-1 pt-0.5">
             <div class="font-label-caps flex items-center justify-between text-[10px] uppercase tracking-wider">
               <div class="flex items-center gap-1.5">
-                <span class="h-1.5 w-1.5 rounded-full" :class="[strength.dot, password ? 'animate-pulse' : '']" />
-                <span class="font-semibold" :class="password ? 'text-amber-spark' : 'text-text-muted'">{{ strength.label }}</span>
+                <span class="h-1.5 w-1.5 rounded-full" :class="[strength.dot, 'animate-pulse']" />
+                <span class="font-semibold text-amber-spark">{{ strength.label }}</span>
                 <span class="text-text-muted">•</span>
                 <span class="font-code-inline lowercase text-text-muted">{{ entropyBits }}-{{ l('bit entropy', 'bits d’entropie') }}</span>
               </div>
@@ -468,7 +468,7 @@ async function submitLogin() {
                 :class="i < strength.bars ? `${barClass} shadow-sm` : 'bg-steel-accent/40'"
               />
             </div>
-            <div class="font-code-inline flex items-center justify-between pt-0.5 text-[11px] text-text-muted">
+            <div v-if="password" class="font-code-inline flex items-center justify-between pt-0.5 text-[11px] text-text-muted">
               <span class="flex items-center gap-1 transition-colors" :class="hasMinLength ? 'text-amber-spark' : 'text-text-muted/70'">
                 <span>{{ hasMinLength ? '✓' : '—' }}</span>{{ l('≥12 chars', '≥12 caractères') }}
               </span>
