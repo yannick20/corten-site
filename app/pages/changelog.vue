@@ -35,11 +35,43 @@ const filters = computed(() => [
 
 const releases = computed<ReleaseEntry[]>(() => [
   {
+    id: 'v1-7-0',
+    version: 'v1.7.0',
+    date: l('Dec 11, 2026', '11 déc. 2026'),
+    shortDate: l('Dec 11', '11 déc.'),
+    latest: true,
+    badge: l('BILLING + SECURITY', 'FACTURATION + SÉCURITÉ'),
+    categories: ['engine', 'security', 'console'],
+    title: l('Mobile Money billing (SoftPay), subscription wizard, Turnstile captcha, fully bilingual docs', 'Facturation Mobile Money (SoftPay), wizard de souscription, captcha Turnstile, docs FR complète'),
+    items: [
+      {
+        type: 'NEW',
+        text: l('Mobile Money subscriptions via SoftPay: the developer picks a plan, country (202 supported) and Mobile Money network in the console wizard, validates a USSD push on their phone — the subscription activates automatically on provider confirmation (webhook with shared secret). Monthly and yearly (−20%) cycles supported, with per-developer payment history.', 'Abonnements Mobile Money via SoftPay : le développeur choisit un plan, un pays (202 supportés) et un réseau Mobile Money dans le wizard console, valide un push USSD sur son téléphone — l\'abonnement s\'active automatiquement à la confirmation du provider (webhook à secret partagé). Cycles mensuel et annuel (−20%) supportés, avec historique de paiements par développeur.'),
+      },
+      {
+        type: 'SECURITY',
+        text: l('Cloudflare Turnstile captcha on login, signup and password reset — server-side siteverify, dark-themed widget with FR/EN, submit buttons disabled until the challenge is solved. Disabled by default when no keys are configured (dev/self-hosted unchanged).', 'Captcha Cloudflare Turnstile sur login, signup et réinitialisation de mot de passe — siteverify côté serveur, widget thème sombre et FR/EN, boutons Submit désactivés tant que le challenge n\'est pas résolu. Désactivé par défaut sans clés configurées (dev/self-hosted inchangés).'),
+      },
+      {
+        type: 'NEW',
+        text: l('Storage image transformations: opt-in unencrypted uploads (public assets) unlock server-side resize — Lanczos3, WebP/JPEG/PNG output, per-variant bucket cache, same access guard as download.', 'Transformations d’images du Storage : uploads opt-in non chiffrés (assets publics) débloquent le redimensionnement serveur — Lanczos3, sortie WebP/JPEG/PNG, cache par variant dans le bucket, même garde d’accès que le download.'),
+      },
+      {
+        type: 'IMPROVED',
+        text: l('Developer documentation fully bilingual (EN/FR) across all 12 pages, with reactive table of contents and language toggle.', 'Documentation développeur entièrement bilingue (EN/FR) sur les 12 pages, sommaire réactif et bascule de langue.'),
+      },
+      {
+        type: 'IMPROVED',
+        text: l('Console Billing page uses the shared “Choose Your Plan” wizard (plan → country → network → details → summary → payment) with paginated country list (12/page), network search and payment history.', 'Page console Billing utilise le wizard partagé « Choose Your Plan » (plan → pays → réseau → coordonnées → résumé → paiement), liste des pays paginée (12/page), recherche de réseau et historique de paiements.'),
+      },
+    ],
+    command: 'docker compose pull && docker compose up -d',
+  },
+  {
     id: 'v1-6-1',
     version: 'v1.6.1',
     date: l('Dec 10, 2026', '10 déc. 2026'),
     shortDate: l('Dec 10', '10 déc.'),
-    latest: true,
     badge: l('STORAGE', 'STORAGE'),
     categories: ['engine', 'security'],
     title: l('Storage: opt-in encryption + server-side image transformations (resize/WebP)', 'Storage : chiffrement opt-in + transformations d’images côté serveur (resize/WebP)'),
