@@ -12,6 +12,7 @@ const {
   activeProject,
   usageRequestsPercent,
   health,
+  checkHealth,
   kyc,
   kycLoaded,
   kycStatus,
@@ -27,18 +28,33 @@ const {
 
 // Détection de coupure réseau : quand le serveur est injoignable, un
 // overlay « Network error » remplace le contenu console jusqu'au retour.
-const networkDown = computed(() => isAuthenticated.value && !health.ok)
+const networkDown = computed(() => isAuthenticated.value && !health.value.ok)
 // Même sans session : une page console a besoin de l'API pour se rendre utile.
-const apiUnreachable = computed(() => !health.ok)
+const apiUnreachable = computed(() => !health.value.ok)
 let networkProbe: ReturnType<typeof setInterval> | null = null
+
+// Sonde de récupération : tant que le serveur est injoignable, on re-sonde
+// /healthz toutes les 5 s et on retire l'overlay dès qu'il répond.
+function startNetworkProbe() {
+  if (!networkProbe) {
+    networkProbe = setInterval(async () => {
+      await checkHealth()
+      if (health.value.ok) {
+        clearInterval(networkProbe!)
+        networkProbe = null
+      }
+    }, 5000)
+  }
+}
+
 watch(networkDown, (down) => {
-  if (down && !networkProbe) {
-    networkProbe = setInterval(() => checkHealth(), 5000)
-  } else if (!down && networkProbe) {
-    clearInterval(networkProbe)
+  if (down) startNetworkProbe()
+  else {
+    clearInterval(networkProbe!)
     networkProbe = null
   }
-})
+}, { immediate: true })
+
 onBeforeUnmount(() => {
   if (networkProbe) clearInterval(networkProbe)
 })
