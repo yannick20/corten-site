@@ -25,6 +25,24 @@ const {
   upgradeModalOpen,
 } = useConsole()
 
+// Détection de coupure réseau : quand le serveur est injoignable, un
+// overlay « Network error » remplace le contenu console jusqu'au retour.
+const networkDown = computed(() => isAuthenticated.value && !health.ok)
+// Même sans session : une page console a besoin de l'API pour se rendre utile.
+const apiUnreachable = computed(() => !health.ok)
+let networkProbe: ReturnType<typeof setInterval> | null = null
+watch(networkDown, (down) => {
+  if (down && !networkProbe) {
+    networkProbe = setInterval(() => checkHealth(), 5000)
+  } else if (!down && networkProbe) {
+    clearInterval(networkProbe)
+    networkProbe = null
+  }
+})
+onBeforeUnmount(() => {
+  if (networkProbe) clearInterval(networkProbe)
+})
+
 // Photo de profil dans la topbar — rafraîchie à l'init et à chaque reconnexion.
 watch(() => isAuthenticated.value, (v) => {
   if (v) refreshAvatar()
@@ -143,6 +161,34 @@ watch(
     </Transition>
 
     <!-- Persistent Left Sidebar (240px on desktop, slide-over drawer on mobile) -->
+    <!-- Overlay réseau : serveur injoignable (authentifié ou non) -->
+    <div
+      v-if="apiUnreachable && (isAuthenticated || route.path.startsWith('/console'))"
+      class="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-space-md bg-charcoal-base/95 p-space-lg text-center backdrop-blur-sm"
+    >
+      <span class="font-code-inline text-[48px] text-error">📡</span>
+      <h1 class="font-headline-lg text-headline-lg text-text-primary">
+        {{ l('Network error', 'Erreur réseau') }}
+      </h1>
+      <p class="max-w-md font-body-md text-body-md text-on-surface-variant">
+        {{ l('Check your session or server connection — the Corten API is unreachable.', 'Vérifiez votre session ou la connexion au serveur — l’API Corten est injoignable.') }}
+      </p>
+      <button
+        type="button"
+        class="mt-space-md cursor-pointer rounded-lg bg-primary px-space-lg py-space-xs font-label-md text-label-md text-on-primary transition-opacity hover:opacity-90"
+        @click="checkHealth(); location.reload()"
+      >
+        {{ l('Retry', 'Réessayer') }}
+      </button>
+      <NuxtLink
+        v-if="!isAuthenticated"
+        to="/login"
+        class="rounded-lg border border-steel-accent px-space-lg py-space-xs font-label-md text-label-md text-on-surface-variant transition-colors hover:text-on-surface"
+      >
+        {{ l('Sign in', 'Connexion') }}
+      </NuxtLink>
+    </div>
+
     <aside
       class="fixed left-0 top-0 z-50 flex h-screen w-60 flex-col justify-between border-r border-steel-accent bg-charcoal-base px-3 py-4 transition-transform duration-200 lg:z-40 lg:translate-x-0"
       :class="mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'"
