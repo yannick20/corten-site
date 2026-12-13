@@ -70,6 +70,18 @@ onMounted(async () => {
   if (!siteKey) return // protection désactivée côté déploiement
   await loadScript()
   await renderWidget()
+  // Filet de sécurité : si le challenge n'a pas produit de token après
+  // 7 s (init avortée lors d'une navigation SPA), on force un reset.
+  let retries = 0
+  const retryTimer = setInterval(() => {
+    retries += 1
+    if (props.modelValue || retries > 2) {
+      clearInterval(retryTimer)
+      return
+    }
+    if (widgetId.value !== null) window.turnstile?.reset(widgetId.value)
+  }, 7000)
+  onBeforeUnmount(() => clearInterval(retryTimer))
 })
 
 onBeforeUnmount(() => {
