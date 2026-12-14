@@ -2,7 +2,7 @@
 definePageMeta({ layout: 'console' })
 
 const { l } = useI18n()
-const { usage, activeProject, fetchProjects, upgradeModalOpen } = useConsole()
+const { usage, activeProject, fetchProjects, upgradeModalOpen, apiBase, authedFetch } = useConsole()
 
 // Un projet actif est requis : les quotas/usage sont mesurés PAR projet.
 // Sans projet sélectionné → état vide avec appel à l'action.
@@ -194,16 +194,41 @@ const trafficRows = computed(() => {
 })
 
 // ---------------------------------------------------------------------------
-// Alerte à 80 % (préférence locale — l'endpoint webhook arrive avec les
-// alertes serveur)
+// Alerte à 80 % — serveur : détection dans la consolidation (60s),
+// e-mail au développeur + webhook `quota.alert` signés. La préférence
+// vit en base (projects.quota_alert_enabled) ; localStorage en secours.
 // ---------------------------------------------------------------------------
 const alertEnabled = ref(true)
-onMounted(() => {
+onMounted(async () => {
   alertEnabled.value = localStorage.getItem('corten-quota-alert-80') !== 'false'
+  if (!activeProject.value) return
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/usage/alerts?project=${activeProject.value.id}`)
+    if (res.ok) {
+      const d = (await res.json())?.data
+      if (d && typeof d.enabled === 'boolean') {
+        alertEnabled.value = d.enabled
+        localStorage.setItem('corten-quota-alert-80', String(d.enabled))
+      }
+    }
+  } catch { /* localStorage suffit en secours */ }
 })
-function toggleAlert() {
+async function toggleAlert() {
   alertEnabled.value = !alertEnabled.value
   localStorage.setItem('corten-quota-alert-80', String(alertEnabled.value))
+  const projectId = activeProject.value?.id
+  if (!projectId) return
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/usage/alerts`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ project_id: projectId, enabled: alertEnabled.value }),
+    })
+    if (res.ok) {
+      const d = (await res.json())?.data
+      if (d && typeof d.enabled === 'boolean') alertEnabled.value = d.enabled
+    }
+  } catch { /* l'état local reste cohérent, retry au prochain toggle */ }
 }
 
 // ---------------------------------------------------------------------------

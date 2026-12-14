@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const route = useRoute()
-const { l } = useI18n()
+const { l, locale } = useI18n()
 const {
   isAdminAccount,
   isAuthenticated,
@@ -11,6 +11,7 @@ const {
   projects,
   activeProject,
   usageRequestsPercent,
+  usage,
   health,
   checkHealth,
   kyc,
@@ -24,7 +25,36 @@ const {
   submitKyc,
   logout,
   upgradeModalOpen,
+  apiBase,
+  authedFetch,
 } = useConsole()
+
+// Plan actif du projet courant (abonnement payé, sinon « Free »).
+const projectPlan = ref<string | null>(null)
+async function fetchProjectPlan(projectId?: string | null) {
+  if (!projectId) { projectPlan.value = null; return }
+  try {
+    const res = await authedFetch(`${apiBase.value}/console/billing/subscription?project=${projectId}`)
+    projectPlan.value = res.ok ? ((await res.json())?.data?.plan_code ?? null) : null
+  } catch {
+    /* réseau : garder la dernière valeur connue */
+  }
+}
+const usageQuotaLabel = computed(() => {
+  const reqs = usage.value?.requests ?? 0
+  const max = usage.value?.max_requests ?? 200_000
+  const fmt = (n: number) => n.toLocaleString(locale.value === 'fr' ? 'fr-FR' : 'en-US')
+  return `${fmt(reqs)} / ${fmt(max)} ${l('requests', 'req')}`
+})
+const projectPlanLabel = computed(() => {
+  if (!projectPlan.value || projectPlan.value === 'free') return l('Free Plan', 'Plan Gratuit')
+  const names: Record<string, string> = { pro: 'Pro Plan', business: 'Business Plan', enterprise: 'Enterprise Plan' }
+  const fr: Record<string, string> = { pro: 'Plan Pro', business: 'Plan Business', enterprise: 'Plan Enterprise' }
+  return l(names[projectPlan.value] ?? projectPlan.value, fr[projectPlan.value] ?? projectPlan.value)
+})
+watch(() => activeProject.value?.id, fetchProjectPlan, { immediate: true })
+// Rafraîchir à la fermeture du modal d'upgrade (le paiement vient d'activer un plan)
+watch(upgradeModalOpen, (open) => { if (!open) fetchProjectPlan(activeProject.value?.id) })
 
 // Détection de coupure réseau : quand le serveur est injoignable, un
 // overlay « Network error » remplace le contenu console jusqu'au retour.
@@ -252,7 +282,7 @@ watch(
               <span
                 v-if="activeProject"
                 class="rounded border border-steel-accent bg-charcoal-surface px-1.5 py-0.5 font-label-caps text-[10px] text-text-muted"
-              >Free</span>
+              >{{ projectPlan && projectPlan !== 'free' ? projectPlan.toUpperCase() : l('Free', 'Free') }}</span>
               <span class="font-code-inline text-[12px] text-text-muted">⇅</span>
             </div>
           </button>
@@ -310,21 +340,28 @@ watch(
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-1.5">
             <span class="font-code-inline text-[14px] text-amber-spark">▦</span>
-            <span class="font-label-md text-label-md text-text-primary">{{ l('Free Plan', 'Plan Gratuit') }}</span>
+            <span class="font-label-md text-label-md text-text-primary">{{ projectPlanLabel }}</span>
           </div>
           <span class="font-code-inline text-body-sm font-semibold text-amber-spark">{{ usageRequestsPercent }}%</span>
         </div>
         <div class="h-1.5 w-full overflow-hidden rounded-full border border-steel-accent/50 bg-code-surface">
           <div class="h-full rounded-full bg-rust-core transition-all duration-300" :style="{ width: `${usageRequestsPercent}%` }" />
         </div>
+        <p class="font-code-inline text-[11px] text-text-muted">
+          {{ usageQuotaLabel }}
+        </p>
         <p class="font-body-sm text-body-sm text-text-muted">{{ l('Resets at midnight UTC', 'Réinitialisé à minuit UTC') }}</p>
         <button
+          v-if="!projectPlan || projectPlan === 'free'"
           type="button"
           class="w-full cursor-pointer rounded-lg bg-rust-core px-3 py-1.5 text-center font-label-md text-label-md font-semibold text-on-primary-container transition-colors duration-150 hover:bg-rust-light"
           @click="upgradeModalOpen = true"
         >
           {{ l('Upgrade', 'Passer en Pro') }}
         </button>
+        <p v-else class="text-center font-label-caps text-label-caps text-text-muted">
+          {{ l('Paid plan', 'Plan payé') }} — {{ projectPlan.toUpperCase() }}
+        </p>
       </div>
     </aside>
 
