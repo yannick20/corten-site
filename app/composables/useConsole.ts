@@ -171,9 +171,14 @@ export function useConsole() {
           ? `${apiBase.value}/console/profile/avatar?t=${Date.now()}`
           : null
         isAdminAccount.value = d.is_admin === true
+      } else {
+        // Non-200 (401/403/…) : fail-safe — un compte qu'on ne peut pas
+        // qualifier n'est pas traité comme admin (sinon le `true` d'une
+        // session admin précédente traîne et expédie le dev vers /console/admin).
+        isAdminAccount.value = false
       }
     } catch {
-      /* keep previous */
+      isAdminAccount.value = false
     }
   }
 
@@ -204,6 +209,8 @@ export function useConsole() {
     kycModalOpen.value = false
     revealedKeys.value = {}
     projectsError.value = null
+    avatarUrl.value = null
+    isAdminAccount.value = false
   }
 
   let refreshPromise: Promise<boolean> | null = null
