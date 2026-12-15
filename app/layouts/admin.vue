@@ -52,6 +52,7 @@ const navGroups = computed(() => [
       { to: '/console/admin/inquiries', icon: '📬', label: l('Contact Inquiries', 'Demandes de contact'), exact: true },
       { to: '/console/admin/audit', icon: '🛡', label: l('Audit Log', 'Journal d’audit'), exact: true },
       { to: '/console/admin/settings', icon: '⚙', label: l('Settings', 'Paramètres'), exact: true },
+      { to: '/console/admin/backups', icon: '💾', label: l('Backups', 'Sauvegardes'), exact: true },
     ],
   },
 ])
