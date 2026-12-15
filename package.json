@@ -21,6 +21,9 @@
     "onlyBuiltDependencies": [
       "@corten/sdk",
       "esbuild"
-    ]
+    ],
+    "overrides": {
+      "tar": "^8.0.0"
+    }
   }
 }
