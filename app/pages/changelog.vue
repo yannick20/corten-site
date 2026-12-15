@@ -35,11 +35,43 @@ const filters = computed(() => [
 
 const releases = computed<ReleaseEntry[]>(() => [
   {
+    id: 'v1-8-0',
+    version: 'v1.8.0',
+    date: l('Dec 15, 2026', '15 déc. 2026'),
+    shortDate: l('Dec 15', '15 déc.'),
+    latest: true,
+    badge: l('SHARDS + TEAMS + ALERTS', 'SHARDS + ÉQUIPES + ALERTES'),
+    categories: ['engine', 'console'],
+    title: l('Tenant shard rebalancing, team project assignments, 80% quota alerts, dynamic plan display', 'Rééquilibrage de shards, attribution de projets en équipe, alertes quota 80 %, affichage dynamique du plan'),
+    items: [
+      {
+        type: 'NEW',
+        text: l('Tenant shard rebalancing (V2): admins can move a tenant between project databases with zero downtime — bulk copy → delta ×2 → routing flip → source purge, tracked live (copying/switching/idle) in the admin console. Routing now lives in projects.shard_id (global base) instead of the historical hash placement.', 'Rééquilibrage de shards de tenants (V2) : les admins déplacent un tenant entre bases projet sans downtime — bulk copy → delta ×2 → flip du routage → purge source, suivi en direct (copying/switching/idle) dans la console admin. Le routage vit désormais dans projects.shard_id (base globale) au lieu du placement historique par hash.'),
+      },
+      {
+        type: 'FIX',
+        text: l('Team project assignments now work end-to-end: projects assigned to a member appear in their console project list, and telemetry (usage) accepts assigned members — previously assigned projects were invisible to the invitee.', 'Les attributions de projets en équipe fonctionnent de bout en bout : les projets assignés à un membre apparaissent dans sa liste de projets console, et la télémétrie (usage) accepte les membres assignés — auparavant les projets attribués étaient invisibles pour l’invité.'),
+      },
+      {
+        type: 'NEW',
+        text: l('80% daily quota alerts: when any project crosses 80% of its plan cap, the developer receives an email (SMTP, CORTEN_SMTP_* config — journal mode without) plus a signed quota.alert webhook on the project endpoints. Anti-spam: one notification per project/resource/day, preference per project in Usage & Quotas.', 'Alertes à 80 % du quota quotidien : quand un projet franchit 80 % du plafond de son plan, le développeur reçoit un e-mail (SMTP, config CORTEN_SMTP_* — mode journal sans) plus un webhook signé quota.alert sur les endpoints du projet. Anti-spam : une notification par projet/ressource/jour, préférence par projet dans Usage & Quotas.'),
+      },
+      {
+        type: 'IMPROVED',
+        text: l('Console sidebar shows the real active plan (PRO/Business badge, quota used vs. plan cap — e.g. 0 / 2 000 000 req/day for Pro) instead of a hardcoded “Free”; the Upgrade button is replaced by “Paid plan” once subscribed. Plan caps now match the pricing page (Pro 2M req/day, Business 10M req/day).', 'La sidebar console affiche le vrai plan actif (badge PRO/Business, quota consommé vs plafond du plan — ex. 0 / 2 000 000 req/jour pour Pro) au lieu d’un « Free » codé en dur ; le bouton Upgrade devient « Plan payé » après souscription. Les plafonds correspondent désormais au pricing (Pro 2M req/jour, Business 10M req/jour).'),
+      },
+      {
+        type: 'FIX',
+        text: l('Billing dry-run mode (CORTEN_SASPAY_DRY_RUN=1): records PENDING payments and activates subscriptions without calling the SoftPay provider — clean end-to-end testing without real USSD pushes. Also: fixed the network-error overlay that stayed on screen after the API recovered, and the stale admin flag that sent a developer account to the admin console after an admin logged out.', 'Mode dry-run facturation (CORTEN_SASPAY_DRY_RUN=1) : enregistre les paiements PENDING et active les abonnements sans appeler le provider SoftPay — test de bout en bout propre sans push USSD réel. Aussi : correction de l’overlay « erreur réseau » qui restait affiché après le retour de l’API, et du drapeau admin obsolète qui envoyait un compte développeur vers la console admin après une déconnexion admin.'),
+      },
+    ],
+    command: 'docker compose pull && docker compose up -d',
+  },
+  {
     id: 'v1-7-0',
     version: 'v1.7.0',
     date: l('Dec 11, 2026', '11 déc. 2026'),
     shortDate: l('Dec 11', '11 déc.'),
-    latest: true,
     badge: l('BILLING + SECURITY', 'FACTURATION + SÉCURITÉ'),
     categories: ['engine', 'security', 'console'],
     title: l('Mobile Money billing (SoftPay), subscription wizard, Turnstile captcha, fully bilingual docs', 'Facturation Mobile Money (SoftPay), wizard de souscription, captcha Turnstile, docs FR complète'),
