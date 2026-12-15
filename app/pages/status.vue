@@ -25,6 +25,24 @@ interface LiveStatusPayload {
 }
 
 const liveStatus = ref<LiveStatusPayload | null>(null)
+// Historique réel d'uptime (GET /status/history) : { service: { "YYYY-MM-DD": { ratio } } }
+const uptimeHistory = ref<Record<string, Record<string, { ratio: number; latency: number }>>>({})
+
+async function fetchHistory() {
+  try {
+    const res = await fetch(`${apiBase.value}/status/history?days=90`)
+    if (res.ok) {
+      const d = (await res.json())?.data
+      uptimeHistory.value = d?.services ?? {}
+    }
+  } catch { /* barres démo par défaut */ }
+}
+
+// Date locale (YYYY-MM-DD) du jour — pour mapper la barre live sur l'historique.
+const todayKey = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 const overallState = ref<ServiceState>('checking')
 const apiLatencyMs = ref<number | null>(null)
 const lastChecked = ref<string | null>(null)
@@ -63,12 +81,17 @@ async function probeStatus() {
 }
 
 let pollTimer: ReturnType<typeof setInterval> | null = null
+let historyTimer: ReturnType<typeof setInterval> | null = null
 onMounted(() => {
   probeStatus()
-  pollTimer = setInterval(probeStatus, 30_000)
+  fetchHistory()
+  pollTimer = setInterval(probeStatus, 5_000)
+  // Historique rafraîchi toutes les 5 min (les agrégats du jour évoluent lentement)
+  historyTimer = setInterval(fetchHistory, 300_000)
 })
 onUnmounted(() => {
   if (pollTimer) clearInterval(pollTimer)
+  if (historyTimer) clearInterval(historyTimer)
 })
 
 function svcState(key: keyof LiveStatusPayload['services']): ServiceState {
@@ -83,6 +106,49 @@ function stateLabel(st: ServiceState) {
   if (st === 'disabled') return l('Community (disabled)', 'Community (désactivé)')
   if (st === 'checking') return l('Checking…', 'Vérification…')
   return l('Offline', 'Hors ligne')
+}
+
+// Classe d'une barre du graphe 90 jours :
+// - jour réel présent dans l'historique → couleur selon le ratio réel ;
+// - jour sans donnée → gris « pas d'échantillon » ;
+// - fallback démo (degradedDays) uniquement si aucune donnée du tout.
+function dayBarClass(svc: ServiceItem, d: number): string {
+  if (d === 89) {
+    return svc.state === 'offline' ? 'bg-error animate-pulse' : svc.state === 'degraded' ? 'bg-rust-light animate-pulse' : svc.state === 'disabled' ? 'bg-steel-accent' : 'bg-amber-spark animate-pulse'
+  }
+  const dayKey = dayKeyForOffset(d)
+  const h = uptimeHistory.value[svc.key]?.[dayKey]
+  if (h) {
+    if (h.ratio >= 0.995) return 'bg-amber-spark/80 hover:bg-amber-spark'
+    if (h.ratio >= 0.9) return 'bg-rust-light hover:bg-amber-spark'
+    return 'bg-error'
+  }
+  const hasAnyData = Object.keys(uptimeHistory.value[svc.key] ?? {}).length > 0
+  if (hasAnyData) return 'bg-steel-accent/40 hover:bg-steel-accent'
+  return svc.degradedDays.includes(d)
+    ? 'bg-rust-light hover:bg-amber-spark'
+    : 'bg-amber-spark/80 hover:bg-amber-spark'
+}
+
+function dayKeyForOffset(d: number): string {
+  const dt = new Date()
+  dt.setDate(dt.getDate() - (89 - d))
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
+}
+
+function dayTitle(svc: ServiceItem, d: number): string {
+  if (d === 89) return `${l('Today (Live)', 'Aujourd’hui (Live)')}: ${stateLabel(svc.state)}`
+  const h = uptimeHistory.value[svc.key]?.[dayKeyForOffset(d)]
+  if (h) {
+    const pct = Math.round(h.ratio * 1000) / 10
+    if (h.ratio >= 0.995) return l(`Day -${90 - d}: ${pct}% uptime`, `Jour -${90 - d} : ${pct} % de disponibilité`)
+    return l(`Day -${90 - d}: ${pct}% uptime (degraded)`, `Jour -${90 - d} : ${pct} % de disponibilité (dégradé)`)
+  }
+  const hasAnyData = Object.keys(uptimeHistory.value[svc.key] ?? {}).length > 0
+  if (hasAnyData) return l(`Day -${90 - d}: no samples`, `Jour -${90 - d} : aucun échantillon`)
+  return svc.degradedDays.includes(d)
+    ? l(`Day -${90 - d}: Minor latency spike (Resolved)`, `Jour -${90 - d} : pic de latence mineur (résolu)`)
+    : l(`Day -${90 - d}: 100% Operational`, `Jour -${90 - d} : 100 % opérationnel`)
 }
 
 function stateTextClass(st: ServiceState) {
@@ -196,22 +262,6 @@ const regions = computed(() => [
     nodes: liveStatus.value?.edition === 'self-hosted' ? 'Community' : 'Cloud v1.1',
     state: overallState.value,
     path: 'M0 30 L25 26 L50 28 L75 18 L100 22 L125 14 L150 19 L175 12 L200 15',
-  },
-  {
-    code: 'eu-central-1',
-    city: l('Frankfurt, DE', 'Francfort, DE'),
-    rtt: '1.1 ms',
-    nodes: l('12/12 Nodes', '12/12 nœuds'),
-    state: 'operational' as ServiceState,
-    path: 'M0 24 L25 29 L50 21 L75 25 L100 16 L125 20 L150 14 L175 18 L200 13',
-  },
-  {
-    code: 'us-east-1',
-    city: l('Virginia, US', 'Virginie, US'),
-    rtt: '1.4 ms',
-    nodes: l('16/16 Nodes', '16/16 nœuds'),
-    state: 'operational' as ServiceState,
-    path: 'M0 28 L25 22 L50 26 L75 20 L100 24 L125 17 L150 21 L175 15 L200 18',
   },
 ])
 
@@ -364,16 +414,8 @@ async function copyProbe() {
                 v-for="d in days"
                 :key="d"
                 class="h-full flex-1 rounded-sm transition-colors"
-                :class="d === 89
-                  ? (svc.state === 'offline' ? 'bg-error' : svc.state === 'degraded' ? 'bg-rust-light' : svc.state === 'disabled' ? 'bg-steel-accent' : 'bg-amber-spark')
-                  : (svc.degradedDays.includes(d)
-                    ? 'bg-rust-light hover:bg-amber-spark'
-                    : 'bg-amber-spark/80 hover:bg-amber-spark')"
-                :title="d === 89
-                  ? `${l('Today (Live)', 'Aujourd’hui (Live)')}: ${stateLabel(svc.state)}`
-                  : (svc.degradedDays.includes(d)
-                    ? l(`Day -${90 - d}: Minor latency spike (Resolved)`, `Jour -${90 - d} : pic de latence mineur (résolu)`)
-                    : l(`Day -${90 - d}: 100% Operational`, `Jour -${90 - d} : 100 % opérationnel`))"
+                :class="dayBarClass(svc, d)"
+                :title="dayTitle(svc, d)"
               />
             </div>
 
@@ -463,7 +505,7 @@ async function copyProbe() {
               <span class="rounded bg-code-surface px-space-sm py-1 font-label-caps text-label-caps uppercase text-rust-light">{{ l('Resolved', 'Résolu') }}</span>
             </div>
             <p class="font-body-md text-body-md text-text-primary">
-              {{ l('Elevated p99 latency on Push Notifications APNs gateway (eu-central-1).', 'Latence p99 élevée sur la passerelle APNs des notifications push (eu-central-1).') }}
+              {{ l('Elevated p99 latency on Push Notifications APNs gateway.', 'Latence p99 élevée sur la passerelle APNs des notifications push.') }}
             </p>
             <div class="flex flex-wrap items-center gap-space-lg font-body-sm text-body-sm text-text-muted">
               <span>{{ l('Duration: 11 minutes', 'Durée : 11 minutes') }}</span>
