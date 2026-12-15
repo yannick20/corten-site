@@ -263,22 +263,6 @@ const regions = computed(() => [
     state: overallState.value,
     path: 'M0 30 L25 26 L50 28 L75 18 L100 22 L125 14 L150 19 L175 12 L200 15',
   },
-  {
-    code: 'eu-central-1',
-    city: l('Frankfurt, DE', 'Francfort, DE'),
-    rtt: '1.1 ms',
-    nodes: l('12/12 Nodes', '12/12 nœuds'),
-    state: 'operational' as ServiceState,
-    path: 'M0 24 L25 29 L50 21 L75 25 L100 16 L125 20 L150 14 L175 18 L200 13',
-  },
-  {
-    code: 'us-east-1',
-    city: l('Virginia, US', 'Virginie, US'),
-    rtt: '1.4 ms',
-    nodes: l('16/16 Nodes', '16/16 nœuds'),
-    state: 'operational' as ServiceState,
-    path: 'M0 28 L25 22 L50 26 L75 20 L100 24 L125 17 L150 21 L175 15 L200 18',
-  },
 ])
 
 const days = Array.from({ length: 90 }, (_, i) => i)
@@ -521,7 +505,7 @@ async function copyProbe() {
               <span class="rounded bg-code-surface px-space-sm py-1 font-label-caps text-label-caps uppercase text-rust-light">{{ l('Resolved', 'Résolu') }}</span>
             </div>
             <p class="font-body-md text-body-md text-text-primary">
-              {{ l('Elevated p99 latency on Push Notifications APNs gateway (eu-central-1).', 'Latence p99 élevée sur la passerelle APNs des notifications push (eu-central-1).') }}
+              {{ l('Elevated p99 latency on Push Notifications APNs gateway.', 'Latence p99 élevée sur la passerelle APNs des notifications push.') }}
             </p>
             <div class="flex flex-wrap items-center gap-space-lg font-body-sm text-body-sm text-text-muted">
               <span>{{ l('Duration: 11 minutes', 'Durée : 11 minutes') }}</span>
