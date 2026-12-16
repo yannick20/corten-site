@@ -6,6 +6,8 @@ const apiBase = computed(() => String(config.public.apiUrl || 'http://localhost:
 useHead({ title: computed(() => l('Create account — Corten', 'Créer un compte — Corten')) })
 
 const fullName = ref('')
+const country = ref('')
+const city = ref('')
 const email = ref('')
 const password = ref('')
 const confirmPassword = ref('')
@@ -127,6 +129,8 @@ async function submitRegister() {
         email: trimmedEmail,
         password: password.value,
         name: trimmedName || null,
+        country: country.value.trim() || null,
+        city: city.value.trim() || null,
       }),
     })
 
@@ -286,6 +290,37 @@ async function submitRegister() {
                 :placeholder="l('Alex Moreau', 'Alex Moreau')"
                 class="font-code-inline w-full rounded-lg bg-surface-container-lowest px-space-md py-2 text-code-inline text-text-primary shadow-inner transition-all placeholder:text-text-muted/50 focus:bg-surface-container-low focus:outline-none"
               >
+            </div>
+
+            <div class="grid grid-cols-1 gap-space-md sm:grid-cols-2">
+              <div class="flex flex-col gap-1.5">
+                <label for="reg-country" class="font-label-caps text-label-caps uppercase text-on-surface-variant">
+                  {{ l('Country', 'Pays') }}
+                </label>
+                <input
+                  id="reg-country"
+                  v-model="country"
+                  type="text"
+                  required
+                  autocomplete="country-name"
+                  :placeholder="l('Congo', 'Congo')"
+                  class="font-code-inline w-full rounded-lg bg-surface-container-lowest px-space-md py-2 text-code-inline text-text-primary shadow-inner transition-all placeholder:text-text-muted/50 focus:bg-surface-container-low focus:outline-none"
+                >
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="reg-city" class="font-label-caps text-label-caps uppercase text-on-surface-variant">
+                  {{ l('City', 'Ville') }}
+                </label>
+                <input
+                  id="reg-city"
+                  v-model="city"
+                  type="text"
+                  required
+                  autocomplete="address-level2"
+                  :placeholder="l('Brazzaville', 'Brazzaville')"
+                  class="font-code-inline w-full rounded-lg bg-surface-container-lowest px-space-md py-2 text-code-inline text-text-primary shadow-inner transition-all placeholder:text-text-muted/50 focus:bg-surface-container-low focus:outline-none"
+                >
+              </div>
             </div>
 
             <div class="flex flex-col gap-1.5">
