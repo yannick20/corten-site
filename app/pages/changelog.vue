@@ -35,11 +35,43 @@ const filters = computed(() => [
 
 const releases = computed<ReleaseEntry[]>(() => [
   {
+    id: 'v1-9-0',
+    version: 'v1.9.0',
+    date: l('Dec 16, 2026', '16 déc. 2026'),
+    shortDate: l('Dec 16', '16 déc.'),
+    latest: true,
+    badge: l('ENTERPRISE', 'ENTERPRISE'),
+    categories: ['engine', 'security', 'console'],
+    title: l('Enterprise edition: OIDC SSO, managed backups with Google Drive archiving, real uptime history, security audit fixes', 'Édition Enterprise : SSO OIDC, sauvegardes managées avec archivage Google Drive, uptime réel, correctifs de sécurité'),
+    items: [
+      {
+        type: 'NEW',
+        text: l('SSO OIDC for the console (Enterprise): the organization admin registers its identity provider (Google Workspace, Okta, Azure AD/Entra, Keycloak — OIDC discovery), whitelists e-mail domains, and team members sign in via the IdP with automatic account provisioning on first login. ID tokens verified RS256 via the issuer JWKS; client secret and refresh tokens sealed with AES-256-GCM.', 'SSO OIDC pour la console (Enterprise) : l’admin de l’organisation enregistre son fournisseur d’identité (Google Workspace, Okta, Azure AD/Entra, Keycloak — discovery OIDC), whiteliste les domaines e-mail, et les membres se connectent via l’IdP avec création automatique du compte au premier login. ID tokens vérifiés RS256 via la JWKS de l’issuer ; secret client et refresh tokens scellés en AES-256-GCM.'),
+      },
+      {
+        type: 'NEW',
+        text: l('Managed backups with Google Drive archiving (Enterprise): a daily worker (~02:00 UTC) exports every active project’s documents as JSONL from its shard plus a database archive (global tables, password hashes and API-key hashes excluded), stores it in the backup bucket and uploads it to Google Drive (OAuth drive.file, offline refresh token, configurable folder). Idempotent restore, run history and Drive status in the admin console (Backups page).', 'Sauvegardes managées avec archivage Google Drive (Enterprise) : un worker quotidien (~02h00 UTC) exporte les documents de chaque projet actif en JSONL depuis son shard plus une archive base de données (tables globales, sans hash de mots de passe ni clés API), les stocke dans le bucket de sauvegarde et les envoie vers Google Drive (OAuth drive.file, refresh token offline, dossier configurable). Restore idempotent, historique des runs et statut Drive dans la console admin (page Sauvegardes).'),
+      },
+      {
+        type: 'NEW',
+        text: l('Real uptime history on the status page: every /status probe samples each service into uptime_daily, and GET /status/history?days=90 feeds the 90 availability bars with measured data (ratio + average latency per day) — no more simulated history. Probe interval reduced to 5s with a pulsing live bar; demo eu-central-1/us-east-1 region cards removed.', 'Historique d’uptime réel sur la page status : chaque sonde /status échantillonne chaque service dans uptime_daily, et GET /status/history?days=90 alimente les 90 barres de disponibilité avec des données mesurées (ratio + latence moyenne par jour) — fin de l’historique simulé. Sonde à 5s avec barre du jour pulsante ; cartes de régions de démo eu-central-1/us-east-1 retirées.'),
+      },
+      {
+        type: 'SECURITY',
+        text: l('Security audit fixes: SQL injection via the Data API sort parameter (ORDER BY field is now strictly whitelisted — tenant isolation bypass was possible for an authenticated client); webhook shared secret compared in constant time; 21 high-severity npm vulnerabilities eliminated on the site (tar@^8 override, audit 24 → 2).', 'Correctifs de l’audit de sécurité : injection SQL via le paramètre de tri de l’API Data (champ ORDER BY désormais whitelisté strictement — un client authentifié pouvait contourner l’isolation tenant) ; secret de webhook comparé à temps constant ; 21 vulnérabilités npm high éliminées côté site (override tar@^8, audit 24 → 2).'),
+      },
+      {
+        type: 'IMPROVED',
+        text: l('Quota alerts (80% daily) now send e-mails via Resend (brand template) instead of a separate SMTP stack — one e-mail pipeline for the whole product. Console sidebar shows the real active plan with quota used vs. plan cap.', 'Les alertes de quota (80 % quotidien) envoient désormais leurs e-mails via Resend (template de marque) au lieu d’une pile SMTP séparée — un seul pipeline d’e-mails produit. La sidebar console affiche le vrai plan actif avec le quota consommé vs plafond.'),
+      },
+    ],
+    command: 'docker compose pull && docker compose up -d',
+  },
+  {
     id: 'v1-8-0',
     version: 'v1.8.0',
     date: l('Dec 15, 2026', '15 déc. 2026'),
     shortDate: l('Dec 15', '15 déc.'),
-    latest: true,
     badge: l('SHARDS + TEAMS + ALERTS', 'SHARDS + ÉQUIPES + ALERTES'),
     categories: ['engine', 'console'],
     title: l('Tenant shard rebalancing, team project assignments, 80% quota alerts, dynamic plan display', 'Rééquilibrage de shards, attribution de projets en équipe, alertes quota 80 %, affichage dynamique du plan'),
